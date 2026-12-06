@@ -97,13 +97,15 @@ function bspr(b, dx, dy, dw, dh) {
   if (!b.tint) return spr(b.spr, 0, dx, dy, dw, dh);
   g.drawImage(sprCanvas(b.spr, b.tint), dx, dy, dw, dh);
 }
-/* Spielzeit pro Tag: nach DAY_LIMIT Sekunden ist Nacht bis zum nächsten Kalendertag */
-const DAY_LIMIT = 15 * 60, DUSK = 180, DAYKEY = 'schatzinsel-tag';
+/* Spielzeit pro Tag: nach DAY_LIMIT Sekunden ist Nacht bis zum nächsten Kalendertag. Jeder Spieler hat eigene Minuten (Eltern-Bereich). */
+let DAY_LIMIT = 15 * 60;
+const DUSK = 180, DAYKEY = 'schatzinsel-tag';
 const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 let DAY = {date: today(), played: 0}, warned = 0;
-try { const d = JSON.parse(localStorage.getItem(DAYKEY) || 'null'); if (d && d.date === today()) DAY = d; } catch (e) {}
 const asleep = () => DAY.played >= DAY_LIMIT;
-const saveDay = () => { try { localStorage.setItem(DAYKEY, JSON.stringify(DAY)); } catch (e) {} };
+const saveDay = () => { if (!ME) return; try { localStorage.setItem(DAYKEY + ':' + ME.id, JSON.stringify(DAY)); } catch (e) {} };
+/* Wer spielt gerade? (siehe spieler.js) */
+let ME = null, picking = true;
 
 let T = 48, TS = 64, vw = 0, vh = 0, dpr = 1, tile, ore, S, canSave = true, dirty = false, lastSave = 0, clock = 0;
 const P = {x: MINEX, y: SURF - 1, fx: MINEX, fy: SURF - 1, path: [], pending: null, act: null, dir: 1, walk: 0};

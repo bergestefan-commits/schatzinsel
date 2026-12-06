@@ -8,7 +8,19 @@ Die Spielfigur lebt auf einer Insel im Mittelalter. Sie gräbt in der Mine nach 
 
 Das Spiel läuft direkt im Browser: **https://schatzinsel.stefanberge.com/**
 
-Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Der Spielstand wird im Browser gespeichert. Pro Tag kann 15 Minuten gespielt werden, danach ist Nacht bis zum nächsten Tag.
+Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Beim Start tippt jedes Kind auf seinen Namen; jeder Spieler hat einen eigenen Spielstand und eigene Minuten pro Tag (Standard 15). Danach ist für diesen Spieler Nacht bis zum nächsten Tag.
+
+Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (mit kleiner Rechenaufgabe) lassen sich Namen und Minuten ändern und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
+
+## Cloud-Sicherung mit Supabase einrichten
+
+1. Auf https://supabase.com ein Projekt anlegen, Region **Central EU (Frankfurt)**.
+2. Im Dashboard unter **SQL Editor** den Inhalt von `supabase/schema.sql` ausführen (Tabelle `spieler` mit Row Level Security).
+3. Unter **Authentication → Users → Add user** das Eltern-Konto anlegen (E-Mail + Passwort, „Auto Confirm“). Danach unter **Authentication → Sign In / Providers** „Allow new users to sign up“ ausschalten.
+4. Projekt-URL und **Publishable key** (Project Settings → API Keys) in `js/wolke-config.js` eintragen. Den Secret-Key nie ins Repo.
+5. Im Spiel: „Für Eltern“ → anmelden. Ab dann wird jede Minute und beim Weglegen gesichert; ohne Internet läuft alles weiter und wird später nachgeholt.
+
+Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand und die heutige Spielzeit. Kinder haben kein Konto.
 
 ## Aufbau
 
@@ -21,11 +33,15 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
   - `oberflaeche.js` – Anzeige oben, Händler, Bauen, Lager, Rucksack, Menü
   - `eingabe.js` – Kamera, Finger und Maus, Laufen
   - `dorf.js` und `mine.js` – Zeichnen von Dorf und Mine
+  - `wolke-config.js` – Supabase-Adresse und Publishable key (leer = nur lokal)
+  - `wolke.js` – Anmeldung des Eltern-Kontos und Abgleich der Spielstände mit Supabase (direkt per fetch, ohne Zusatz-Paket)
+  - `spieler.js` – Spielerauswahl, Spielstand pro Spieler, Übernahme des alten Spielstands (wird „Moritz“), Eltern-Bereich
   - `start.js` – Bild zusammensetzen, Spielschleife, Start
 - Nach Änderungen an CSS oder Skripten in `index.html` die Nummer `?v=` hochzählen, damit das iPad nicht alte Dateien aus dem Zwischenspeicher mischt.
 - `grafik/atlas.png` und `grafik/atlas.json` – die benutzten Bilder aus Tiny Swords, zu einem Bild zusammengesetzt
 - `tools/atlas.py` – baut den Atlas neu aus dem heruntergeladenen Tiny-Swords-Paket (`python3 tools/atlas.py "<Pfad>/Tiny Swords (Free Pack)"`)
 - `tools/vorschau.py` – baut eine Vorschau als einzelne HTML-Datei mit eigenem Spielstand und Test-Knopf (`python3 tools/vorschau.py vorschau.html`)
+- `supabase/schema.sql` – Tabelle und Sicherheitsregeln für Supabase
 - `icons/`, `manifest.json` – App-Icon für den Home-Bildschirm (Quelle: `grafik/icon-1024.png`)
 - `CNAME` – eigene Adresse schatzinsel.stefanberge.com (nicht löschen)
 - Veröffentlicht über GitHub Pages aus dem Zweig `main`
