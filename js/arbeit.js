@@ -9,9 +9,11 @@ const JOBS = {
 };
 const CHEST = {x: 13, y: 5};
 const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478']};
-const working = f => JOBS[f.job] && !f.pause;
+const working = f => JOBS[f.job] && !f.pause && !f.learn;
 const chestCount = () => Object.values(S.chest).reduce((a, b) => a + b, 0);
-const wages = () => S.folk.reduce((a, f) => a + (JOBS[f.job] ? JOBS[f.job].pay : 0), 0);
+/* Gehalt: Meister (Schule) bekommen die Hälfte mehr; wer gerade lernt, bekommt nichts */
+const payOf = f => JOBS[f.job] && !f.learn ? Math.round(JOBS[f.job].pay * (f.skill ? 1.5 : 1)) : 0;
+const wages = () => S.folk.reduce((a, f) => a + payOf(f), 0);
 const WT = {};   /* Sekunden bis zum nächsten Ertrag, pro Bewohner (wird nicht gespeichert) */
 
 /* Bergmann: Stein und mit 40 % ein Schatz aus den Ebenen, die die Spitzhacke schafft */
@@ -49,8 +51,8 @@ function payday() {
   S.money += earned;
   const food = feed();
   for (const f of S.folk) {
-    const j = JOBS[f.job]; if (!j) continue;
-    if (S.money >= j.pay) { S.money -= j.pay; paid += j.pay; f.pause = false; }
+    const j = JOBS[f.job], p = payOf(f); if (!j || !p) continue;
+    if (S.money >= p) { S.money -= p; paid += p; f.pause = false; }
     else { f.pause = true; sad.push(f.n); }
   }
   S.stats.paid = (S.stats.paid || 0) + paid;
@@ -63,8 +65,8 @@ function payday() {
 }
 /* Ein Bewohner in Pause kann sofort bezahlt werden und arbeitet dann weiter */
 function payNow(f) {
-  const j = JOBS[f.job]; if (!j || !f.pause || S.money < j.pay) return;
-  S.money -= j.pay; f.pause = false; S.stats.paid = (S.stats.paid || 0) + j.pay; dirty = true;
+  const j = JOBS[f.job], p = payOf(f); if (!j || !f.pause || S.money < p) return;
+  S.money -= p; f.pause = false; S.stats.paid = (S.stats.paid || 0) + p; dirty = true;
   toast(f.n + ' arbeitet wieder!'); checkTasks(); hud();
 }
 function setJob(f, k) {
@@ -127,8 +129,8 @@ function openFolkList() {
     const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
       `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + ' · Gehalt ' + j.pay + ' Taler' : 'Noch ohne Beruf'}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
-      ${f.pause && j ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= j.pay ? '' : 'disabled'}>Jetzt bezahlen: ${j.pay} Taler</button>` : ''}
+      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
+      ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
       <span class="jobs">${jobs}</span></div>`;
   }).join('');
   const w = wages();
@@ -144,6 +146,7 @@ function workAct(a) {
   if (a === 'folklist') { openFolkList(); return true; }
   const [c, id, k] = a.split(':'), f = S.folk.find(x => x.id === id);
   if (c === 'job' && f) { setJob(f, k); openFolkList(); return true; }
+  if (schoolAct(a)) return true;
   if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
   if (c === 'folk' && f) { openFolk(f); return true; }
   return false;
@@ -168,6 +171,7 @@ function pickTree(w) {
 const chestSpot = () => nearFree({x: CHEST.x, y: CHEST.y, w: 1})[0];
 /* Gibt true zurück, wenn der Bewohner gerade arbeitet (sonst läuft er wie gewohnt herum) */
 function doWork(f, w, dt) {
+  if (f.learn) return schoolWalk(f, w);
   if (!working(f) || !VOBJ.some(o => o.k === 'chest')) { if (w.job) { w.job = null; w.ph = null; w.hidden = false; w.t = 0; } return false; }
   if (w.job !== f.job) { w.job = f.job; w.ph = 'start'; w.hidden = false; w.t = 0; w.path = []; }
   if (w.path.length) return true;

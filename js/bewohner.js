@@ -99,7 +99,7 @@ function welcome() {
 function openFolk(f) {
   const house = BUILDINGS[S.build[f.home]];
   openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
     <p>${needsHtml(f)}</p>
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
@@ -183,6 +183,7 @@ function drawFolk(f, w, sc) {
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
+  if (f.skill) { const tw = g.measureText(f.n).width; g.fillStyle = '#ffcc33'; g.strokeText('★', px - tw / 2 - TS * .14, py - TS * 1.05); g.fillText('★', px - tw / 2 - TS * .14, py - TS * 1.05); }
   drawNeedBubble(f, px, py, s);
 }
 /* Kleines Segelboot (selbst gezeichnet), auf dem Hinweg mit dem neuen Bewohner an Bord */
