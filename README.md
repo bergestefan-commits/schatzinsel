@@ -26,6 +26,7 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
 - `grafik/atlas.png` und `grafik/atlas.json` – die benutzten Bilder aus Tiny Swords, zu einem Bild zusammengesetzt
 - `tools/atlas.py` – baut den Atlas neu aus dem heruntergeladenen Tiny-Swords-Paket (`python3 tools/atlas.py "<Pfad>/Tiny Swords (Free Pack)"`)
 - `tools/vorschau.py` – baut eine Vorschau als einzelne HTML-Datei mit eigenem Spielstand und Test-Knopf (`python3 tools/vorschau.py vorschau.html`)
+- `icons/`, `manifest.json` – App-Icon für den Home-Bildschirm (Quelle: `grafik/icon-1024.png`)
 - `CNAME` – eigene Adresse schatzinsel.stefanberge.com (nicht löschen)
 - Veröffentlicht über GitHub Pages aus dem Zweig `main`
 
