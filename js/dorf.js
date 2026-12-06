@@ -111,7 +111,7 @@ function drawVObj(o) {
   }
   if (o.k === 'chest') { drawChest(cx, cy, sc); plank(cx, cy - TS * .98, 'Kiste', TS * .2); return; }
   if (o.k === 'mine') { drawMineDoor(cx, cy, sc); plank(cx, cy - TS * 1.95, 'Mine', TS * .26); return; }
-  if (o.k === 'castle') { drawPlot(o, cx, cy, sc); plank(cx, cy - TS * 1.55, 'Burgplatz', TS * .24); }
+  if (o.k === 'castle') drawCastle(o, cx, cy, sc);
 }
 function drawVillage() {
   g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);

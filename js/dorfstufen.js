@@ -32,7 +32,7 @@ function checkStage() {
 const STAGEHOOK = {};
 /* Das Fenster zur neuen Stufe erst zeigen, wenn gerade nichts anderes offen ist */
 function stepStage() {
-  if (STAGEUP && $('#panel').hidden && !NEWCOMER && !VP.act && !picking && !asleep()) { const n = STAGEUP; STAGEUP = 0; openStageUp(n); }
+  if (STAGEUP && $('#panel').hidden && !NEWCOMER && !VP.act && !festOn() && !picking && !asleep()) { const n = STAGEUP; STAGEUP = 0; openStageUp(n); }
 }
 function stageRow(cur) {
   return `<div class="stages">${STAGES.map((s, i) => `<span class="stg${i + 1 <= cur ? ' ok' : ''}${i + 1 === cur ? ' now' : ''}"><b>${i + 1}</b>${s.n}</span>`).join('')}</div>`;
@@ -49,5 +49,3 @@ function openStage() {
   openPanel(`<h2>Dein Dorf</h2>${stageRow(n)}<p>Stufe ${n} von ${STAGES.length}: <b>${stageName(n)}</b>. ${STAGES[n - 1].d}</p>
     ${next ? `<h3>So erreichst du Stufe ${n + 1}: ${next.n}</h3>${need}${unlocks(n + 1).length ? `<h3>Dann ist neu</h3>${newList(n + 1)}` : ''}` : '<p>Du hast die höchste Stufe erreicht!</p>'}`);
 }
-/* Burgplatz: zeigt, wie weit das Dorf ist (gebaut wird die Burg ab Stufe 4, siehe 3.6) */
-function openCastle() { openStage(); }

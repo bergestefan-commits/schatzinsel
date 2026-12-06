@@ -85,7 +85,7 @@ function tapVillage(sx, sy) {
   if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
   const list = VOBJ.slice().sort((a, b) => b.y - a.y);
   for (const o of list) {
-    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : OBJBOX[o.k];
+    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : o.k === 'castle' && S.castle >= 2 ? [3.2, 2.8] : OBJBOX[o.k];
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
   }
   const [x, y] = vInv(sx, sy);
@@ -208,7 +208,9 @@ const TASKS = [
   {id: 'brunnen', t: 'Baue einen Brunnen', d: 'Dann haben deine Bewohner Spaß.', ok: () => hasBrunnen()},
   {id: 'schule', t: 'Baue eine Schule', d: 'Dort lernen deine Bewohner und werden Meister.', ok: () => hasSchule()},
   {id: 'lernen', t: 'Ein Bewohner wird Meister', d: 'Tippe auf die Schule und schicke jemanden zum Lernen.', ok: () => S.folk.some(f => f.skill)},
-  {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
+  {id: 'burg1', t: 'Baue das Fundament der Burg', d: 'Tippe auf den Burgplatz. Die Burg hat 4 Abschnitte.', ok: () => S.castle >= 1},
+  {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1},
+  {id: 'burg', t: 'Baue die Burg fertig', d: 'Für Tor und Fahnen brauchst du auch 5 Gold. Dann gibt es ein Fest!', ok: () => castleDone(), n: () => S.castle + ' von 4 Abschnitten'}
 ];
 function checkTasks() {
   TASKS.forEach(t => {
