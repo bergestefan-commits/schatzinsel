@@ -26,10 +26,15 @@ function gen(seed) {
     }
   }
   for (const [x, y] of [[21, SURF + 1], [22, SURF + 1], [22, SURF + 2], [23, SURF + 2], [21, SURF + 3]]) ore[idx(x, y)] = 'salz';
+  /* Lehm in Ebene 1: eigener Zufall, damit die anderen Schätze in alten Spielständen bleiben, wo sie sind */
+  const rl = rng(seed ^ 0x1e4d);
+  for (let y = SURF + 1; y < SURF + 8; y++) for (let x = SEA; x < W - SEA; x++) {
+    if (rl() < .07 && !ore[idx(x, y)]) { ore[idx(x, y)] = 'lehm'; if (rl() < .5 && !ore[idx(x + 1, y)] && x + 1 < W - SEA) ore[idx(x + 1, y)] = 'lehm'; }
+  }
 }
 
 function newState() {
-  return {v: 3, build: {}, store: {}, spots: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+  return {v: 3, build: {}, store: {}, spots: {}, clay: 0, brick: 0, kiln: {q: 0, t: 0}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
     scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0, built: 0},
     chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
 }
@@ -49,7 +54,7 @@ function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
   if (s.v !== 3) return null;
-  s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.stats.built = s.stats.built || 0;
+  s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.clay = s.clay || 0; s.brick = s.brick || 0; s.kiln = s.kiln || {q: 0, t: 0}; s.stats.built = s.stats.built || 0;
   for (const id in s.build) if (id !== 'home' && !s.spots[id] && OLDPLOTS[id]) s.spots[id] = OLDPLOTS[id];
   return s;
 }

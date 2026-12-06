@@ -28,8 +28,8 @@ function makeTex() {
     const n = (r() * 3) | 0;
     for (let i = 0; i < n; i++) pxBlob(x, 5 + ((r() * 22) | 0), 5 + ((r() * 22) | 0), 1 + ((r() * 3) | 0), d, shade(d, -.25), b, true);
   }));
-  for (const k in ITEMS) TEX['o_' + k] = [0, 1].map(v => mk(x => {
-    const r = rng(k.length * 131 + v * 17 + k.charCodeAt(1)), c = ITEMS[k].c;
+  for (const k in {...ITEMS, ...MATORE}) TEX['o_' + k] = [0, 1].map(v => mk(x => {
+    const r = rng(k.length * 131 + v * 17 + k.charCodeAt(1)), c = (ITEMS[k] || MATORE[k]).c;
     for (const [ox, oy] of [[10, 11], [21, 15], [13, 22]]) pxBlob(x, ox + ((r() * 4) | 0) - 2, oy + ((r() * 4) | 0) - 2, 3 + ((r() * 2) | 0), c, shade(c, -.35), shade(c, .6), true);
   }));
   TEX.tun = TUNC.map((c, i) => mk(x => {
