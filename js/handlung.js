@@ -206,6 +206,8 @@ const TASKS = [
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
   {id: 'dorf', t: 'Erreiche Stufe 4: Dorf', d: '5 Bewohner, und alle sind satt. Tippe oben auf „Stufe“.', ok: () => stageOf() >= 4},
   {id: 'brunnen', t: 'Baue einen Brunnen', d: 'Dann haben deine Bewohner Spaß.', ok: () => hasBrunnen()},
+  {id: 'schule', t: 'Baue eine Schule', d: 'Dort lernen deine Bewohner und werden Meister.', ok: () => hasSchule()},
+  {id: 'lernen', t: 'Ein Bewohner wird Meister', d: 'Tippe auf die Schule und schicke jemanden zum Lernen.', ok: () => S.folk.some(f => f.skill)},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];
 function checkTasks() {

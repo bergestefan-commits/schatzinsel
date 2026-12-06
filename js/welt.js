@@ -55,7 +55,7 @@ function migrate(s) {
   if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
   if (s.v !== 3) return null;
   s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.clay = s.clay || 0; s.brick = s.brick || 0; s.kiln = s.kiln || {q: 0, t: 0}; s.stats.built = s.stats.built || 0; s.folk = Array.isArray(s.folk) ? s.folk : []; s.chest = s.chest || {}; s.payT = s.payT || 0; s.stage = s.stage || 1; s.food = s.food || 0;
-  for (const f of s.folk) { f.job = f.job || ''; f.pause = !!f.pause; f.hungry = !!f.hungry; }
+  for (const f of s.folk) { f.job = f.job || ''; f.pause = !!f.pause; f.hungry = !!f.hungry; f.skill = f.skill || 0; f.learn = f.learn || 0; }
   for (const id in s.build) if (id !== 'home' && !s.spots[id] && OLDPLOTS[id]) s.spots[id] = OLDPLOTS[id];
   return s;
 }
