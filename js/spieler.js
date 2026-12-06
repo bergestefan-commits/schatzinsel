@@ -1,4 +1,4 @@
-/* Schatzinsel – mehrere Spieler auf einem iPad (z. B. Moritz und Clara): Auswahl beim Start, je eigener Spielstand und eigene Minuten pro Tag,
+/* Schatzinsel – mehrere Spieler auf einem iPad (z. B. Moritz und Clara): Auswahl beim Start (neue Spieler nur im Eltern-Bereich), je eigener Spielstand und eigene Minuten pro Tag,
    dazu der Eltern-Bereich (Namen, Minuten, Cloud-Anmeldung). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html).
    Gespeichert wird pro Spieler unter KEY + ':' + id und DAYKEY + ':' + id. Es werden nur Vornamen gespeichert. */
 const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60];
@@ -30,9 +30,8 @@ function openPicker() {
 function showPicker() {
   const list = PLAYERS.map(p => { const m = minsLeft(p);
     return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}</small></button>`; }).join('');
-  openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen.</p>' : '<p>Schreib deinen Vornamen auf.</p>'}
+  openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen. Neue Spieler legen Mama oder Papa unter „Für Eltern“ an.</p>' : '<p>Hier gibt es noch keine Spieler. Mama oder Papa legen dich unter „Für Eltern“ an.</p>'}
     <div class="whos" id="whoList">${list}</div>
-    ${PLAYERS.length < MAXPLAYERS ? `<h3>${PLAYERS.length ? 'Neu hier?' : 'Dein Name'}</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Los geht's</button></div>` : ''}
     <p style="margin-top:18px"><button class="btn small soft" data-act="eltern">Für Eltern</button></p>`);
   $('#close').hidden = true;
 }
@@ -66,7 +65,8 @@ function openParents(msg) {
   else cloud = `<p>Mit dem Eltern-Konto anmelden, dann werden alle Spielstände zusätzlich in der Cloud gesichert.</p>
     <div class="login"><input id="mail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off"><input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">
     <button class="btn small" data-act="login">Anmelden</button></div>`;
-  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}
+  const add = PLAYERS.length < MAXPLAYERS ? `<h3>Neuer Spieler</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Anlegen</button></div>` : '';
+  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}${add}
     <h3>Cloud-Sicherung</h3>${cloud}<p style="margin-top:18px"><button class="btn small" data-act="who">Fertig</button></p>`);
   $('#close').hidden = true;
 }
@@ -91,9 +91,10 @@ $('#pbody').addEventListener('click', async e => {
   if (a === 'who') openPicker();
   if (a === 'addwho') {
     const n = cleanName($('#newName').value);
-    if (!n) return toast('Schreib zuerst deinen Vornamen.');
-    if (PLAYERS.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast('Diesen Namen gibt es schon. Tippe oben drauf.');
-    playAs(addPlayer(n));
+    if (!n) return toast('Bitte zuerst einen Vornamen eintragen.');
+    if (PLAYERS.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast('Diesen Namen gibt es schon.');
+    if (PLAYERS.length >= MAXPLAYERS) return;
+    addPlayer(n); wolkeAbgleich(); openParents(n + ' ist angelegt.');
   }
   if (a === 'eltern') openGate();
   if (a === 'gate') { if (+$('#gateIn').value === gate) openParents(); else { toast('Das stimmt leider nicht.'); openGate(); } }
