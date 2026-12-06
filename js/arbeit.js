@@ -36,11 +36,11 @@ function stepWork(dt) {
   S.payT += dt;
   if (S.payT >= PAYDAY) { S.payT = 0; payday(); }
 }
-/* Kleine Anzeige über dem Bewohner, wenn etwas in die Kiste kommt */
+/* Kleine Anzeige über der Kiste, wenn etwas hineinkommt */
 function workPop(f) {
-  const w = FW[f.id]; if (!w || inMine()) return;
-  const [px, py] = vC(w.fx, w.fy);
-  ipop(px, py - TS * 1.3, f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
+  if (inMine()) return;
+  const [px, py] = objFoot({x: CHEST.x, y: CHEST.y, w: 1});
+  ipop(px, py - TS * 1.2, f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
 }
 function payday() {
   let earned = 0, paid = 0; const sad = [];
@@ -141,4 +141,81 @@ function workAct(a) {
   if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
   if (c === 'folk' && f) { openFolk(f); return true; }
   return false;
+}
+
+/* ---------- Sichtbare Arbeit (2.8) ----------
+   Holzfäller: zum Baum, hacken, Holz zur Kiste. Bergmann: in die Mine, nach einer Weile mit Stein zur Kiste.
+   Händlergehilfe: steht beim Händler. Die Wege sind nur zum Anschauen; der Ertrag kommt wie oben nach Zeit. */
+const TRADERSPOTS = [[6, 5], [4, 6], [5, 6], [3, 5]];
+const nearFree = (o, list) => (list || [[o.x, o.y + 1], [o.x + o.w, o.y], [o.x - 1, o.y], [o.x, o.y - 1]]).filter(([a, b]) => vwalk(a, b));
+function go(w, spot, ph) {
+  if (!spot) { w.t = 2; return; }
+  const p = vpath(vbfs(w), spot[0], spot[1]);
+  if (!p) { w.t = 2; return; }
+  w.path = p; w.ph = ph;
+}
+function pickTree(w) {
+  const trees = VOBJ.filter(o => o.k === 'tree' && treeUp(o.x + ',' + o.y) && nearFree(o).length)
+    .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y));
+  return trees[(Math.random() * Math.min(3, trees.length)) | 0];
+}
+const chestSpot = () => nearFree({x: CHEST.x, y: CHEST.y, w: 1})[0];
+/* Gibt true zurück, wenn der Bewohner gerade arbeitet (sonst läuft er wie gewohnt herum) */
+function doWork(f, w, dt) {
+  if (!working(f) || !VOBJ.some(o => o.k === 'chest')) { if (w.job) { w.job = null; w.ph = null; w.hidden = false; w.t = 0; } return false; }
+  if (w.job !== f.job) { w.job = f.job; w.ph = 'start'; w.hidden = false; w.t = 0; w.path = []; }
+  if (w.path.length) return true;
+  if (w.t > 0) { w.t -= dt; return true; }
+  const ph = w.ph;
+  if (f.job === 'holz') {
+    if (ph === 'totree') { w.ph = 'chop'; w.t = 6 + Math.random() * 3; if (w.tree) w.dir = Math.sign(w.tree.x - w.x) || w.dir; }
+    else if (ph === 'chop') go(w, chestSpot(), 'tochest');
+    else if (ph === 'tochest') { w.ph = 'drop'; w.t = .8; }
+    else { const o = pickTree(w); w.tree = o; go(w, o && nearFree(o)[(Math.random() * nearFree(o).length) | 0], 'totree'); }
+  } else if (f.job === 'berg') {
+    if (ph === 'todoor') { w.ph = 'inside'; w.hidden = true; w.t = 15 + Math.random() * 8; }
+    else if (ph === 'inside') { w.hidden = false; go(w, chestSpot(), 'tochest'); }
+    else if (ph === 'tochest') { w.ph = 'drop'; w.t = .8; }
+    else go(w, [VMINE.x, VMINE.y], 'todoor');
+  } else if (f.job === 'handel') {
+    if (ph === 'toshop') { w.ph = 'shop'; w.t = 6 + Math.random() * 6; w.dir = Math.sign(4.5 - w.x) || -1; }
+    else { const s = nearFree(null, TRADERSPOTS); go(w, s[(Math.random() * s.length) | 0], 'toshop'); }
+  }
+  return true;
+}
+/* Was der Bewohner gerade trägt (über dem Kopf) */
+function drawCarry(f, w, px, py, sc) {
+  if (w.ph !== 'tochest') return;
+  const c = f.job === 'holz' ? '#a8743f' : '#8d8478', y = py - TS * .92 + Math.sin(w.walk * 12) * 1.5;
+  g.lineWidth = 2; g.strokeStyle = INK; g.fillStyle = c;
+  if (f.job === 'holz') { g.fillRect(px - 11 * sc, y - 5 * sc, 22 * sc, 8 * sc); g.strokeRect(px - 11 * sc, y - 5 * sc, 22 * sc, 8 * sc); }
+  else { g.beginPath(); g.ellipse(px, y, 9 * sc, 7 * sc, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+}
+/* In der Mine: arbeitende Bergleute stehen an Tunnelwänden und hacken */
+const MW = {};
+function mineSpot() {
+  const c = [];
+  for (const i of S.dug) {
+    const x = i % W, y = (i / W) | 0;
+    if (stand(x, y) && (solid(tl(x - 1, y)) || solid(tl(x + 1, y)))) c.push([x, y]);
+  }
+  if (!c.length) return [MINEX + 3 + ((Math.random() * 4) | 0), SURF - 1];
+  return c[(Math.random() * c.length) | 0];
+}
+function drawMineFolk() {
+  const sc = T * 1.2 / 75 * .92;
+  for (const f of S.folk) {
+    if (f.job !== 'berg' || !working(f)) continue;
+    let m = MW[f.id];
+    if (!m || clock > m.until || !stand(m.x, m.y)) {
+      const [x, y] = mineSpot(); m = MW[f.id] = {x, y, until: clock + 12 + Math.random() * 10};
+      m.dir = solid(tl(x + 1, y)) ? 1 : solid(tl(x - 1, y)) ? -1 : (Math.random() < .5 ? -1 : 1);
+    }
+    const px = m.x * T + T / 2 - cam.x, py = m.y * T + T - cam.y - T * .06;
+    if (px < -T * 2 || px > vw + T * 2 || py < -T * 2 || py > vh + T * 2) continue;
+    drawPawnLook('p_pick', clock * 7 + f.look, px, py, m.dir, sc, f.look);
+    g.font = `600 ${Math.round(T * .26)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - T * 1.15);
+    g.fillStyle = '#fff'; g.fillText(f.n, px, py - T * 1.15);
+  }
 }

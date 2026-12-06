@@ -59,7 +59,8 @@ function stepFolk(dt) {
   }
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w) continue;
-    if (w.path.length) { const sd = w.path[0][0] - w.fx; if (Math.abs(sd) > .01) w.dir = Math.sign(sd); stepWalker(w, dt, 1.8); }
+    if (w.path.length) { const sd = w.path[0][0] - w.fx; if (Math.abs(sd) > .01) w.dir = Math.sign(sd); stepWalker(w, dt, w.job ? 2.4 : 1.8); }
+    else if (doWork(f, w, dt)) continue;
     else if ((w.wait -= dt) < 0) { w.wait = 2 + Math.random() * 5; wander(f, w); }
   }
 }
@@ -123,7 +124,7 @@ function folkAct(a) {
 /* ---------- Tippen und Zeichnen ---------- */
 function folkAt(sx, sy) {
   for (const f of S.folk) {
-    const w = FW[f.id]; if (!w) continue;
+    const w = FW[f.id]; if (!w || w.hidden) continue;
     const [px, py] = vC(w.fx, w.fy);
     if (Math.abs(sx - px) < TS * .42 && sy > py - TS * 1.05 && sy < py + TS * .1) return f;
   }
@@ -173,7 +174,10 @@ function folkImg(look, w) {
 }
 function drawFolk(f, w, sc) {
   const [px, py] = vC(w.fx, w.fy), walking = w.path.length > 0, s = sc * .9;
-  drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  drawCarry(f, w, px, py, s);
+  if (f.pause) { g.font = `600 ${Math.round(TS * .17)}px Fredoka, system-ui`; g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.strokeStyle = 'rgba(30,18,8,.7)'; g.lineWidth = 3; g.strokeText('Pause', px, py - TS * 1.27); g.fillText('Pause', px, py - TS * 1.27); }
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);

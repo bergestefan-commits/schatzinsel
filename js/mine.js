@@ -163,5 +163,6 @@ function drawMine() {
   const y0 = Math.max(0, Math.floor(cam.y / T)), y1 = Math.min(H - 1, Math.ceil((cam.y + vh) / T));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(x, y);
   drawHut();
+  drawMineFolk();
   drawPlayer();
 }
