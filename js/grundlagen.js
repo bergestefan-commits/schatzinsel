@@ -44,8 +44,14 @@ const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
   haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
-  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true}
+  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true},
+  ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', cost: {holz: 40, stein: 40, taler: 100}, once: true},
+  steinhaus: {n: 'Steinhaus', d: 'Ein schönes Haus aus Ziegeln. Hier wohnt bald ein Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
 };
+/* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
+const BRICK_PRICE = 6, BRICK_SELL = 3, CLAY_SELL = 1, KILN_TIME = 30;
+const MATORE = {lehm: {n: 'Lehm', c: '#d98a52'}};
+const hasZiegelei = () => Object.values(S.build).includes('ziegelei');
 /* Holz und Stein: ohne Lager ist wenig Platz, mit Lager unbegrenzt. Im Lager kann man auch Schätze ablegen. */
 const MAT_CAP = 30;
 const hasLager = () => Object.values(S.build).includes('lager');
@@ -66,6 +72,20 @@ function spr(k, f, dx, dy, dw, dh, flip) {
   const a = ATLAS[k], sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
   if (flip) { g.save(); g.translate(dx + dw, dy); g.scale(-1, 1); g.drawImage(ART, sx, a[1], a[2], a[3], 0, 0, dw, dh); g.restore(); }
   else g.drawImage(ART, sx, a[1], a[2], a[3], dx, dy, dw, dh);
+}
+/* Gebäude-Bild, auf Wunsch eingefärbt (z. B. Ziegelrot), als eigenes kleines Bild zwischengespeichert */
+const TINTED = {};
+function sprCanvas(k, tint) {
+  const key = k + (tint || ''); if (TINTED[key]) return TINTED[key];
+  const a = ATLAS[k], c = document.createElement('canvas'); c.width = a[2]; c.height = a[3];
+  const x = c.getContext('2d'); x.drawImage(ART, a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]);
+  if (tint) { x.globalCompositeOperation = 'source-atop'; x.fillStyle = tint; x.fillRect(0, 0, a[2], a[3]); }
+  return (TINTED[key] = c);
+}
+function bspr(b, dx, dy, dw, dh) {
+  if (!artReady) return;
+  if (!b.tint) return spr(b.spr, 0, dx, dy, dw, dh);
+  g.drawImage(sprCanvas(b.spr, b.tint), dx, dy, dw, dh);
 }
 /* Spielzeit pro Tag: nach DAY_LIMIT Sekunden ist Nacht bis zum nächsten Kalendertag */
 const DAY_LIMIT = 15 * 60, DUSK = 180, DAYKEY = 'schatzinsel-tag';

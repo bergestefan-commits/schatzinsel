@@ -14,6 +14,8 @@ function hud() {
   $('#hBag').textContent = bagCount() + '/' + cap();
   $('#hStone').textContent = hasLager() ? S.stone : S.stone + '/' + MAT_CAP;
   $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
+  $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
+  $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
   const t = TASKS.find(t => !S.done.includes(t.id));
@@ -38,11 +40,15 @@ function openShop() {
   if (total && keys.length > 1) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
   if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
   if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
+  if (S.clay) sell += sellRow(blobSvg(MATORE.lehm.c), 'lehm', S.clay, 'Lehm', CLAY_SELL, 'Daraus brennt die Ziegelei Ziegel');
+  if (S.brick) sell += sellRow(blobSvg('#b5482e'), 'ziegel', S.brick, 'Ziegel', BRICK_SELL, 'Brauchst du zum Bauen');
   const offer = [];
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
-  const buy = offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
+  const bb = n => `<button class="btn small" data-buy="ziegel:${n}" ${S.money < n * BRICK_PRICE || S.brick + n > matCap() ? 'disabled' : ''}>${n}</button>`;
+  const brickRow = `<div class="row">${blobSvg('#b5482e')}<span class="nm">Ziegel<small>Zum Bauen. Mit einer Ziegelei billiger.</small></span><span class="pr">je ${BRICK_PRICE} Taler</span><span class="sb">${bb(1)}${bb(5)}${bb(10)}</span></div>`;
+  const buy = brickRow + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -53,6 +59,8 @@ function sell(code) {
   if (k === 'all') { for (const key in ITEMS) got += own(key) * ITEMS[key].p; S.inv = {}; S.store = {}; }
   else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; }
   else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; }
+  else if (k === 'lehm') { const n = Math.min(+m || S.clay, S.clay); got = n * CLAY_SELL; S.clay -= n; }
+  else if (k === 'ziegel') { const n = Math.min(+m || S.brick, S.brick); got = n * BRICK_SELL; S.brick -= n; }
   else if (own(k)) {
     let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p;
     for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; }
@@ -61,7 +69,14 @@ function sell(code) {
   S.money += got; S.stats.sold++; dirty = true;
   toast('+' + got + ' Taler'); checkTasks(); hud(); openShop();
 }
-function buy(k) {
+function buy(code) {
+  const [k, m] = code.split(':');
+  if (k === 'ziegel') {
+    const n = +m;
+    if (S.money < n * BRICK_PRICE || S.brick + n > matCap()) return;
+    S.money -= n * BRICK_PRICE; S.brick += n; S.stats.bought = (S.stats.bought || 0) + n;
+    toast('+' + n + ' Ziegel'); dirty = true; checkTasks(); hud(); return openShop();
+  }
   if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
   else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
   else if (k === 'lantern' && S.money >= 50) { S.money -= 50; S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
@@ -69,18 +84,16 @@ function buy(k) {
   dirty = true; checkTasks(); hud(); openShop();
 }
 /* ---------- Bauen ---------- */
-const HAVE = {holz: () => S.wood, stein: () => S.stone, taler: () => S.money};
-const CNAME = {holz: 'Holz', stein: 'Stein', taler: 'Taler'};
+const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
+const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.money -= c.taler || 0; }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; }
 const sprUrls = {};
-function sprImg(k, w) {
+function sprImg(k, w, tint) {
   if (!artReady) return '';
-  if (!sprUrls[k]) {
-    const a = ATLAS[k], c = document.createElement('canvas'); c.width = a[2]; c.height = a[3];
-    c.getContext('2d').drawImage(ART, a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]); sprUrls[k] = c.toDataURL();
-  }
-  return `<img src="${sprUrls[k]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
+  const key = k + (tint || '');
+  if (!sprUrls[key]) sprUrls[key] = sprCanvas(k, tint).toDataURL();
+  return `<img src="${sprUrls[key]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
 const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >= c[k] ? '#2b6e35' : '#b3342a'}">${c[k]} ${CNAME[k]}</span>`).join(' · ');
 let buildFor = null;
@@ -89,7 +102,7 @@ function openBuild(o) {
   const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))));
   const rows = Object.keys(list).map(k => {
     const b = list[k], ok = canPay(b.cost);
-    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56)}<span class="nm">${b.n}<small>${b.d}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56, b.tint)}<span class="nm">${b.n}<small>${b.d}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
   }).join('');
   openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
     <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
@@ -110,6 +123,32 @@ function finishBuild(a) {
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
   confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : 'Ein neues Haus steht!');
   dirty = true; checkTasks(); hud();
+}
+
+/* Ziegelei: 2 Lehm + 1 Kohle -> 2 Ziegel, eine Ladung dauert KILN_TIME Sekunden Spielzeit */
+const coal = () => own('kohle');
+function takeCoal() { for (const box of [S.inv, S.store]) if (box.kohle) { if (!--box.kohle) delete box.kohle; return; } }
+const kilnMax = () => Math.min(Math.floor(S.clay / 2), coal());
+function openKiln() {
+  const k = S.kiln, can = kilnMax();
+  const busy = k.q ? `<p><b>Im Ofen: ${k.q} ${k.q === 1 ? 'Ladung' : 'Ladungen'}.</b> Die nächsten 2 Ziegel sind in ${Math.ceil(KILN_TIME - k.t)} Sekunden fertig.</p>` : '<p>Der Ofen ist leer.</p>';
+  openPanel(`<h2>Ziegelei</h2><p>Aus <b>2 Lehm</b> und <b>1 Kohle</b> werden <b>2 Ziegel</b>.</p>
+    <p>Du hast: <b>${S.clay} Lehm</b>, <b>${coal()} Kohle</b>, <b>${S.brick} Ziegel</b>.</p>${busy}
+    ${can ? `<span class="sb">${[1, 5].filter(n => n < can).map(n => `<button class="btn small" data-act="kiln:${n}">${n}× brennen</button>`).join('')}<button class="btn small" data-act="kiln:${can}">${can > 1 ? 'Alles brennen (' + can + '×)' : '1× brennen'}</button></span>`
+      : `<p>${S.clay < 2 ? 'Dir fehlt Lehm. Er liegt orange in Ebene 1.' : 'Dir fehlt Kohle. Sie liegt in Ebene 2.'}</p>`}`);
+}
+function fillKiln(n) {
+  n = Math.min(n, kilnMax()); if (!n) return;
+  for (let i = 0; i < n; i++) { S.clay -= 2; takeCoal(); }
+  S.kiln.q += n; dirty = true; toast('Der Ofen brennt!'); hud(); openKiln();
+}
+function stepKiln(dt) {
+  const k = S.kiln; if (!k.q) return;
+  k.t += dt;
+  if (k.t < KILN_TIME) return;
+  k.t = 0; k.q--; S.brick += 2; S.stats.fired = (S.stats.fired || 0) + 2; dirty = true;
+  if (!inMine()) { const o = VOBJ.find(v => builtAt(v) === 'ziegelei'); if (o) { const [cx, cy] = objFoot(o); ipop(cx, cy - TS * 2.4, '+2 Ziegel', '#e8835e'); } }
+  checkTasks(); hud();
 }
 
 function openLager() {
@@ -180,6 +219,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
+  if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'store') storeBag();
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {

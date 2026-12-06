@@ -62,7 +62,7 @@ function tapMine(sx, sy) {
     if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
     const b = band(y);
     if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
-    if (ore[idx(x, y)] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
+    if (ITEMS[ore[idx(x, y)]] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
     const prev = bfs();
     let best = null, bl = 1e9;
     for (const [a, c] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
@@ -99,7 +99,7 @@ function tapVillage(sx, sy) {
 }
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
-  if (o.k === 'plot' && builtAt(o) && builtAt(o) !== 'lager') return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
+  if (o.k === 'plot' && builtAt(o) && !['lager', 'ziegelei'].includes(builtAt(o))) return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
@@ -128,7 +128,7 @@ function startVAct(a) {
   if (a.type === 'trader') return openShop();
   if (a.type === 'mine') return enterMine();
   if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
-  if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : openBuild(o);
+  if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : builtAt(o) === 'ziegelei' ? openKiln() : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
 function finishVAct() {
@@ -144,7 +144,10 @@ function finishVAct() {
 function finishAct() {
   const a = P.act; P.act = null;
   const i = idx(a.x, a.y), o = ore[i];
-  if (o) {
+  if (o === 'lehm') {
+    if (S.clay < matCap()) { S.clay++; S.stats.clay = (S.stats.clay || 0) + 1; pop(a.x, a.y, '+1 Lehm', MATORE.lehm.c); }
+    else { toast(fullMsg('Lehm')); return; }
+  } else if (o) {
     if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.')); return; }
     S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1;
     pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
@@ -174,7 +177,10 @@ const TASKS = [
   {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
   {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
-  {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
+  {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
+  {id: 'lehm', t: 'Grabe 10 Lehm', d: 'Lehm ist orange und liegt in Ebene 1.', ok: () => (S.stats.clay || 0) >= 10, n: () => Math.min(10, S.stats.clay || 0) + ' von 10'},
+  {id: 'ziegelei', t: 'Baue eine Ziegelei', d: 'Dort brennst du aus Lehm und Kohle Ziegel.', ok: () => hasZiegelei()},
+  {id: 'ziegel', t: 'Brenne 10 Ziegel', d: 'Tippe auf deine Ziegelei. Du brauchst Lehm und Kohle.', ok: () => (S.stats.fired || 0) >= 10, n: () => Math.min(10, S.stats.fired || 0) + ' von 10'},
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];

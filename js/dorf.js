@@ -60,9 +60,9 @@ function drawPlot(o, cx, cy, sc) {
   g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx + 3 * sc, cy - TS * 1.3); g.lineTo(cx + TS * .4, cy - TS * 1.18); g.lineTo(cx + 3 * sc, cy - TS * 1.06); g.fill();
 }
 /* Baustelle: das Haus wächst von unten nach oben, davor ein Holzgerüst */
-function drawSite(k, cx, cy, sc, f) {
+function drawSite(b, cx, cy, sc, f) {
   const x = cx - 64 * sc, y = cy - 172 * sc, w = 128 * sc, h = 192 * sc, top = cy - 150 * sc * f;
-  g.save(); g.beginPath(); g.rect(x - 4, top, w + 8, h); g.clip(); spr(k, 0, x, y, w, h); g.restore();
+  g.save(); g.beginPath(); g.rect(x - 4, top, w + 8, h); g.clip(); bspr(b, x, y, w, h); g.restore();
   const hh = 150 * sc, l = cx - 50 * sc, r = cx + 50 * sc;
   g.lineWidth = 2 * sc; g.strokeStyle = INK; g.fillStyle = '#9b6a3c';
   for (const px of [l, cx, r]) { g.fillRect(px - 3 * sc, cy - hh, 6 * sc, hh); g.strokeRect(px - 3 * sc, cy - hh, 6 * sc, hh); }
@@ -95,8 +95,16 @@ function drawVObj(o) {
   }
   if (o.k === 'tent' || o.k === 'plot') {
     const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
-    if (a) return drawSite(a.b.spr, cx, cy, sc, a.t / a.dur);
-    if (k) { spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22); return; }
+    if (a) return drawSite(a.b, cx, cy, sc, a.t / a.dur);
+    if (k) {
+      bspr(k === 'home' ? HOME : BUILDINGS[k], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
+      if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22);
+      if (k === 'ziegelei') {
+        plank(cx, cy - TS * 2.75, 'Ziegelei', TS * .22);
+        if (S.kiln.q) for (let i = 0; i < 4; i++) { const t = (clock * .5 + i / 4) % 1; g.fillStyle = `rgba(230,230,230,${(.6 * (1 - t)).toFixed(2)})`; circle(cx + TS * .55 + Math.sin(t * 6 + i) * 6 * sc, cy - TS * 2.2 - t * TS * 1.2, (5 + t * 10) * sc); }
+      }
+      return;
+    }
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
   }
   if (o.k === 'mine') { drawMineDoor(cx, cy, sc); plank(cx, cy - TS * 1.95, 'Mine', TS * .26); return; }
