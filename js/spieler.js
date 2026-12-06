@@ -2,7 +2,7 @@
    dazu der Eltern-Bereich (Namen, Minuten, Cloud-Anmeldung). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html).
    Gespeichert wird pro Spieler unter KEY + ':' + id und DAYKEY + ':' + id. Es werden nur Vornamen gespeichert. */
 const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60];
-let PLAYERS = [], gate = 0, fromGame = false;
+let PLAYERS = [], fromGame = false;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
 function loadPlayers() { PLAYERS = []; try { PLAYERS = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {} if (!Array.isArray(PLAYERS)) PLAYERS = []; }
@@ -51,13 +51,62 @@ function playAs(p) {
 /* Eltern-Bereich aus dem Menü: danach geht es mit demselben Spieler weiter */
 function openParentsFromGame() { pause(); fromGame = true; openGate(); }
 function back() { const p = fromGame && ME && PLAYERS.find(x => x.id === ME.id); if (p) playAs(p); else openPicker(); }
-/* Eltern-Bereich: kleine Rechenaufgabe als Tür, damit Kinder nicht aus Versehen etwas verstellen */
-function openGate() {
-  const a = 12 + (Math.random() * 8 | 0), b = 3 + (Math.random() * 6 | 0); gate = a * b;
-  openPanel(`<h2>Für Eltern</h2><p>Bitte rechnen: Wie viel ist ${a} × ${b}?</p>
-    <div class="newwho"><input id="gateIn" inputmode="numeric" autocomplete="off"><button class="btn small" data-act="gate">Weiter</button></div>
-    <p style="margin-top:14px"><button class="btn small soft" data-act="back">Zurück</button></p>`);
+/* Eltern-Bereich: geschützt mit einer Eltern-PIN (4 bis 8 Ziffern). Gespeichert wird nur ein Hash (SHA-256 mit Salz) auf diesem Gerät.
+   Festlegen und "PIN vergessen?" gehen nur mit dem Passwort des Eltern-Kontos. Nach 3 falschen Versuchen 1 Minute Pause (überlebt Neuladen). */
+const PINKEY = KEY + '-pin', LOCKKEY = KEY + '-pin-sperre';
+const pinData = () => lesen(PINKEY);
+const pinOk = p => /^\d{4,8}$/.test(p);
+async function pinHash(pin, salt) {
+  const txt = salt + ':' + pin;
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(txt)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  let h = 2166136261; for (let i = 0; i < 2000; i++) for (const c of txt) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return 'f' + h.toString(16);
+}
+async function setPin(pin) { const salt = newId(); schreiben(PINKEY, {salt, hash: await pinHash(pin, salt)}); schreiben(LOCKKEY, {tries: 0, until: 0}); }
+const pinLock = () => Object.assign({tries: 0, until: 0}, lesen(LOCKKEY));
+const msgP = msg => msg ? `<p><b>${esc(msg)}</b></p>` : '';
+const backBtn = '<p style="margin-top:14px"><button class="btn small soft" data-act="back">Zurück</button></p>';
+const pinIn = (id, ph) => `<input id="${id}" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="8" placeholder="${ph}" autocomplete="off">`;
+function openGate(msg) {
+  if (!pinData()) return openPinSetup(msg, 'neu');
+  openPanel(`<h2>Für Eltern</h2>${msgP(msg)}<p>Bitte die Eltern-PIN eingeben.</p>
+    <div class="newwho">${pinIn('gateIn', 'PIN')}<button class="btn small" data-act="gate">Weiter</button></div>
+    ${wolkeAn() ? '<p style="margin-top:12px"><button class="btn small soft" data-act="pinreset">PIN vergessen?</button></p>' : ''}${backBtn}`);
   $('#close').hidden = true;
+}
+/* mode: neu = erste PIN, vergessen = mit Passwort neu setzen, aendern = schon im Eltern-Bereich */
+function openPinSetup(msg, mode) {
+  let pw = '';
+  if (mode !== 'aendern' && wolkeAn()) pw = SESSION
+    ? `<p style="flex-basis:100%;margin:0">Zur Sicherheit das Passwort des Eltern-Kontos (${esc(SESSION.email)}) eingeben:</p><input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">`
+    : `<p style="flex-basis:100%;margin:0">Zur Sicherheit mit dem Eltern-Konto anmelden:</p><input id="mail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off"><input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">`;
+  openPanel(`<h2>${mode === 'neu' ? 'Eltern-PIN festlegen' : 'Neue Eltern-PIN'}</h2>${msgP(msg)}
+    <p>Mit der PIN kommen nur Eltern in diesen Bereich. 4 bis 8 Ziffern, die die Kinder nicht kennen.</p>
+    <div class="login">${pw}</div><div class="login" style="margin-top:10px">${pinIn('pin1', 'Neue PIN')}${pinIn('pin2', 'PIN wiederholen')}<button class="btn small" data-act="pinsave" data-mode="${mode}">Speichern</button></div>
+    ${mode === 'aendern' ? '<p style="margin-top:14px"><button class="btn small soft" data-act="parents">Zurück</button></p>' : backBtn}`);
+  $('#close').hidden = true;
+}
+async function checkPin() {
+  const l = pinLock();
+  if (Date.now() < l.until) return openGate('Zu oft falsch. Bitte noch ' + Math.ceil((l.until - Date.now()) / 1000) + ' Sekunden warten.');
+  const d = pinData(), v = ($('#gateIn').value || '').trim();
+  if (d && await pinHash(v, d.salt) === d.hash) { schreiben(LOCKKEY, {tries: 0, until: 0}); return openParents(); }
+  l.tries++;
+  if (l.tries >= 3) { l.tries = 0; l.until = Date.now() + 60000; }
+  schreiben(LOCKKEY, l);
+  openGate(l.until > Date.now() ? 'Zu oft falsch. Bitte 1 Minute warten.' : 'Die PIN stimmt nicht.');
+}
+async function savePin(b) {
+  const mode = b.dataset.mode, p1 = $('#pin1').value.trim(), p2 = $('#pin2').value.trim();
+  if (!pinOk(p1)) return toast('Die PIN braucht 4 bis 8 Ziffern.');
+  if (p1 !== p2) return toast('Die beiden PINs sind verschieden.');
+  if (mode !== 'aendern' && wolkeAn()) {
+    b.disabled = true; b.textContent = 'Moment …';
+    try { if (SESSION) await pruefePasswort($('#pw').value); else await wolkeAnmelden($('#mail').value.trim(), $('#pw').value); }
+    catch (err) { return openPinSetup(err.status === 400 ? 'E-Mail oder Passwort stimmt nicht.' : 'Prüfen ging nicht: ' + (err.message || 'keine Verbindung'), mode); }
+  }
+  await setPin(p1);
+  openParents('Die Eltern-PIN ist gespeichert.');
 }
 function openParents(msg) {
   const opts = p => MINUTES.map(m => `<option value="${m}"${m === p.min ? ' selected' : ''}>${m ? m + ' Minuten' : 'heute nicht'}</option>`).join('');
@@ -73,6 +122,7 @@ function openParents(msg) {
     <button class="btn small" data-act="login">Anmelden</button></div>`;
   const add = PLAYERS.length < MAXPLAYERS ? `<h3>Neuer Spieler</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Anlegen</button></div>` : '';
   openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}${add}
+    <h3>Eltern-PIN</h3><button class="btn small soft" data-act="pinchange">PIN ändern</button>
     <h3>Cloud-Sicherung</h3>${cloud}<p style="margin-top:18px"><button class="btn small" data-act="back">Fertig</button></p>`);
   $('#close').hidden = true;
 }
@@ -87,8 +137,9 @@ $('#pbody').addEventListener('change', e => {
 });
 $('#pbody').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
-  const b = {newName: 'addwho', gateIn: 'gate', pw: 'login'}[e.target.id];
-  if (b) { e.preventDefault(); $(`[data-act="${b}"]`).click(); }
+  const b = {newName: 'addwho', gateIn: 'gate', pw: 'login', pin2: 'pinsave'}[e.target.id];
+  const btn = b && $(`[data-act="${b}"]`);
+  if (btn) { e.preventDefault(); btn.click(); }
 });
 $('#pbody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -105,7 +156,11 @@ $('#pbody').addEventListener('click', async e => {
     addPlayer(n); wolkeAbgleich(); openParents(n + ' ist angelegt.');
   }
   if (a === 'eltern') openGate();
-  if (a === 'gate') { if (+$('#gateIn').value === gate) openParents(); else { toast('Das stimmt leider nicht.'); openGate(); } }
+  if (a === 'gate') checkPin();
+  if (a === 'pinreset') openPinSetup('', 'vergessen');
+  if (a === 'pinchange') openPinSetup('', 'aendern');
+  if (a === 'pinsave') savePin(b);
+  if (a === 'parents') openParents();
   if (a === 'free') { const p = rowPlayer(b); schreiben(DAYKEY + ':' + p.id, {date: today(), played: 0}); playerChanged(p); openParents('Zeit für ' + p.name + ' zurückgesetzt.'); }
   if (a === 'del') {
     const p = rowPlayer(b);
