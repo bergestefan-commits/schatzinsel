@@ -13,9 +13,16 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
 ## Aufbau
 
 - `index.html` – das ganze Spiel in einer Datei (HTML-Canvas, ohne Bibliothek)
+- `grafik/atlas.png` und `grafik/atlas.json` – die benutzten Bilder aus Tiny Swords, zu einem Bild zusammengesetzt
+- `tools/atlas.py` – baut den Atlas neu aus dem heruntergeladenen Tiny-Swords-Paket (`python3 tools/atlas.py "<Pfad>/Tiny Swords (Free Pack)"`)
 - `CNAME` – eigene Adresse schatzinsel.stefanberge.com (nicht löschen)
 - Veröffentlicht über GitHub Pages aus dem Zweig `main`
 
 ## Stand
 
 Prototyp: laufen, graben auf 5 Ebenen, Händler, Aufgaben, Sammelbuch, Speichern. Noch nicht drin: Bauen, Bewohner, Gehalt.
+
+## Grafik
+
+- Dorf, Häuser, Bäume, Schafe und Figuren: **Tiny Swords** von Pixel Frog – https://pixelfrog-assets.itch.io/tiny-swords. Die Lizenz erlaubt die Nutzung in eigenen Spielen, aber nicht die Weitergabe des Pakets selbst. Deshalb liegen hier nur die Bilder, die das Spiel benutzt, als ein Atlas – nicht das Originalpaket.
+- Erdschichten, Erze, Leitern und Förderturm in der Mine: eigene Zeichnung im Stil von Tiny Swords, im Code erzeugt.
