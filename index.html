@@ -127,13 +127,14 @@ const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
   haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
-  lager: {n: 'Lager', d: 'Platz für 200 Holz und 200 Steine.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true}
+  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true}
 };
-/* Holz und Stein: ohne Lager ist wenig Platz, mit Lager viel */
-const MAT_CAP = 30, LAGER_CAP = 200;
+/* Holz und Stein: ohne Lager ist wenig Platz, mit Lager unbegrenzt. Im Lager kann man auch Schätze ablegen. */
+const MAT_CAP = 30;
 const hasLager = () => Object.values(S.build).includes('lager');
-const matCap = () => hasLager() ? LAGER_CAP : MAT_CAP;
-const fullMsg = what => hasLager() ? 'Dein Lager ist voll! Verkaufe ' + what + ' oder baue damit.' : 'Kein Platz mehr für ' + what + '. Baue ein Lager!';
+const matCap = () => hasLager() ? Infinity : MAT_CAP;
+const fullMsg = what => 'Kein Platz mehr für ' + what + '. Baue ein Lager!';
+const own = k => (S.inv[k] || 0) + (S.store[k] || 0);
 
 const BUILD_TIME = 4;
 const PREVIEW = false;
@@ -238,7 +239,7 @@ function gen(seed) {
 }
 
 function newState() {
-  return {v: 3, build: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+  return {v: 3, build: {}, store: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
     scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0, built: 0},
     chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
 }
@@ -257,7 +258,7 @@ function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
   if (s.v !== 3) return null;
-  s.build = s.build || {}; s.stats.built = s.stats.built || 0;
+  s.build = s.build || {}; s.store = s.store || {}; s.stats.built = s.stats.built || 0;
   return s;
 }
 function load() {
@@ -334,7 +335,7 @@ function tapMine(sx, sy) {
     if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
     const b = band(y);
     if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
-    if (ore[idx(x, y)] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf zum Händler.');
+    if (ore[idx(x, y)] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
     const prev = bfs();
     let best = null, bl = 1e9;
     for (const [a, c] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
@@ -366,8 +367,7 @@ function tapVillage(sx, sy) {
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
   if (o.k === 'plot' && !builtAt(o) && !S.build.home) return toast('Baue zuerst dein eigenes Haus. Tippe dafür auf dein Zelt.');
-  if (o.k === 'plot' && builtAt(o) === 'lager') return toast('Dein Lager: ' + S.wood + ' Holz und ' + S.stone + ' Steine liegen hier.');
-  if (o.k === 'plot' && builtAt(o)) return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
+  if (o.k === 'plot' && builtAt(o) && builtAt(o) !== 'lager') return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
@@ -396,7 +396,7 @@ function startVAct(a) {
   if (a.type === 'trader') return openShop();
   if (a.type === 'mine') return enterMine();
   if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
-  if (a.type === 'tent' || a.type === 'plot') return openBuild(o);
+  if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
 function finishVAct() {
@@ -413,7 +413,7 @@ function finishAct() {
   const a = P.act; P.act = null;
   const i = idx(a.x, a.y), o = ore[i];
   if (o) {
-    if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf zum Händler.'); return; }
+    if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.')); return; }
     S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1;
     pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
     if (!S.firstFind) { S.firstFind = true; toast('Ein Schatz! Er ist jetzt in deinem Rucksack.'); }
@@ -440,7 +440,7 @@ const TASKS = [
   {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
   {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
-  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf einen Bauplatz. Im Lager ist Platz für 200 Holz und 200 Steine.', ok: () => hasLager()},
+  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf einen Bauplatz. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
   {id: 'haus2', t: 'Baue ein Haus auf einem Bauplatz', d: 'Bauplätze haben eine rote Fahne. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
@@ -468,8 +468,8 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 function hud() {
   $('#hMoney').textContent = S.money;
   $('#hBag').textContent = bagCount() + '/' + cap();
-  $('#hStone').textContent = S.stone + '/' + matCap();
-  $('#hWood').textContent = S.wood + '/' + matCap();
+  $('#hStone').textContent = hasLager() ? S.stone : S.stone + '/' + MAT_CAP;
+  $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
   const t = TASKS.find(t => !S.done.includes(t.id));
@@ -485,12 +485,12 @@ function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = fa
 function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (!S.intro) { S.intro = true; dirty = true; } }
 
 function openShop() {
-  const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
-  const total = keys.reduce((a, k) => a + S.inv[k] * ITEMS[k].p, 0);
+  const keys = Object.keys(ITEMS).filter(k => own(k));
+  const total = keys.reduce((a, k) => a + own(k) * ITEMS[k].p, 0);
   /* Pro Ware: 1, 5 oder alle verkaufen */
   const sellBtns = (k, have) => `<span class="sb">${[1, 5].filter(n => n < have).map(n => `<button class="btn small" data-sell="${k}:${n}">${n}</button>`).join('')}<button class="btn small" data-sell="${k}:${have}">${have > 1 ? 'Alle' : 'Verkaufen'}</button></span>`;
   const sellRow = (icon, k, have, name, price, note) => `<div class="row">${icon}<span class="nm">${have} × ${name}${note ? `<small>${note}</small>` : ''}</span><span class="pr">je ${price} Taler</span>${sellBtns(k, have)}</div>`;
-  let sell = keys.map(k => sellRow(gemSvg(ITEMS[k].c), k, S.inv[k], ITEMS[k].n, ITEMS[k].p)).join('');
+  let sell = keys.map(k => sellRow(gemSvg(ITEMS[k].c), k, own(k), ITEMS[k].n, ITEMS[k].p, S.store[k] ? (S.store[k] === own(k) ? 'Im Lager' : S.store[k] + ' davon im Lager') : '')).join('');
   if (total && keys.length > 1) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
   if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
   if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
@@ -506,10 +506,13 @@ function openShop() {
 function sell(code) {
   const [k, m] = code.split(':');
   let got = 0;
-  if (k === 'all') { for (const key in S.inv) got += S.inv[key] * ITEMS[key].p; S.inv = {}; }
+  if (k === 'all') { for (const key in ITEMS) got += own(key) * ITEMS[key].p; S.inv = {}; S.store = {}; }
   else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; }
   else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; }
-  else if (S.inv[k]) { const n = Math.min(+m || S.inv[k], S.inv[k]); got = n * ITEMS[k].p; S.inv[k] -= n; if (!S.inv[k]) delete S.inv[k]; }
+  else if (own(k)) {
+    let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p;
+    for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; }
+  }
   if (!got) return openShop();
   S.money += got; S.stats.sold++; dirty = true;
   toast('+' + got + ' Taler'); checkTasks(); hud(); openShop();
@@ -560,6 +563,23 @@ function finishBuild(a) {
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
   confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : 'Ein neues Haus steht!');
   dirty = true; checkTasks(); hud();
+}
+
+function openLager() {
+  const keys = Object.keys(ITEMS).filter(k => S.store[k]);
+  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const n = bagCount();
+  openPanel(`<h2>Lager</h2><p>Hier ist immer Platz. Der Händler kauft auch alles, was im Lager liegt.</p>
+    <div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz</span></div>
+    <div class="row">${blobSvg('#8d8478')}<span class="nm">${S.stone} × Stein</span></div>
+    <h3>Schätze im Lager</h3>${list || '<p>Noch keine.</p>'}
+    ${n ? `<button class="btn wide" data-act="store">Schätze aus dem Rucksack ablegen (${n})</button>` : '<p>Dein Rucksack ist leer.</p>'}`);
+}
+function storeBag() {
+  const n = bagCount(); if (!n) return;
+  for (const k in S.inv) S.store[k] = (S.store[k] || 0) + S.inv[k];
+  S.inv = {}; S.stats.stored = (S.stats.stored || 0) + n; dirty = true;
+  toast(n + (n === 1 ? ' Schatz liegt' : ' Schätze liegen') + ' jetzt im Lager.'); hud(); openLager();
 }
 
 function openBag() {
@@ -613,6 +633,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
+  if (a === 'store') storeBag();
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {
     const code = exportCode();
