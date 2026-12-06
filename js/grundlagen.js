@@ -40,7 +40,7 @@ const BASEOBJ = [
 const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
 let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set();
 function rebuildObjs() {
-  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(site ? [site] : [])];
+  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(S.folk.length ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
 }
 const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
@@ -134,7 +134,7 @@ const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
 const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.iy) / TS)];
 /* Fußpunkt (Mitte unten) und Klickfläche eines Dorf-Objekts in Kacheln */
-const OBJBOX = {trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
+const OBJBOX = {chest: [1.1, 1.3], trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
 const BUILTBOX = [1.8, 2.7];
 const builtAt = o => o.id ? S.build[o.id] : null;
 /* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, und alles bleibt erreichbar. */

@@ -48,7 +48,7 @@ function stepWalker(Q, dt, speed, onArrive) {
   else { Q.fx += dx / d * sp; Q.fy += dy / d * sp; }
 }
 function update(dt) {
-  if (!asleep()) { stepKiln(dt); stepFolk(dt); }
+  if (!asleep()) { stepKiln(dt); stepFolk(dt); stepWork(dt); }
   if (inMine()) {
     if (P.act) { P.act.t += dt; if (P.act.t >= P.act.dur) finishAct(); }
     else if (P.path.length) {

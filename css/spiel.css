@@ -62,4 +62,7 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .newwho,.login{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .newwho input,.login input,.prow input,.prow select{font:500 19px Fredoka,system-ui,sans-serif;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:#fff;-webkit-user-select:text;user-select:text}
 .newwho input{flex:1;min-width:160px}.login input{flex:1;min-width:200px}
+.frow{flex-wrap:wrap}.frow .jobs{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;padding-left:68px}.frow .jobs .btn{min-height:44px;font-size:16px;padding:0 12px}
+.link{border:0;background:none;color:#8a5a34;text-decoration:underline;font-size:15px;padding:0 4px;min-height:32px}
+.mood{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .prow{flex-wrap:wrap}.prow .pname{width:150px}.prow .nm{flex-basis:100%}
