@@ -25,8 +25,8 @@ function checkStage() {
   let n = stageOf();
   while (n < STAGES.length && stageOk(n + 1)) n++;
   if (n === stageOf()) return;
+  for (let i = stageOf() + 1; i <= n; i++) if (STAGEHOOK[i]) STAGEHOOK[i]();
   S.stage = n; STAGEUP = n; dirty = true; confetti();
-  if (STAGEHOOK[n]) STAGEHOOK[n]();
 }
 /* Einmalige Geschenke oder Hinweise beim Erreichen einer Stufe (spätere Features hängen sich hier an) */
 const STAGEHOOK = {};

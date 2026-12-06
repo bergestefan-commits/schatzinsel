@@ -93,6 +93,7 @@ function sprCanvas(k, tint) {
   return (TINTED[key] = c);
 }
 function bspr(b, dx, dy, dw, dh) {
+  if (b.draw) return b.draw(g, dx + dw / 2, dy + dh * 172 / 192, dw / 128);
   if (!artReady) return;
   if (!b.tint) return spr(b.spr, 0, dx, dy, dw, dh);
   g.drawImage(sprCanvas(b.spr, b.tint), dx, dy, dw, dh);
