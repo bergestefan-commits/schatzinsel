@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Schatzinsel</title>
+<meta name="apple-mobile-web-app-title" content="Schatzinsel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: freundlich, klar, für einen 8-Jährigen; kurze Sätze
+   IDEA: ein Schnitt durch eine mittelalterliche Insel, wie ein Bilderbuch-Querschnitt
+   PICTURE: das Spiel selbst füllt den ganzen Bildschirm
+   COLOUR and TYPE: Himmelblau, Erdbraun, Pergament für Tafeln, Gold als Akzent; Fredoka
+   LAYOUT: Vorräte oben, Ziel unten links, große Knöpfe unten rechts */
+:root{color-scheme:light;--ink:#2a1d12;--paper:#fbf3e2;--wood:#5b3a22;--gold:#f0c35a;--line:#e6d6b4}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#6fbbea;font-family:Fredoka,system-ui,sans-serif;color:var(--ink);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+canvas{position:fixed;inset:0;width:100vw;height:100vh;display:block;touch-action:none}
+button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;cursor:pointer}
+#hud{position:fixed;top:max(10px,env(safe-area-inset-top));left:10px;right:10px;display:flex;flex-wrap:wrap;gap:8px;pointer-events:none}
+.chip{background:rgba(251,243,226,.95);border:2px solid var(--wood);border-radius:14px;padding:5px 12px;font-size:17px;display:flex;align-items:center;gap:7px;box-shadow:0 3px 0 rgba(0,0,0,.2);white-space:nowrap}
+.chip b{font-weight:700}
+.ic{width:18px;height:18px;border-radius:50%;display:inline-block;flex:none}
+.coin{background:radial-gradient(circle at 35% 35%,#fff3b0,#e0a526 60%,#a8740f)}
+.bagi{background:#b07a45;border-radius:6px 6px 9px 9px;border:2px solid #6e4426}
+.stonei{background:#8d8478;border-radius:40% 55% 45% 50%}
+.woodi{background:repeating-linear-gradient(90deg,#a8743f 0 4px,#7a4a26 4px 6px);border-radius:4px}
+#goal{position:fixed;left:10px;bottom:max(12px,env(safe-area-inset-bottom));max-width:min(48vw,440px);background:rgba(251,243,226,.96);border:2px solid var(--wood);border-radius:16px;padding:9px 14px 11px;font-size:19px;line-height:1.25;box-shadow:0 3px 0 rgba(0,0,0,.2);pointer-events:none}
+#goal small{display:block;font-size:13px;color:#8a5a34;font-weight:600}
+#goal i{display:block;font-style:normal;font-size:15px;color:#6e5a44;margin-top:2px}
+#btns{position:fixed;right:10px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;gap:10px}
+.btn{min-height:60px;padding:0 18px;border-radius:16px;border:2px solid var(--wood);background:var(--gold);color:var(--ink);box-shadow:0 4px 0 var(--wood)}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--wood)}
+.btn:disabled{background:#e3d8c2;color:#8a7c66;box-shadow:0 4px 0 #b3a48a;border-color:#b3a48a}
+.btn.small{min-height:48px;font-size:17px;padding:0 14px}
+.btn.wide{width:100%;margin-top:10px}
+.btn.soft{background:#fff}
+#panel{position:fixed;inset:0;background:rgba(20,12,4,.45);display:grid;place-items:center;padding:16px}
+#panel[hidden]{display:none}
+.card{position:relative;background:var(--paper);border:3px solid var(--wood);border-radius:22px;width:min(620px,100%);max-height:88vh;overflow:auto;padding:22px 22px 20px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
+.card h2{margin:0 0 4px;font-size:30px;line-height:1.1;padding-right:56px}
+.card h3{margin:18px 0 4px;font-size:20px}
+.card p{margin:0 0 10px;font-size:18px}
+.x{position:absolute;top:12px;right:12px;width:50px;height:50px;border-radius:50%;border:2px solid var(--wood);background:#fff;font-size:22px;line-height:1}
+.row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid var(--line);font-size:18px}
+.row .nm{flex:1}
+.row .nm small{display:block;font-size:14px;color:#6e5a44}
+.pr{white-space:nowrap;color:#6e4426;font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:6px}
+.cell{border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:15px;background:#fff}
+.cell.no{color:#a99a80;background:transparent}
+.cell svg{display:block;margin:0 auto 4px}
+.task{display:flex;gap:12px;align-items:flex-start;padding:8px 0;border-top:1px solid var(--line);font-size:18px}
+.dot{width:26px;height:26px;border-radius:50%;border:2px solid var(--wood);flex:none;display:grid;place-items:center;font-size:16px;color:#fff}
+.dot.ok{background:#3d9a4a;border-color:#2b6e35}
+.task small{display:block;font-size:14px;color:#6e5a44}
+.how{font-size:19px;padding-left:22px;margin:6px 0 4px}
+.how li{margin:4px 0}
+textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px solid var(--line);border-radius:12px;padding:8px;-webkit-user-select:text;user-select:text}
+#toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#2a1d12;color:#fff;font-size:20px;padding:10px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:88vw;text-align:center;line-height:1.25}
+#toast.on{opacity:1}
+@media (max-width:700px){.chip{font-size:15px;padding:4px 9px}#goal{font-size:16px;max-width:52vw}.btn{min-height:52px;padding:0 12px;font-size:16px}}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div class="chip"><i class="ic coin"></i><b id="hMoney">0</b> Taler</div>
+  <div class="chip"><i class="ic bagi"></i><b id="hBag">0/5</b> Schätze</div>
+  <div class="chip"><i class="ic stonei"></i><b id="hStone">0</b> Stein</div>
+  <div class="chip"><i class="ic woodi"></i><b id="hWood">0</b> Holz</div>
+  <div class="chip"><i class="ic" id="hPickC"></i><span id="hPick">Holz-Spitzhacke</span></div>
+</div>
+<div id="goal"><small>Nächstes Ziel</small><span id="goalT"></span><i id="goalD"></i></div>
+<div id="btns">
+  <button class="btn" data-open="bag">Rucksack</button>
+  <button class="btn" data-open="tasks">Aufgaben</button>
+  <button class="btn" data-open="dorf" id="btnDorf" hidden>Ins Dorf</button>
+  <button class="btn soft" data-open="menu">Menü</button>
+</div>
+<div id="panel" hidden><div class="card"><button class="x" id="close" aria-label="Schließen">✕</button><div id="pbody"></div></div></div>
+<div id="toast"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+const W = 90, H = 46, SURF = 12, SEA = 4, KEY = 'schatzinsel-v2';
+const AIR = 0, TUN = 1, GRASS = 2, DIRT = 3, STONE = 4, ROCK = 5, WATER = 6;
+const ITEMS = {
+  salz:    {n: 'Salz',     p: 3,   c: '#f7f4ec'},
+  kohle:   {n: 'Kohle',    p: 4,   c: '#2b2b30'},
+  eisen:   {n: 'Eisenerz', p: 6,   c: '#cf7a3c'},
+  gold:    {n: 'Gold',     p: 20,  c: '#ffcc33'},
+  rubin:   {n: 'Rubin',    p: 40,  c: '#e0284f'},
+  saphir:  {n: 'Saphir',   p: 40,  c: '#2f6fe4'},
+  smaragd: {n: 'Smaragd',  p: 40,  c: '#1fb36b'},
+  diamant: {n: 'Diamant',  p: 100, c: '#9ff3ff'}
+};
+const ORETAB = {
+  1: [['salz', .07]],
+  2: [['kohle', .06], ['eisen', .05], ['salz', .02]],
+  3: [['gold', .045], ['eisen', .035], ['kohle', .03]],
+  4: [['rubin', .02], ['saphir', .02], ['smaragd', .02], ['gold', .03]],
+  5: [['diamant', .035], ['rubin', .015], ['saphir', .015], ['smaragd', .015]]
+};
+const PICKS = ['Holz-Spitzhacke', 'Stein-Spitzhacke', 'Eisen-Spitzhacke', 'Gold-Spitzhacke', 'Diamant-Spitzhacke'];
+const PICKPRICE = [0, 30, 120, 400, 1000];
+const PICKCOL = ['#a8743f', '#9a9a9a', '#d5dbe2', '#ffcc33', '#9ff3ff'];
+const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 25}, {n: 'Schubkarre', cap: 25, p: 80}];
+const HUT = {x0: 15, x1: 16}, MINEX = 18;
+const STONECOL = ['#8d8478', '#7d766f', '#6c6873', '#5d566b', '#4b455a'];
+const TUNCOL = ['#3d2a1d', '#3a3632', '#33303a', '#2c2834', '#24202c'];
+const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
+/* Dorf in Iso-Ansicht */
+const VW = 16, VH = 16;
+const VOBJ = [
+  {k: 'trader', x: 4, y: 6}, {k: 'tent', x: 8, y: 10}, {k: 'mine', x: 10, y: 4}, {k: 'castle', x: 11, y: 10},
+  ...[[3, 8], [5, 11], [6, 3], [9, 2], [12, 7], [4, 4], [8, 13], [12, 12], [13, 5], [2, 10]].map(([x, y]) => ({k: 'tree', x, y}))
+];
+const OBJH = {trader: 1.3, tent: .75, mine: .8, castle: 1.05, tree: 1.15};
+const VSTART = {x: 7, y: 8}, VMINE = {x: 10, y: 5};
+/* Spielzeit pro Tag: nach DAY_LIMIT Sekunden ist Nacht bis zum nächsten Kalendertag */
+const DAY_LIMIT = 15 * 60, DUSK = 180, DAYKEY = 'schatzinsel-tag';
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+let DAY = {date: today(), played: 0}, warned = 0;
+try { const d = JSON.parse(localStorage.getItem(DAYKEY) || 'null'); if (d && d.date === today()) DAY = d; } catch (e) {}
+const asleep = () => DAY.played >= DAY_LIMIT;
+const saveDay = () => { try { localStorage.setItem(DAYKEY, JSON.stringify(DAY)); } catch (e) {} };
+
+let T = 48, TW = 128, TH = 64, vw = 0, vh = 0, dpr = 1, tile, ore, S, canSave = true, dirty = false, lastSave = 0, clock = 0;
+const P = {x: MINEX, y: SURF - 1, fx: MINEX, fy: SURF - 1, path: [], pending: null, act: null, dir: 1, walk: 0};
+const VP = {x: VSTART.x, y: VSTART.y, fx: VSTART.x, fy: VSTART.y, path: [], pending: null, act: null, dir: 1, walk: 0};
+const cam = {x: 0, y: 0, ix: 0, iy: 0, follow: true};
+let parts = [], pops = [];
+
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const idx = (x, y) => y * W + x;
+const band = y => { const d = y - SURF; return d < 8 ? 1 : d < 14 ? 2 : d < 20 ? 3 : d < 26 ? 4 : 5; };
+const tl = (x, y) => (x < 0 || x >= W || y < 0 || y >= H) ? ROCK : tile[idx(x, y)];
+const solid = t => t !== AIR && t !== TUN;
+const ground = t => t === GRASS || t === DIRT || t === STONE || t === ROCK || t === TUN;
+const pass = (x, y) => { const t = tl(x, y); return t === AIR || t === TUN; };
+const stand = (x, y) => pass(x, y) && (tl(x, y) === TUN || ground(tl(x, y + 1)));
+const bagCount = () => Object.values(S.inv).reduce((a, b) => a + b, 0);
+const cap = () => BAGS[S.bag].cap;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const inMine = () => S.scene === 'mine';
+
+/* ---------- Dorf: Karte, Wege, Umrechnung ---------- */
+const vdist = (x, y) => ((x - 7.5) ** 2 + (y - 7.5) ** 2) / 46;
+const vland = (x, y) => x >= 0 && y >= 0 && x < VW && y < VH && vdist(x, y) + (hash(x, y) - .5) * .12 < 1;
+const vsand = (x, y) => vdist(x, y) > .72;
+const vobjAt = (x, y) => VOBJ.find(o => o.x === x && o.y === y);
+const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
+const isoTop = (x, y) => [(x - y) * TW / 2 - cam.ix, (x + y) * TH / 2 - cam.iy];
+const isoC = (x, y) => [(x - y) * TW / 2 - cam.ix, (x + y) * TH / 2 + TH / 2 - cam.iy];
+function isoInv(sx, sy) { const a = (sx + cam.ix) / (TW / 2), b = (sy + cam.iy) / (TH / 2); return [Math.floor((a + b) / 2), Math.floor((b - a) / 2)]; }
+function vbfs() {
+  const prev = new Int32Array(VW * VH).fill(-2), q = [VP.y * VW + VP.x];
+  prev[q[0]] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % VW, y = (i / VW) | 0;
+    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (!vwalk(a, b)) continue;
+      const j = b * VW + a; if (prev[j] !== -2) continue;
+      prev[j] = i; q.push(j);
+    }
+  }
+  return prev;
+}
+function vpath(prev, x, y) {
+  if (x < 0 || y < 0 || x >= VW || y >= VH) return null;
+  let i = y * VW + x; if (prev[i] === -2) return null;
+  const out = []; while (prev[i] !== -1) { out.push([i % VW, (i / VW) | 0]); i = prev[i]; }
+  return out.reverse();
+}
+
+/* ---------- Mine: Welt erzeugen ---------- */
+function gen(seed) {
+  const r = rng(seed);
+  tile = new Uint8Array(W * H); ore = new Array(W * H).fill(null);
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    let t;
+    if (y < SURF) t = AIR;
+    else if (x < SEA || x >= W - SEA) t = y < SURF + 5 ? WATER : ROCK;
+    else if (y === H - 1) t = ROCK;
+    else if (y === SURF) t = GRASS;
+    else t = y - SURF < 3 ? DIRT : STONE;
+    tile[idx(x, y)] = t;
+  }
+  for (let y = SURF + 1; y < H - 1; y++) for (let x = SEA; x < W - SEA; x++) {
+    if (ore[idx(x, y)]) continue;
+    let v = r();
+    for (const [k, p] of ORETAB[band(y)]) {
+      if (v < p) {
+        ore[idx(x, y)] = k;
+        if (r() < .45 && x + 1 < W - SEA) ore[idx(x + 1, y)] = k;
+        if (r() < .35 && y + 1 < H - 1 && band(y + 1) === band(y)) ore[idx(x, y + 1)] = k;
+        break;
+      }
+      v -= p;
+    }
+  }
+  for (const [x, y] of [[21, SURF + 1], [22, SURF + 1], [22, SURF + 2], [23, SURF + 2], [21, SURF + 3]]) ore[idx(x, y)] = 'salz';
+}
+
+function newState() {
+  return {v: 2, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+    scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0},
+    chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
+}
+function applyState() {
+  gen(S.seed);
+  for (const i of S.dug) { tile[i] = TUN; ore[i] = null; }
+  P.x = P.fx = S.px; P.y = P.fy = S.py; P.path = []; P.pending = null; P.act = null;
+  if (!stand(P.x, P.y)) { P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; }
+  VP.x = VP.fx = S.vx; VP.y = VP.fy = S.vy; VP.path = []; VP.pending = null; VP.act = null;
+  if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }
+  cam.follow = true; snapCam(); sceneUi();
+}
+function load() {
+  try { const j = localStorage.getItem(KEY); if (j) S = JSON.parse(j); } catch (e) { canSave = false; }
+  if (!S || S.v !== 2) S = newState();
+  applyState();
+}
+function keepPos() { S.px = P.x; S.py = P.y; S.vx = VP.x; S.vy = VP.y; }
+function save() {
+  keepPos(); dirty = false; lastSave = clock;
+  try { localStorage.setItem(KEY, JSON.stringify(S)); canSave = true; } catch (e) { canSave = false; }
+  saveDay();
+}
+const exportCode = () => { keepPos(); return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); };
+const treeUp = k => { const c = S.chopped[k]; if (c == null) return true; if (S.time - c > 180) { delete S.chopped[k]; return true; } return false; };
+
+/* ---------- Szenenwechsel ---------- */
+function sceneUi() { $('#btnDorf').hidden = !inMine(); }
+function enterMine() {
+  S.scene = 'mine'; S.stats.mine++;
+  P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; P.path = []; P.pending = null; P.act = null; P.dir = 1;
+  cam.follow = true; snapCam(); sceneUi(); dirty = true; checkTasks(); hud();
+  toast(S.stats.mine === 1 ? 'Das ist deine Mine. Tippe auf die Erde, um zu graben.' : 'Zurück in der Mine!');
+}
+function enterVillage() {
+  S.scene = 'dorf';
+  VP.x = VP.fx = VMINE.x; VP.y = VP.fy = VMINE.y; VP.path = []; VP.pending = null; VP.act = null;
+  cam.follow = true; snapCam(); sceneUi(); dirty = true; hud();
+}
+function headUp() {
+  if (P.act) return;
+  if (!goTo(HUT.x1, SURF - 1, {type: 'up'})) toast('Der Weg nach oben ist versperrt.');
+}
+
+/* ---------- Mine: Wege finden ---------- */
+function bfs() {
+  const prev = new Int32Array(W * H).fill(-2), q = [idx(P.x, P.y)];
+  prev[q[0]] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % W, y = (i / W) | 0;
+    const nb = [[x - 1, y], [x + 1, y]];
+    if (tl(x, y) === TUN) nb.push([x, y - 1]);
+    if (tl(x, y + 1) === TUN) nb.push([x, y + 1]);
+    for (const [a, b] of nb) {
+      if (a < 0 || a >= W || b < 0 || b >= H) continue;
+      const j = idx(a, b);
+      if (prev[j] !== -2 || !stand(a, b)) continue;
+      prev[j] = i; q.push(j);
+    }
+  }
+  return prev;
+}
+function pathTo(prev, x, y) {
+  let i = idx(x, y); if (prev[i] === -2) return null;
+  const out = []; while (prev[i] !== -1) { out.push([i % W, (i / W) | 0]); i = prev[i]; }
+  return out.reverse();
+}
+function goTo(x, y, act, prev) {
+  const p = pathTo(prev || bfs(), x, y);
+  if (!p) return false;
+  P.path = p; P.pending = act || null; cam.follow = true;
+  return true;
+}
+
+/* ---------- Tippen ---------- */
+function tapMine(sx, sy) {
+  if (P.act) return;
+  const x = Math.floor((sx + cam.x) / T), y = Math.floor((sy + cam.y) / T);
+  if (y >= SURF - 3 && y <= SURF - 1 && x >= HUT.x0 && x <= HUT.x1) return headUp();
+  const t = tl(x, y);
+  if (solid(t)) {
+    if (t === WATER) return toast('Das ist das Meer. Hier kannst du nicht graben.');
+    if (t === ROCK) return toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');
+    if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
+    const b = band(y);
+    if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
+    if (ore[idx(x, y)] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf zum Händler.');
+    const prev = bfs();
+    let best = null, bl = 1e9;
+    for (const [a, c] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (!stand(a, c)) continue;
+      const p = pathTo(prev, a, c);
+      if (p && p.length < bl) { bl = p.length; best = [a, c]; }
+    }
+    if (!best) return toast('Da kommst du nicht hin. Grabe dir erst einen Weg.');
+    goTo(best[0], best[1], {type: 'dig', x, y}, prev);
+    return;
+  }
+  let yy = y;
+  while (yy < H && pass(x, yy) && !stand(x, yy)) yy++;
+  if (!stand(x, yy) || !goTo(x, yy)) toast('Da kommst du nicht hin.');
+}
+function tapVillage(sx, sy) {
+  if (VP.act) return;
+  const list = VOBJ.slice().sort((a, b) => (b.x + b.y) - (a.x + a.y));
+  for (const o of list) {
+    const [cx, cy] = isoC(o.x, o.y), h = OBJH[o.k] * TW;
+    if (sx > cx - TW * .42 && sx < cx + TW * .42 && sy > cy - h && sy < cy + TH * .45) return useObj(o);
+  }
+  const [x, y] = isoInv(sx, sy);
+  if (!vland(x, y)) return toast('Das ist das Meer.');
+  const p = vpath(vbfs(), x, y);
+  if (!p) return toast('Da kommst du nicht hin.');
+  VP.path = p; VP.pending = null; cam.follow = true;
+}
+function useObj(o) {
+  if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
+  const prev = vbfs();
+  let best = null;
+  for (const [a, b] of [[o.x + 1, o.y], [o.x, o.y + 1], [o.x - 1, o.y], [o.x, o.y - 1]]) {
+    if (!vwalk(a, b)) continue;
+    const p = vpath(prev, a, b);
+    if (p && (!best || p.length < best.length)) best = p;
+  }
+  if (!best) return toast('Da kommst du nicht hin.');
+  VP.path = best; VP.pending = {type: o.k, o}; cam.follow = true;
+}
+
+/* ---------- Handlungen ---------- */
+function startAct(a) {
+  if (a.type === 'up') { P.act = null; return enterVillage(); }
+  if (a.type === 'dig') {
+    const t = tl(a.x, a.y); if (!solid(t)) return;
+    if (a.x !== P.x) P.dir = Math.sign(a.x - P.x);
+    const b = band(a.y), soft = t === GRASS || t === DIRT ? .65 : 1;
+    P.act = {...a, t: 0, dur: Math.max(.25, (.85 - .15 * (S.pick + 1 - b)) * soft)};
+  }
+}
+function startVAct(a) {
+  const o = a.o, d = (o.x - VP.x) - (o.y - VP.y);
+  if (d) VP.dir = Math.sign(d);
+  if (a.type === 'trader') return openShop();
+  if (a.type === 'mine') return enterMine();
+  if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
+  if (a.type === 'tent') return toast('Dein Zelt. Hier schläfst du, bis du ein Haus hast.');
+  if (a.type === 'tree') VP.act = {...a, t: 0, dur: 1.1};
+}
+function finishVAct() {
+  const a = VP.act; VP.act = null;
+  S.wood += 3; S.stats.wood += 3; S.chopped[a.o.x + ',' + a.o.y] = S.time;
+  const [cx, cy] = isoC(a.o.x, a.o.y);
+  ipop(cx, cy - TW * .5, '+3 Holz', '#e0b07a');
+  dirty = true; checkTasks(); hud();
+}
+function finishAct() {
+  const a = P.act; P.act = null;
+  const i = idx(a.x, a.y), o = ore[i];
+  if (o) {
+    if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf zum Händler.'); return; }
+    S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1;
+    pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
+    if (!S.firstFind) { S.firstFind = true; toast('Ein Schatz! Er ist jetzt in deinem Rucksack.'); }
+  }
+  if (tile[i] === STONE) { S.stone++; S.stats.stone++; pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
+  burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#8b5a34', 10);
+  tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  dirty = true; checkTasks(); hud();
+}
+
+/* ---------- Aufgaben ---------- */
+const gems = () => (S.found.rubin || 0) + (S.found.saphir || 0) + (S.found.smaragd || 0);
+const TASKS = [
+  {t: 'Geh in deine Mine', d: 'Tippe auf den Mineneingang mit dem Schild „Mine“.', ok: () => S.stats.mine >= 1},
+  {t: 'Grabe dein erstes Loch', d: 'Tippe in der Mine auf die Erde unter dir.', ok: () => S.stats.dug >= 1},
+  {t: 'Finde 5 Salz', d: 'Salz glitzert weiß in der Erde. Schau rechts von dir.', ok: () => (S.found.salz || 0) >= 5, n: () => Math.min(5, S.found.salz || 0) + ' von 5'},
+  {t: 'Sammle 10 Steine', d: 'Grabe tiefer. Unter der Erde kommt Stein.', ok: () => S.stats.stone >= 10, n: () => Math.min(10, S.stats.stone) + ' von 10'},
+  {t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
+  {t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: true},
+  {t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du später zum Bauen.', ok: () => S.stats.wood >= 1},
+  {t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
+  {t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
+  {t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
+];
+function checkTasks() {
+  TASKS.forEach((t, i) => {
+    if (S.done.includes(i) || !t.ok()) return;
+    S.done.push(i); dirty = true;
+    setTimeout(() => toast('Geschafft: ' + t.t + '!'), 900);
+    confetti();
+    if (t.stage) setTimeout(() => toast('Stufe 1 geschafft! Du bist jetzt ein echter Schatzsucher.'), 3600);
+  });
+}
+
+/* ---------- Effekte ---------- */
+function pop(x, y, text, c) { pops.push({x: x + .5, y: y + .2, text, c, life: 1.6}); }
+function ipop(sx, sy, text, c) { pops.push({sx: sx + cam.ix, sy: sy + cam.iy, text, c, life: 1.6, iso: true}); }
+function burst(x, y, c, n) { for (let i = 0; i < n; i++) parts.push({x, y, vx: (Math.random() - .5) * 4, vy: -Math.random() * 4, c, life: .6 + Math.random() * .4, s: .08 + Math.random() * .06}); }
+function confetti() { const cs = ['#e0284f', '#ffcc33', '#2f6fe4', '#1fb36b', '#fff']; for (let i = 0; i < 40; i++) parts.push({x: inMine() ? P.fx + .5 : 0, y: inMine() ? P.fy : 0, vx: (Math.random() - .5) * 8, vy: -3 - Math.random() * 6, c: cs[i % 5], life: 1.4 + Math.random(), s: .1, scr: !inMine()}); }
+let toastT = 0;
+function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
+
+/* ---------- Anzeige oben und Ziel ---------- */
+function hud() {
+  $('#hMoney').textContent = S.money;
+  $('#hBag').textContent = bagCount() + '/' + cap();
+  $('#hStone').textContent = S.stone;
+  $('#hWood').textContent = S.wood;
+  $('#hPick').textContent = PICKS[S.pick];
+  $('#hPickC').style.background = PICKCOL[S.pick];
+  const t = TASKS.find((t, i) => !S.done.includes(i));
+  $('#goalT').textContent = t ? t.t + (t.n ? ' (' + t.n() + ')' : '') : 'Alles geschafft!';
+  $('#goalD').textContent = t ? t.d : 'Bald kannst du Häuser bauen und Bewohner anstellen.';
+}
+
+/* ---------- Fenster ---------- */
+const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3L25 14L14 25L3 14Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/><path d="M14 7L19 12" stroke="#fff" stroke-width="2" opacity=".7"/></svg>`;
+const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
+const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
+function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
+function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (!S.intro) { S.intro = true; dirty = true; } }
+
+function openShop() {
+  const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
+  const total = keys.reduce((a, k) => a + S.inv[k] * ITEMS[k].p, 0);
+  let sell = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span><button class="btn small" data-sell="${k}">Verkaufen</button></div>`).join('');
+  if (total) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
+  if (S.stone) sell += `<div class="row">${blobSvg('#8d8478')}<span class="nm">${S.stone} × Stein<small>Brauchst du später zum Bauen</small></span><span class="pr">je 1 Taler</span><button class="btn small" data-sell="stein">Verkaufen</button></div>`;
+  if (S.wood) sell += `<div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz<small>Brauchst du später zum Bauen</small></span><span class="pr">je 1 Taler</span><button class="btn small" data-sell="holz">Verkaufen</button></div>`;
+  const offer = [];
+  if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
+  if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
+  if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
+  const buy = offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
+  openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
+    <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
+    <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
+}
+function sell(k) {
+  let got = 0;
+  if (k === 'all') { for (const key in S.inv) got += S.inv[key] * ITEMS[key].p; S.inv = {}; }
+  else if (k === 'stein') { got = S.stone; S.stone = 0; }
+  else if (k === 'holz') { got = S.wood; S.wood = 0; }
+  else { got = S.inv[k] * ITEMS[k].p; delete S.inv[k]; }
+  S.money += got; S.stats.sold++; dirty = true;
+  toast('+' + got + ' Taler'); checkTasks(); hud(); openShop();
+}
+function buy(k) {
+  if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
+  else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
+  else if (k === 'lantern' && S.money >= 50) { S.money -= 50; S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
+  else return;
+  dirty = true; checkTasks(); hud(); openShop();
+}
+function openBag() {
+  const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
+  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const book = Object.keys(ITEMS).map(k => S.found[k]
+    ? `<div class="cell">${gemSvg(ITEMS[k].c, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gefunden</small></div>`
+    : `<div class="cell no">${gemSvg('#e6dccb', 34)}???<br><small>noch nicht</small></div>`).join('');
+  openPanel(`<h2>Rucksack</h2><p>${BAGS[S.bag].n}: ${bagCount()} von ${cap()} Plätzen belegt.</p>${list || '<p>Noch leer.</p>'}
+    <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>`);
+}
+function openTasks() {
+  const rows = TASKS.map((t, i) => { const ok = S.done.includes(i); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
+  openPanel(`<h2>Aufgaben</h2><p>${S.done.length} von ${TASKS.length} geschafft.</p>${rows}`);
+}
+function openMenu() {
+  const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
+  openPanel(`<h2>Menü</h2><p>Heute gespielt: ${mins} von ${DAY_LIMIT / 60} Minuten.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert.' : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
+    <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
+    <button class="btn small" data-act="copy">Spielstand kopieren</button>
+    <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
+    <button class="btn small" data-act="load">Laden</button>
+    <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>`);
+}
+function openSleep() {
+  P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null;
+  openPanel(`<h2>Gute Nacht!</h2><p>Es ist dunkel geworden. Du und alle Dorfbewohner sind müde und schlafen jetzt.</p>
+    <p style="font-size:44px;margin:6px 0 10px;color:#2f6fe4">Z z z</p>
+    <p>Morgen früh wachen alle wieder auf. Dann geht es weiter!</p>`);
+  $('#close').hidden = true; save();
+}
+function wakeUp() { DAY = {date: today(), played: 0}; warned = 0; saveDay(); $('#close').hidden = false; $('#panel').hidden = true; toast('Guten Morgen! Ein neuer Tag beginnt.'); }
+function openIntro() {
+  openPanel(`<h2>Willkommen auf deiner Insel!</h2><p>Du bist Schatzsucher. Tief in der Erde liegen Salz, Gold und sogar Diamanten.</p>
+    <ul class="how"><li><b>Tippe</b> auf den Boden, um zu laufen.</li><li><b>Tippe</b> auf die Mine, um hineinzugehen.</li><li><b>Tippe</b> in der Mine auf Erde, um zu graben.</li><li><b>Ziehe</b> mit dem Finger, um dich umzuschauen.</li><li>Der <b>Händler</b> kauft deine Schätze.</li></ul>
+    <button class="btn wide" data-act="start">Los geht's!</button>`);
+}
+
+$('#close').addEventListener('click', closePanel);
+$('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
+$('#btns').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]'); if (!o) return;
+  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp})[o.dataset.open]();
+});
+$('#pbody').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.sell) return sell(b.dataset.sell);
+  if (b.dataset.buy) return buy(b.dataset.buy);
+  const a = b.dataset.act;
+  if (a === 'start') closePanel();
+  if (a === 'copy') {
+    const code = exportCode();
+    const show = () => { $('#code').value = code; toast('Markiere den Code und kopiere ihn.'); };
+    try { navigator.clipboard.writeText(code).then(() => toast('Spielstand kopiert!'), show); } catch (err) { show(); }
+  }
+  if (a === 'load') {
+    try {
+      const s = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))));
+      if (s.v !== 2) throw 0;
+      S = s; applyState(); save(); hud(); closePanel(); toast('Spielstand geladen!');
+    } catch (err) { toast('Der Code passt nicht. Prüfe, ob er vollständig ist.'); }
+  }
+  if (a === 'reset') {
+    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich? Dann ist alles weg.'; return; }
+    S = newState(); applyState(); save(); hud(); closePanel(); openIntro();
+  }
+});
+
+/* ---------- Kamera und Eingabe ---------- */
+function clampCam() {
+  if (inMine()) { cam.x = clamp(cam.x, 0, W * T - vw); cam.y = clamp(cam.y, 0, H * T - vh); }
+  else {
+    cam.ix = clamp(cam.ix, -VH * TW / 2 - vw * .2, VW * TW / 2 - vw * .8);
+    cam.iy = clamp(cam.iy, -vh * .3, (VW + VH) * TH / 2 - vh * .6);
+  }
+}
+function camTarget() {
+  if (inMine()) return [P.fx * T + T / 2 - vw / 2, P.fy * T + T / 2 - vh * .48];
+  return [(VP.fx - VP.fy) * TW / 2 - vw / 2, (VP.fx + VP.fy) * TH / 2 + TH / 2 - vh * .55];
+}
+function snapCam() {
+  if (!vw || !S) return;
+  const [a, b] = camTarget();
+  if (inMine()) { cam.x = a; cam.y = b; } else { cam.ix = a; cam.iy = b; }
+  clampCam();
+}
+let down = null;
+cv.addEventListener('pointerdown', e => { if (down) return; down = {id: e.pointerId, x: e.clientX, y: e.clientY, cx: inMine() ? cam.x : cam.ix, cy: inMine() ? cam.y : cam.iy, pan: false}; cv.setPointerCapture(e.pointerId); });
+cv.addEventListener('pointermove', e => {
+  if (!down || e.pointerId !== down.id) return;
+  const dx = e.clientX - down.x, dy = e.clientY - down.y;
+  if (!down.pan && Math.hypot(dx, dy) > 12) { down.pan = true; cam.follow = false; }
+  if (down.pan) { if (inMine()) { cam.x = down.cx - dx; cam.y = down.cy - dy; } else { cam.ix = down.cx - dx; cam.iy = down.cy - dy; } clampCam(); }
+});
+cv.addEventListener('pointerup', e => { if (down && e.pointerId === down.id) { if (!down.pan && !asleep()) (inMine() ? tapMine : tapVillage)(e.clientX, e.clientY); down = null; } });
+cv.addEventListener('pointercancel', () => { down = null; });
+
+function resize() {
+  dpr = window.devicePixelRatio || 1; vw = innerWidth; vh = innerHeight;
+  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  T = Math.round(clamp(vh / 13, 40, 64));
+  TW = Math.round(clamp(Math.min(vw / 10, vh / 7), 76, 130)); TH = TW / 2;
+  snapCam();
+}
+addEventListener('resize', resize);
+
+/* ---------- Spielschleife ---------- */
+function stepWalker(Q, dt, speed, onArrive) {
+  const [nx, ny] = Q.path[0], dx = nx - Q.fx, dy = ny - Q.fy, d = Math.hypot(dx, dy), sp = speed * dt;
+  Q.walk += dt;
+  if (d <= sp) { Q.fx = Q.x = nx; Q.fy = Q.y = ny; Q.path.shift(); onArrive && onArrive(); }
+  else { Q.fx += dx / d * sp; Q.fy += dy / d * sp; }
+}
+function update(dt) {
+  if (inMine()) {
+    if (P.act) { P.act.t += dt; if (P.act.t >= P.act.dur) finishAct(); }
+    else if (P.path.length) {
+      const dx = P.path[0][0] - P.fx; if (dx) P.dir = Math.sign(dx);
+      stepWalker(P, dt, 6, () => { S.lo = Math.min(S.lo, P.x - 9); S.hi = Math.max(S.hi, P.x + 9); dirty = true; });
+    } else if (P.pending) { const a = P.pending; P.pending = null; startAct(a); }
+  } else {
+    if (VP.act) { VP.act.t += dt; if (VP.act.t >= VP.act.dur) finishVAct(); }
+    else if (VP.path.length) {
+      const sd = (VP.path[0][0] - VP.fx) - (VP.path[0][1] - VP.fy); if (Math.abs(sd) > .01) VP.dir = Math.sign(sd);
+      stepWalker(VP, dt, 3.5, () => { dirty = true; });
+    } else if (VP.pending) { const a = VP.pending; VP.pending = null; startVAct(a); }
+  }
+  if (cam.follow) {
+    const [tx, ty] = camTarget(), k = 1 - Math.exp(-dt * 6);
+    if (inMine()) { cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; } else { cam.ix += (tx - cam.ix) * k; cam.iy += (ty - cam.iy) * k; }
+    clampCam();
+  }
+  for (const p of parts) { p.vy += 12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  parts = parts.filter(p => p.life > 0);
+  for (const p of pops) { if (p.iso) p.sy -= dt * 40; else p.y -= dt * .9; p.life -= dt; }
+  pops = pops.filter(p => p.life > 0);
+}
+
+function circle(x, y, r) { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); }
+function rrect(x, y, w, h, r) { g.beginPath(); g.roundRect ? g.roundRect(x, y, w, h, r) : g.rect(x, y, w, h); g.fill(); }
+function poly(pts, fill) { g.fillStyle = fill; g.beginPath(); g.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) g.lineTo(pts[i][0], pts[i][1]); g.closePath(); g.fill(); }
+function plank(x, y, text, size) {
+  g.font = `600 ${Math.round(size)}px Fredoka, system-ui`; const w = g.measureText(text).width + size * 1.2;
+  g.fillStyle = '#7a4a26'; rrect(x - w / 2, y - size * .75, w, size * 1.5, 6);
+  g.fillStyle = '#fbf3e2'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, x, y + 1);
+}
+
+/* ---------- Figur (in beiden Ansichten) ---------- */
+function drawPerson(x, y, dir, shirt, hat, bob, tool, sc, walkPh) {
+  g.save(); g.translate(x, y); g.scale(dir * sc, sc);
+  const lg = walkPh != null ? Math.sin(walkPh * 12) * 5 : 0;
+  g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(0, 0, 14, 5, 0, 0, Math.PI * 2); g.fill();
+  g.fillStyle = '#4a3424'; g.fillRect(-9 + lg, -14, 7, 14); g.fillRect(2 - lg, -14, 7, 14);
+  g.fillStyle = shirt; rrect(-12, -35 - bob, 24, 23, 7);
+  g.fillStyle = '#5b3a22'; g.fillRect(-12, -18 - bob, 24, 4);
+  g.fillStyle = '#f2c79a'; circle(0, -43 - bob, 9);
+  g.fillStyle = '#2a1d12'; circle(4.5, -44 - bob, 1.7);
+  g.fillStyle = hat; g.beginPath(); g.moveTo(-12, -47 - bob); g.quadraticCurveTo(0, -64 - bob, 13, -48 - bob); g.closePath(); g.fill();
+  g.strokeStyle = '#f0c35a'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(4, -54 - bob); g.lineTo(15, -63 - bob); g.stroke();
+  if (tool) {
+    g.save(); g.translate(9, -27 - bob); g.rotate(tool.ang);
+    g.fillStyle = '#8a5a34'; g.fillRect(0, -2, 24, 4);
+    g.strokeStyle = tool.col; g.lineWidth = 5; g.lineCap = 'round'; g.beginPath(); g.moveTo(18, -11); g.quadraticCurveTo(28, 0, 18, 11); g.stroke();
+    g.restore();
+  }
+  g.restore();
+}
+
+/* ========== DORF (Iso) ========== */
+function prism(cx, cy, hw, hh, h, cl, cr, ct) {
+  poly([[cx - hw, cy], [cx, cy + hh], [cx, cy + hh - h], [cx - hw, cy - h]], cl);
+  poly([[cx, cy + hh], [cx + hw, cy], [cx + hw, cy - h], [cx, cy + hh - h]], cr);
+  if (ct) poly([[cx, cy - hh - h], [cx + hw, cy - h], [cx, cy + hh - h], [cx - hw, cy - h]], ct);
+}
+function pyramid(cx, cy, hw, hh, rh, cl, cr, cb) {
+  const ap = [cx, cy - rh];
+  poly([[cx - hw, cy], [cx, cy - hh], ap], cb); poly([[cx, cy - hh], [cx + hw, cy], ap], cb);
+  poly([[cx - hw, cy], [cx, cy + hh], ap], cl); poly([[cx, cy + hh], [cx + hw, cy], ap], cr);
+}
+function drawVTile(x, y) {
+  const [sx, sy] = isoTop(x, y);
+  if (sx < -TW || sx > vw + TW || sy < -TH * 2 || sy > vh + TH) return;
+  const sand = vsand(x, y), N = [sx, sy], E = [sx + TW / 2, sy + TH / 2], So = [sx, sy + TH], Wv = [sx - TW / 2, sy + TH / 2], d = TH * .55;
+  if (!vland(x + 1, y)) poly([E, So, [So[0], So[1] + d], [E[0], E[1] + d]], sand ? '#c9a862' : '#7a4f2e');
+  if (!vland(x, y + 1)) poly([Wv, So, [So[0], So[1] + d], [Wv[0], Wv[1] + d]], sand ? '#dcbc78' : '#8b5a34');
+  const alt = (x + y) % 2;
+  poly([N, E, So, Wv], sand ? (alt ? '#ead39a' : '#e4cb8e') : (alt ? '#67b94f' : '#60b049'));
+  if (!sand && hash(x, y) > .6) { g.fillStyle = '#4f9a3d'; g.fillRect(sx - TW * .1, sy + TH * .45, 3, 7); g.fillRect(sx + TW * .05, sy + TH * .55, 3, 6); }
+}
+function drawVObj(o) {
+  const [cx, cy] = isoC(o.x, o.y);
+  if (cx < -TW * 1.5 || cx > vw + TW * 1.5 || cy < -TW || cy > vh + TW * 1.5) return;
+  let hw = TW * .42, hh = TH * .42;
+  if (o.k === 'trader') { hw = TW * .46; hh = TH * .46; }
+  if (o.k === 'tree') {
+    if (!treeUp(o.x + ',' + o.y)) { g.fillStyle = '#7a4a26'; g.beginPath(); g.ellipse(cx, cy, TW * .09, TH * .09, 0, 0, Math.PI * 2); g.fill(); g.fillRect(cx - TW * .09, cy - TW * .08, TW * .18, TW * .08); return; }
+    g.fillStyle = 'rgba(0,0,0,.18)'; g.beginPath(); g.ellipse(cx, cy, TW * .3, TH * .3, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#7a4a26'; g.fillRect(cx - TW * .05, cy - TW * .5, TW * .1, TW * .5);
+    g.fillStyle = '#3f8f39'; circle(cx, cy - TW * .72, TW * .3); circle(cx - TW * .2, cy - TW * .52, TW * .22); circle(cx + TW * .2, cy - TW * .52, TW * .22);
+    g.fillStyle = '#5bb44c'; circle(cx - TW * .08, cy - TW * .82, TW * .15);
+    return;
+  }
+  if (o.k === 'trader') {
+    const h = TW * .5;
+    prism(cx, cy, hw, hh, h, '#f1e4c8', '#d8c59f');
+    g.strokeStyle = '#5b3a22'; g.lineWidth = Math.max(2, TW / 45);
+    g.beginPath();
+    g.moveTo(cx - hw, cy); g.lineTo(cx - hw, cy - h); g.moveTo(cx, cy + hh); g.lineTo(cx, cy + hh - h); g.moveTo(cx + hw, cy); g.lineTo(cx + hw, cy - h);
+    g.moveTo(cx - hw, cy - h * .5); g.lineTo(cx, cy + hh - h * .5); g.lineTo(cx + hw, cy - h * .5);
+    g.moveTo(cx - hw, cy - h); g.lineTo(cx, cy + hh - h); g.lineTo(cx + hw, cy - h);
+    g.moveTo(cx - hw, cy - h); g.lineTo(cx - hw / 2, cy + hh / 2 - h * .5); g.moveTo(cx + hw, cy - h); g.lineTo(cx + hw / 2, cy + hh / 2 - h * .5);
+    g.stroke();
+    poly([[cx + hw * .35, cy + hh * .65], [cx + hw * .65, cy + hh * .35], [cx + hw * .65, cy + hh * .35 - h * .48], [cx + hw * .35, cy + hh * .65 - h * .48]], '#6e4426');
+    poly([[cx - hw * .7, cy + hh * .3 - h * .62], [cx - hw * .35, cy + hh * .65 - h * .62], [cx - hw * .35, cy + hh * .65 - h * .85], [cx - hw * .7, cy + hh * .3 - h * .85]], '#9fd0ef');
+    pyramid(cx, cy - h, hw * 1.18, hh * 1.18, TW * .42, '#c9553f', '#a43a28', '#8e3222');
+    plank(cx, cy - h - TW * .55, 'Händler', TW * .13);
+    drawPerson(cx + hw * .95, cy + hh * .9, -1, '#3d8a4a', '#7a4a26', 0, null, TW / 120);
+    return;
+  }
+  if (o.k === 'tent') {
+    pyramid(cx, cy, hw * .95, hh * .95, TW * .52, '#e2c07a', '#c9a35c', '#b48f4c');
+    g.strokeStyle = '#b8432f'; g.lineWidth = Math.max(3, TW / 30); g.beginPath(); g.moveTo(cx, cy - TW * .52); g.lineTo(cx, cy + hh * .95); g.stroke();
+    poly([[cx - hw * .2, cy + hh * .75], [cx, cy + hh * .95], [cx, cy + hh * .95 - TW * .2]], '#3d2a1d');
+    return;
+  }
+  if (o.k === 'mine') {
+    pyramid(cx, cy, hw * 1.05, hh * 1.05, TW * .42, '#8d8478', '#6c6873', '#5d566b');
+    g.fillStyle = 'rgba(255,255,255,.12)'; circle(cx - hw * .4, cy - TW * .12, TW * .05); circle(cx + hw * .45, cy - TW * .05, TW * .04);
+    const ex = cx - hw * .42, ey = cy + hh * .45, ew = TW * .2, eh = TW * .24;
+    g.fillStyle = '#1b130d'; g.beginPath(); g.moveTo(ex - ew / 2, ey); g.lineTo(ex - ew / 2, ey - eh * .7); g.quadraticCurveTo(ex, ey - eh * 1.15, ex + ew / 2, ey - eh * .7); g.lineTo(ex + ew / 2, ey); g.fill();
+    g.fillStyle = '#9b6a3c'; g.fillRect(ex - ew / 2 - 3, ey - eh * .85, 6, eh * .85); g.fillRect(ex + ew / 2 - 3, ey - eh * .85, 6, eh * .85); g.fillRect(ex - ew / 2 - 6, ey - eh * .9, ew + 12, 6);
+    g.strokeStyle = '#b5824a'; g.lineWidth = 3; g.beginPath(); g.moveTo(ex - ew * .9, ey + 4); g.lineTo(ex + ew * .2, ey + TH * .35); g.moveTo(ex - ew * .4, ey + 2); g.lineTo(ex + ew * .7, ey + TH * .3); g.stroke();
+    plank(cx + hw * .2, cy - TW * .56, 'Mine', TW * .13);
+    return;
+  }
+  if (o.k === 'castle') {
+    const c = [[cx - hw, cy], [cx, cy - hh], [cx + hw, cy], [cx, cy + hh]];
+    g.strokeStyle = '#7a4a26'; g.lineWidth = 2; g.setLineDash([6, 5]); g.beginPath(); c.forEach((p, i) => i ? g.lineTo(p[0], p[1] - 6) : g.moveTo(p[0], p[1] - 6)); g.closePath(); g.stroke(); g.setLineDash([]);
+    g.fillStyle = '#7a4a26'; for (const p of c) g.fillRect(p[0] - 3, p[1] - TW * .1, 6, TW * .1);
+    g.fillRect(cx - 3, cy - TW * .75, 6, TW * .75);
+    poly([[cx + 3, cy - TW * .75], [cx + TW * .26, cy - TW * .67], [cx + 3, cy - TW * .59]], '#c8412e');
+    plank(cx, cy - TW * .9, 'Burgplatz', TW * .12);
+  }
+}
+function drawVillage() {
+  g.fillStyle = '#3b8fcf'; g.fillRect(0, 0, vw, vh);
+  g.fillStyle = 'rgba(255,255,255,.22)';
+  for (let i = 0; i < 26; i++) {
+    const wx = ((hash(i, 3) * 2400 + clock * 9) % 2400) - 1200 - cam.ix * .9 + vw / 2, wy = hash(3, i) * 1600 - 500 - cam.iy * .9;
+    g.fillRect(((wx % (vw + 200)) + vw + 200) % (vw + 200) - 100, ((wy % (vh + 100)) + vh + 100) % (vh + 100) - 50, 26, 3);
+  }
+  for (let s = 0; s <= VW + VH - 2; s++) for (let x = 0; x < VW; x++) { const y = s - x; if (y >= 0 && y < VH && vland(x, y)) drawVTile(x, y); }
+  const items = VOBJ.map(o => ({o, d: o.x + o.y})).concat([{me: true, d: VP.fx + VP.fy + .5}]).sort((a, b) => a.d - b.d);
+  for (const it of items) {
+    if (!it.me) { drawVObj(it.o); continue; }
+    const [px, py] = isoC(VP.fx, VP.fy), walking = VP.path.length > 0, bob = walking ? Math.abs(Math.sin(VP.walk * 12)) * 2.5 : 0;
+    let tool = null;
+    if (VP.act) tool = {ang: -1.3 + Math.abs(Math.sin(VP.act.t * 9)) * 1.7, col: '#9a9a9a'};
+    drawPerson(px, py, VP.dir, '#c8412e', '#2f7d4a', bob, tool, TW / 110, walking ? VP.walk : null);
+  }
+}
+
+/* ========== MINE (Seitenansicht) ========== */
+function drawSky() {
+  const hz = SURF * T - cam.y;
+  const sky = g.createLinearGradient(0, hz - vh, 0, hz);
+  sky.addColorStop(0, '#5fb0e6'); sky.addColorStop(1, '#cdeefb');
+  g.fillStyle = sky; g.fillRect(0, 0, vw, Math.max(0, hz + 2));
+  g.fillStyle = '#fff4b8'; circle(vw * .82, hz - 7.5 * T, T * .9);
+  g.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 7; i++) {
+    const cx0 = ((i * 613 + clock * 6) % (W * T * .4)) - cam.x * .3 + i * 140, cy0 = hz - (5.5 + (i % 3) * 1.3) * T;
+    circle(cx0, cy0, T * .5); circle(cx0 + T * .5, cy0 - T * .2, T * .6); circle(cx0 + T, cy0, T * .45);
+  }
+  for (const [col, amp, par, off] of [['#a9d79a', 1.6, .35, 0], ['#86c477', 1, .55, 90]]) {
+    g.fillStyle = col; g.beginPath(); g.moveTo(0, hz + 2);
+    for (let sx = 0; sx <= vw + 20; sx += 20) g.lineTo(sx, hz - T * (amp + .7 * Math.sin((sx + cam.x * par + off) / 170) + .4 * Math.sin((sx + cam.x * par) / 61)));
+    g.lineTo(vw, hz + 2); g.fill();
+  }
+}
+function drawTile(x, y) {
+  const t = tile[idx(x, y)], px = x * T - cam.x, py = y * T - cam.y, b = band(y), d = y - SURF;
+  if (t === AIR) return;
+  if (t === WATER) {
+    g.fillStyle = y === SURF ? '#3d97d6' : '#2c78b8'; g.fillRect(px, py, T + 1, T + 1);
+    if (y === SURF) { g.fillStyle = 'rgba(255,255,255,.55)'; for (let i = 0; i < 3; i++) g.fillRect(px + ((i * T / 3 + clock * 12) % T), py + 4 + Math.sin(clock * 2 + x + i) * 2, T / 6, 3); }
+    return;
+  }
+  if (t === ROCK) { g.fillStyle = '#2e2a33'; g.fillRect(px, py, T + 1, T + 1); return; }
+  if (t === TUN) {
+    g.fillStyle = d < 3 ? TUNCOL[0] : TUNCOL[b - 1]; g.fillRect(px, py, T + 1, T + 1);
+    g.fillStyle = '#b5824a';
+    g.fillRect(px + T * .22, py, T * .09, T + 1); g.fillRect(px + T * .69, py, T * .09, T + 1);
+    for (let i = 0; i < 3; i++) g.fillRect(px + T * .22, py + T * (.18 + i * .33), T * .56, T * .07);
+    return;
+  }
+  g.fillStyle = t === STONE ? STONECOL[b - 1] : '#8b5a34'; g.fillRect(px, py, T + 1, T + 1);
+  g.fillStyle = t === STONE ? 'rgba(255,255,255,.12)' : 'rgba(255,220,170,.14)';
+  circle(px + T * (.2 + hash(x, y) * .6), py + T * (.2 + hash(y, x) * .6), T * .08);
+  g.fillStyle = 'rgba(0,0,0,.14)';
+  circle(px + T * (.15 + hash(x + 7, y) * .7), py + T * (.15 + hash(y, x + 3) * .7), T * .06);
+  if (t === GRASS) {
+    const sand = x < SEA + 2 || x >= W - SEA - 2;
+    g.fillStyle = sand ? '#e8cf8f' : '#5fb44a'; g.fillRect(px, py, T + 1, T * .3);
+    if (!sand) { g.fillStyle = '#4c9a3c'; for (let i = 0; i < 3; i++) g.fillRect(px + T * (.15 + i * .3), py - T * .08, T * .06, T * .12); }
+  }
+  if (t === STONE && b > S.pick + 1) { g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(px, py, T + 1, T + 1); }
+  const o = ore[idx(x, y)];
+  if (o) {
+    const exposed = !solid(tl(x - 1, y)) || !solid(tl(x + 1, y)) || !solid(tl(x, y - 1)) || !solid(tl(x, y + 1));
+    const sensed = Math.abs(x - P.x) + Math.abs(y - P.y) <= (S.lantern ? 4 : 2);
+    if (exposed || sensed) drawOre(px, py, o, x, y, !exposed);
+  }
+}
+function drawOre(px, py, k, x, y, hint) {
+  const c = ITEMS[k].c;
+  g.lineWidth = Math.max(1.5, T / 30); g.strokeStyle = 'rgba(0,0,0,.5)';
+  for (let i = 0; i < 3; i++) {
+    const cx0 = px + T * (.25 + hash(x * 3 + i, y) * .5), cy0 = py + T * (.25 + hash(y * 3 + i, x) * .5), s = T * (.11 + i * .02);
+    g.fillStyle = c; g.beginPath(); g.moveTo(cx0, cy0 - s); g.lineTo(cx0 + s, cy0); g.lineTo(cx0, cy0 + s); g.lineTo(cx0 - s, cy0); g.closePath(); g.fill(); g.stroke();
+    g.fillStyle = 'rgba(255,255,255,.7)'; g.fillRect(cx0 - s * .35, cy0 - s * .45, s * .3, s * .3);
+  }
+  if (hint || k === 'diamant' || k === 'gold') {
+    const a = Math.abs(Math.sin(clock * 3 + x * 1.7 + y)), sx = px + T * (.3 + hash(x, y + 9) * .4), sy = py + T * (.3 + hash(x + 9, y) * .4), r = T * .2 * a;
+    g.fillStyle = 'rgba(255,255,255,' + (.4 + .6 * a) + ')';
+    g.beginPath(); g.moveTo(sx, sy - r); g.lineTo(sx + r * .25, sy - r * .25); g.lineTo(sx + r, sy); g.lineTo(sx + r * .25, sy + r * .25); g.lineTo(sx, sy + r); g.lineTo(sx - r * .25, sy + r * .25); g.lineTo(sx - r, sy); g.lineTo(sx - r * .25, sy - r * .25); g.closePath(); g.fill();
+  }
+}
+function drawHut() {
+  const base = SURF * T - cam.y, x0 = HUT.x0 * T - cam.x + T * .1, w = (HUT.x1 - HUT.x0 + 1) * T - T * .2, h = T * 1.5;
+  g.fillStyle = '#9b6a3c'; g.fillRect(x0, base - h, w, h);
+  g.fillStyle = '#7a4a26'; for (let i = 0; i < 4; i++) g.fillRect(x0, base - h + i * h / 4, w, 3);
+  poly([[x0 - T * .25, base - h], [x0 + w / 2, base - h - T * .8], [x0 + w + T * .25, base - h]], '#6e4426');
+  g.fillStyle = '#2a1d12'; rrect(x0 + w / 2 - T * .3, base - T * 1.05, T * .6, T * 1.05, 8);
+  plank(x0 + w / 2, base - h - T * 1.1, 'Zum Dorf', T * .3);
+}
+function drawPlayer() {
+  const walking = P.path.length > 0, bob = walking ? Math.abs(Math.sin(P.walk * 12)) * 2.5 : 0;
+  let ang = -.5;
+  if (P.act) { ang = -1.3 + Math.abs(Math.sin(P.act.t * 9)) * 1.7; if (P.act.y > P.y) ang += .6; }
+  drawPerson(P.fx * T + T / 2 - cam.x, P.fy * T + T - cam.y, P.dir, '#c8412e', '#2f7d4a', bob, {ang, col: PICKCOL[S.pick]}, T / 48, walking ? P.walk : null);
+  if (P.act) {
+    const p = P.act.t / P.act.dur, px = P.act.x * T - cam.x, py = P.act.y * T - cam.y;
+    g.strokeStyle = 'rgba(20,10,5,.75)'; g.lineWidth = 2.5; g.beginPath();
+    for (let i = 0; i < Math.ceil(p * 4); i++) { const a = i * 1.7; g.moveTo(px + T / 2, py + T / 2); g.lineTo(px + T / 2 + Math.cos(a) * T * .42, py + T / 2 + Math.sin(a) * T * .42); }
+    g.stroke();
+  }
+}
+function drawOverlay() {
+  g.font = `600 ${Math.round(clamp(T * .3, 13, 17))}px Fredoka, system-ui`; g.textAlign = 'left'; g.textBaseline = 'middle';
+  for (let b = 1; b <= 5; b++) {
+    const sy = BANDROW[b] * T - cam.y; if (sy < -T || sy > vh + T) continue;
+    if (b > 1) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([8, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, sy); g.lineTo(vw, sy); g.stroke(); g.setLineDash([]); }
+    const locked = b > S.pick + 1, txt = 'Ebene ' + b + (locked ? ' · braucht ' + PICKS[b - 1] : '');
+    const tw = g.measureText(txt).width;
+    g.fillStyle = locked ? 'rgba(40,20,10,.8)' : 'rgba(251,243,226,.85)'; rrect(12, sy + 8, tw + 20, T * .5, 10);
+    g.fillStyle = locked ? '#ffd9a0' : '#2a1d12'; g.fillText(txt, 22, sy + 8 + T * .25);
+  }
+  const lo = S.lo * T - cam.x, hi = (S.hi + 1) * T - cam.x, fog = 'rgba(26,32,50,.88)';
+  if (lo > 0) { g.fillStyle = fog; g.fillRect(0, 0, lo - T * 2, vh); const gr = g.createLinearGradient(lo - T * 2, 0, lo, 0); gr.addColorStop(0, fog); gr.addColorStop(1, 'rgba(26,32,50,0)'); g.fillStyle = gr; g.fillRect(lo - T * 2, 0, T * 2, vh); }
+  if (hi < vw) { g.fillStyle = fog; g.fillRect(hi + T * 2, 0, vw - hi, vh); const gr = g.createLinearGradient(hi, 0, hi + T * 2, 0); gr.addColorStop(0, 'rgba(26,32,50,0)'); gr.addColorStop(1, fog); g.fillStyle = gr; g.fillRect(hi, 0, T * 2, vh); }
+}
+function drawMine() {
+  drawSky();
+  const x0 = Math.max(0, Math.floor(cam.x / T)), x1 = Math.min(W - 1, Math.ceil((cam.x + vw) / T));
+  const y0 = Math.max(0, Math.floor(cam.y / T)), y1 = Math.min(H - 1, Math.ceil((cam.y + vh) / T));
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(x, y);
+  drawHut();
+  drawPlayer();
+}
+
+function draw() {
+  g.clearRect(0, 0, vw, vh);
+  if (inMine()) drawMine(); else drawVillage();
+  for (const p of parts) {
+    g.globalAlpha = clamp(p.life * 2, 0, 1); g.fillStyle = p.c;
+    if (p.scr) g.fillRect(vw / 2 + p.x * 40, vh * .5 + p.y * 40, 8, 8);
+    else if (inMine()) g.fillRect(p.x * T - cam.x, p.y * T - cam.y, p.s * T, p.s * T);
+  }
+  g.globalAlpha = 1;
+  g.font = `700 ${Math.round(clamp(T * .38, 16, 22))}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
+  for (const p of pops) {
+    if (!!p.iso === inMine()) continue;
+    const x = p.iso ? p.sx - cam.ix : p.x * T - cam.x, y = p.iso ? p.sy - cam.iy : p.y * T - cam.y;
+    g.globalAlpha = clamp(p.life, 0, 1);
+    g.lineWidth = 4; g.strokeStyle = 'rgba(30,18,8,.85)'; g.strokeText(p.text, x, y);
+    g.fillStyle = p.c; g.fillText(p.text, x, y);
+  }
+  g.globalAlpha = 1;
+  if (inMine()) drawOverlay();
+  const dusk = asleep() ? 1 : clamp((DAY.played - (DAY_LIMIT - DUSK)) / DUSK, 0, 1);
+  if (dusk > 0) {
+    g.fillStyle = `rgba(255,120,40,${(.14 * Math.sin(dusk * Math.PI)).toFixed(3)})`; g.fillRect(0, 0, vw, vh);
+    g.fillStyle = `rgba(16,18,58,${(dusk * .55).toFixed(3)})`; g.fillRect(0, 0, vw, vh);
+    if (dusk > .7) { g.fillStyle = `rgba(255,255,230,${((dusk - .7) * 3).toFixed(3)})`; for (let i = 0; i < 40; i++) g.fillRect(hash(i, 1) * vw, hash(1, i) * vh * .5, 2, 2); }
+  }
+}
+
+let last = performance.now(), hudT = 0;
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+  if ($('#panel').hidden) S.time += dt;
+  if (asleep()) { if (DAY.date !== today()) wakeUp(); }
+  else {
+    if (DAY.date !== today()) { DAY = {date: today(), played: 0}; warned = 0; }
+    DAY.played += dt;
+    const left = DAY_LIMIT - DAY.played;
+    if (left < DUSK && warned < 1) { warned = 1; toast('Die Sonne geht unter. Bald werden alle müde.'); }
+    if (left < 60 && warned < 2) { warned = 2; toast('Noch eine Minute, dann ist Schlafenszeit.'); }
+    if (left <= 0) openSleep();
+  }
+  update(dt); draw();
+  hudT += dt; if (hudT > .3) { hudT = 0; hud(); }
+  if ((dirty && clock - lastSave > 1) || clock - lastSave > 15) save();
+  requestAnimationFrame(frame);
+}
+
+resize(); load(); hud();
+if (asleep()) openSleep(); else if (!S.intro) openIntro();
+requestAnimationFrame(frame);
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+}
+</script>
+</body>
+</html>
