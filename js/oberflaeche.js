@@ -46,9 +46,11 @@ function openShop() {
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
-  const bb = n => `<button class="btn small" data-buy="ziegel:${n}" ${S.money < n * BRICK_PRICE || S.brick + n > matCap() ? 'disabled' : ''}>${n}</button>`;
-  const brickRow = `<div class="row">${blobSvg('#b5482e')}<span class="nm">Ziegel<small>Zum Bauen. Mit einer Ziegelei billiger.</small></span><span class="pr">je ${BRICK_PRICE} Taler</span><span class="sb">${bb(1)}${bb(5)}${bb(10)}</span></div>`;
-  const buy = brickRow + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
+  /* Baumaterial: 1, 5 oder 10 kaufen */
+  const canBuy = (k, n) => S.money >= n * MATBUY[k].p && MATBUY[k].get() + n <= matCap();
+  const matRow = k => { const m = MATBUY[k]; return `<div class="row">${blobSvg(m.c)}<span class="nm">${m.n}<small>${m.d}</small></span><span class="pr">je ${m.p} Taler</span><span class="sb">${[1, 5, 10].map(n => `<button class="btn small" data-buy="${k}:${n}" ${canBuy(k, n) ? '' : 'disabled'}>${n}</button>`).join('')}</span></div>`; };
+  const full = !hasLager() && Object.keys(MATBUY).some(k => MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
+  const buy = Object.keys(MATBUY).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -71,11 +73,11 @@ function sell(code) {
 }
 function buy(code) {
   const [k, m] = code.split(':');
-  if (k === 'ziegel') {
-    const n = +m;
-    if (S.money < n * BRICK_PRICE || S.brick + n > matCap()) return;
-    S.money -= n * BRICK_PRICE; S.brick += n; S.stats.bought = (S.stats.bought || 0) + n;
-    toast('+' + n + ' Ziegel'); dirty = true; checkTasks(); hud(); return openShop();
+  if (MATBUY[k]) {
+    const n = +m, mt = MATBUY[k];
+    if (!n || S.money < n * mt.p || mt.get() + n > matCap()) return;
+    S.money -= n * mt.p; mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
+    toast('+' + n + ' ' + mt.n); dirty = true; checkTasks(); hud(); return openShop();
   }
   if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
   else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }

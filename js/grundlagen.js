@@ -54,6 +54,12 @@ const BUILDINGS = {
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
 const BRICK_PRICE = 6, BRICK_SELL = 3, CLAY_SELL = 1, KILN_TIME = 30;
+/* Baumaterial beim Händler kaufen: feste Preise (verkaufen bringt je 1 Taler bzw. BRICK_SELL) */
+const MATBUY = {
+  holz: {n: 'Holz', c: '#a8743f', p: 3, d: 'Zum Bauen. Selbst hacken ist billiger.', get: () => S.wood, add: n => { S.wood += n; }},
+  stein: {n: 'Stein', c: '#8d8478', p: 3, d: 'Zum Bauen. Selbst graben ist billiger.', get: () => S.stone, add: n => { S.stone += n; }},
+  ziegel: {n: 'Ziegel', c: '#b5482e', p: BRICK_PRICE, d: 'Zum Bauen. Mit einer Ziegelei billiger.', get: () => S.brick, add: n => { S.brick += n; }},
+};
 const MATORE = {lehm: {n: 'Lehm', c: '#d98a52'}};
 const hasZiegelei = () => Object.values(S.build).includes('ziegelei');
 /* Holz und Stein: ohne Lager ist wenig Platz, mit Lager unbegrenzt. Im Lager kann man auch Schätze ablegen. */
