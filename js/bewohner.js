@@ -92,13 +92,14 @@ function welcome() {
   const [hx, hy] = door(f.home); w.path = vpath(vbfs(w), hx, hy) || []; w.wait = 3;
   if (BOAT) BOAT.out = true;
   $('#panel').hidden = true; confetti();
-  toast(f.n + ' wohnt jetzt bei dir!');
-  dirty = true; checkTasks(); hud();
+  toast(f.n + ' wohnt jetzt bei dir! Gib ' + f.n + ' unter „Bewohner“ einen Beruf.');
+  rebuildObjs(); dirty = true; checkTasks(); hud();
 }
 function openFolk(f) {
   const house = BUILDINGS[S.build[f.home]];
   openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. Schön hier!“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}“</span></div>
+    <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
 }

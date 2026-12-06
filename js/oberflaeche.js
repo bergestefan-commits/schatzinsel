@@ -215,7 +215,7 @@ function openMenu() {
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
     <button class="btn small" data-act="load">Laden</button>
     <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
-    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button>' : ''}
+    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button>' : ''}
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
@@ -237,7 +237,7 @@ $('#close').addEventListener('click', closePanel);
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
-  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }})[o.dataset.open]();
+  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }, folk: openFolkList})[o.dataset.open]();
 });
 $('#pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -246,10 +246,11 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && folkAct(a, b)) return;
+  if (a && (folkAct(a) || workAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'store') storeBag();
+  if (a === 'cheatpay' && PREVIEW) { S.payT = PAYDAY - 1; closePanel(); }
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {
     const code = exportCode();

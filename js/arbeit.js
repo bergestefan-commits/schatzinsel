@@ -1,0 +1,144 @@
+/* Schatzinsel – Arbeit der Bewohner: Berufe, Ertragskiste an der Mine, Zahltag alle 3 Spielminuten, Pause ohne Gehalt, Bewohner-Übersicht.
+   Gespeichert: f.job / f.pause pro Bewohner, S.chest (Inhalt der Kiste), S.payT (Sekunden seit dem letzten Zahltag).
+   Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
+const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
+const JOBS = {
+  holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
+  berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz.', pay: 8, every: 30},
+  handel: {n: 'Händlergehilfe', d: 'Hilft beim Händler. Verdient jeden Zahltag 15 Taler für dich.', pay: 5, earn: 15}
+};
+const CHEST = {x: 13, y: 5};
+const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478']};
+const working = f => JOBS[f.job] && !f.pause;
+const chestCount = () => Object.values(S.chest).reduce((a, b) => a + b, 0);
+const wages = () => S.folk.reduce((a, f) => a + (JOBS[f.job] ? JOBS[f.job].pay : 0), 0);
+const WT = {};   /* Sekunden bis zum nächsten Ertrag, pro Bewohner (wird nicht gespeichert) */
+
+/* Bergmann: Stein und mit 40 % ein Schatz aus den Ebenen, die die Spitzhacke schafft */
+function mineFind() {
+  const bands = [1, 2, 3, 4, 5].filter(b => b <= S.pick + 1), b = bands[(Math.random() * bands.length) | 0], tab = ORETAB[b];
+  let v = Math.random() * tab.reduce((a, t) => a + t[1], 0);
+  for (const [k, p] of tab) { if ((v -= p) <= 0) return k; }
+  return tab[0][0];
+}
+function put(k, n) { S.chest[k] = (S.chest[k] || 0) + n; }
+function stepWork(dt) {
+  if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
+  for (const f of S.folk) {
+    const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
+    WT[f.id] = (WT[f.id] == null ? j.every : WT[f.id]) - dt;
+    if (WT[f.id] > 0) continue;
+    WT[f.id] = j.every;
+    if (f.job === 'holz') put('holz', 1);
+    if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(), 1); }
+    workPop(f); dirty = true;
+  }
+  S.payT += dt;
+  if (S.payT >= PAYDAY) { S.payT = 0; payday(); }
+}
+/* Kleine Anzeige über dem Bewohner, wenn etwas in die Kiste kommt */
+function workPop(f) {
+  const w = FW[f.id]; if (!w || inMine()) return;
+  const [px, py] = vC(w.fx, w.fy);
+  ipop(px, py - TS * 1.3, f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
+}
+function payday() {
+  let earned = 0, paid = 0; const sad = [];
+  for (const f of S.folk) if (f.job === 'handel' && !f.pause) earned += JOBS.handel.earn;
+  S.money += earned;
+  for (const f of S.folk) {
+    const j = JOBS[f.job]; if (!j) continue;
+    if (S.money >= j.pay) { S.money -= j.pay; paid += j.pay; f.pause = false; }
+    else { f.pause = true; sad.push(f.n); }
+  }
+  S.stats.paid = (S.stats.paid || 0) + paid;
+  let msg = 'Zahltag! ' + (earned ? 'Deine Händlergehilfen bringen ' + earned + ' Taler. ' : '') + (paid ? 'Du zahlst ' + paid + ' Taler Gehalt.' : '');
+  if (sad.length) msg += ' Kein Geld für ' + sad.join(' und ') + '. ' + (sad.length > 1 ? 'Sie machen' : sad[0] + ' macht') + ' Pause.';
+  toast(msg.trim());
+  if (!inMine() && earned - paid) { const [px, py] = vC(VP.fx, VP.fy); ipop(px, py - TS * 1.4, (earned - paid > 0 ? '+' : '') + (earned - paid) + ' Taler', '#ffcc33'); }
+  dirty = true; checkTasks(); hud();
+  if (!$('#panel').hidden && $('#folkList')) openFolkList();
+}
+/* Ein Bewohner in Pause kann sofort bezahlt werden und arbeitet dann weiter */
+function payNow(f) {
+  const j = JOBS[f.job]; if (!j || !f.pause || S.money < j.pay) return;
+  S.money -= j.pay; f.pause = false; S.stats.paid = (S.stats.paid || 0) + j.pay; dirty = true;
+  toast(f.n + ' arbeitet wieder!'); checkTasks(); hud();
+}
+function setJob(f, k) {
+  if (k && !JOBS[k]) return;
+  f.job = k; delete WT[f.id]; dirty = true;
+  if (k) toast(f.n + ' ist jetzt ' + JOBS[k].n + '.');
+  checkTasks(); hud();
+}
+
+/* ---------- Ertragskiste ---------- */
+function takeChest() {
+  let got = 0;
+  for (const k of Object.keys(S.chest)) {
+    let n = S.chest[k];
+    if (k === 'holz') { n = Math.min(n, Math.max(0, matCap() - S.wood)); S.wood += n; }
+    else if (k === 'stein') { n = Math.min(n, Math.max(0, matCap() - S.stone)); S.stone += n; }
+    else if (hasLager()) { S.store[k] = (S.store[k] || 0) + n; }
+    else { n = Math.min(n, Math.max(0, cap() - bagCount())); if (n) S.inv[k] = (S.inv[k] || 0) + n; }
+    if (n) { S.chest[k] -= n; got += n; if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n; }
+    if (!S.chest[k]) delete S.chest[k];
+  }
+  if (got) { S.stats.chest = (S.stats.chest || 0) + got; dirty = true; }
+  toast(got ? (chestCount() ? 'Du nimmst ' + got + ' Sachen. Für den Rest ist kein Platz.' : 'Du nimmst alles aus der Kiste.') : 'Dafür hast du keinen Platz mehr.');
+  checkTasks(); hud(); openChest();
+}
+function openChest() {
+  const rows = Object.keys(S.chest).map(k => {
+    const m = CHESTMAT[k], it = ITEMS[k];
+    return `<div class="row">${m ? blobSvg(m[1]) : gemSvg(it.c)}<span class="nm">${S.chest[k]} × ${m ? m[0] : it.n}</span></div>`;
+  }).join('');
+  openPanel(`<h2>Ertragskiste</h2><p>Hier legen deine Bewohner ab, was sie geschafft haben.${hasLager() ? ' Schätze kommen direkt ins Lager.' : ''}</p>
+    ${rows || '<p>Die Kiste ist leer.</p>'}${rows ? '<button class="btn wide" data-act="chest">Alles nehmen</button>' : ''}`);
+}
+function drawChest(cx, cy, sc) {
+  const w = 22 * sc, h = 16 * sc;
+  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * 1.2, 5 * sc, 0, 0, Math.PI * 2); g.fill();
+  g.lineJoin = 'round'; g.lineWidth = 2.5 * sc; g.strokeStyle = INK;
+  g.fillStyle = '#9b6a3c'; g.fillRect(cx - w, cy - h * 1.6, w * 2, h * 1.6); g.strokeRect(cx - w, cy - h * 1.6, w * 2, h * 1.6);
+  g.fillStyle = '#b5824a'; g.beginPath(); g.moveTo(cx - w, cy - h * 1.6); g.quadraticCurveTo(cx, cy - h * 2.6, cx + w, cy - h * 1.6); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#f0c35a'; g.fillRect(cx - 4 * sc, cy - h * 1.75, 8 * sc, 9 * sc); g.strokeRect(cx - 4 * sc, cy - h * 1.75, 8 * sc, 9 * sc);
+  const n = chestCount();
+  if (n) {
+    g.fillStyle = '#c8412e'; circle(cx + w, cy - h * 2.4, 11 * sc);
+    g.font = `700 ${Math.round(13 * sc)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.fillText(n > 99 ? '99+' : n, cx + w, cy - h * 2.4 + 1);
+  }
+}
+
+/* ---------- Bewohner-Übersicht ---------- */
+function folkMood(f) {
+  if (!JOBS[f.job]) return ['#c9a35c', 'Wartet auf Arbeit'];
+  if (f.pause) return ['#b3342a', 'Macht Pause: kein Gehalt bekommen'];
+  return ['#3d9a4a', 'Fröhlich bei der Arbeit'];
+}
+function openFolkList() {
+  const left = Math.max(0, Math.ceil((PAYDAY - S.payT) / 60));
+  const rows = S.folk.map(f => {
+    const j = JOBS[f.job], [mc, mt] = folkMood(f);
+    const jobs = Object.keys(JOBS).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}">${JOBS[k].n}</button>`).join('') +
+      `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
+    return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
+      <small>${j ? j.n + ' · Gehalt ' + j.pay + ' Taler' : 'Noch ohne Beruf'}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small></span>
+      ${f.pause && j ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= j.pay ? '' : 'disabled'}>Jetzt bezahlen: ${j.pay} Taler</button>` : ''}
+      <span class="jobs">${jobs}</span></div>`;
+  }).join('');
+  const w = wages();
+  openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < FOLK_MAX ? 'Baue Häuser, dann kommen mehr.' : 'Mehr kommen erst mit der Burg.'}</p>
+    <p>${w ? `Gehalt zusammen: <b>${w} Taler</b> pro Zahltag. Nächster Zahltag in ${left > 1 ? 'etwa ' + left + ' Minuten' : 'weniger als 1 Minute'}.` : 'Gib deinen Bewohnern einen Beruf. Dann arbeiten sie für dich.'}</p>
+    <div id="folkList">${rows || '<p>Noch wohnt niemand bei dir. Baue ein Haus!</p>'}</div>
+    <h3>Berufe</h3>${Object.values(JOBS).map(j => `<p><b>${j.n}</b> (${j.pay} Taler Gehalt): ${j.d}</p>`).join('')}`);
+}
+function workAct(a) {
+  if (a === 'chest') { takeChest(); return true; }
+  if (a === 'folklist') { openFolkList(); return true; }
+  const [c, id, k] = a.split(':'), f = S.folk.find(x => x.id === id);
+  if (c === 'job' && f) { setJob(f, k); openFolkList(); return true; }
+  if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
+  if (c === 'folk' && f) { openFolk(f); return true; }
+  return false;
+}

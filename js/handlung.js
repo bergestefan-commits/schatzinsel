@@ -2,6 +2,7 @@
 /* ---------- Szenenwechsel ---------- */
 function sceneUi() {
   $('#btnDorf').hidden = !inMine();
+  $('#btnFolk').hidden = !S.folk.length;
   $('#btnBau').hidden = inMine() || !S.build.home; $('#btnBau').textContent = buildMode ? 'Fertig' : 'Bauen';
 }
 function enterMine() {
@@ -128,6 +129,7 @@ function startVAct(a) {
   if (d) VP.dir = Math.sign(d);
   if (a.type === 'trader') return openShop();
   if (a.type === 'mine') return enterMine();
+  if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
   if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : builtAt(o) === 'ziegelei' ? openKiln() : builtAt(o) === 'schmiede' ? openForge() : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
@@ -180,6 +182,9 @@ const TASKS = [
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
   {id: 'bewohner', t: 'Ein Bewohner zieht ein', d: 'Wenn ein Haus fertig ist, kommt jemand mit dem Boot. Warte im Dorf.', ok: () => S.folk.length >= 1, stage: 'Jetzt bist du nicht mehr allein auf der Insel!'},
+  {id: 'arbeit', t: 'Gib einem Bewohner Arbeit', d: 'Tippe auf „Bewohner“ und such einen Beruf aus.', ok: () => S.folk.some(f => JOBS[f.job])},
+  {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1},
+  {id: 'zahltag', t: 'Zahle deinen Bewohnern Gehalt', d: 'Alle 3 Minuten ist Zahltag. Dann bekommen deine Bewohner Taler. Spare genug!', ok: () => (S.stats.paid || 0) >= 1},
   {id: 'lehm', t: 'Grabe 10 Lehm', d: 'Lehm ist orange und liegt in Ebene 1.', ok: () => (S.stats.clay || 0) >= 10, n: () => Math.min(10, S.stats.clay || 0) + ' von 10'},
   {id: 'ziegelei', t: 'Baue eine Ziegelei', d: 'Dort brennst du aus Lehm und Kohle Ziegel.', ok: () => hasZiegelei()},
   {id: 'ziegel', t: 'Brenne 10 Ziegel', d: 'Tippe auf deine Ziegelei. Du brauchst Lehm und Kohle.', ok: () => (S.stats.fired || 0) >= 10, n: () => Math.min(10, S.stats.fired || 0) + ' von 10'},
