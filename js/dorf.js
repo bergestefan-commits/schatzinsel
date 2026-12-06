@@ -118,10 +118,14 @@ function drawVillage() {
   drawGround(); drawSpots();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
   for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
+  for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
+  if (BOAT) items.push({boat: true, d: BOAT.y});
   items.push({me: true, d: VP.fy + .99});
   items.sort((a, b) => a.d - b.d);
   for (const it of items) {
     if (it.o) { drawVObj(it.o); continue; }
+    if (it.folk) { drawFolk(it.folk, it.w, sc); continue; }
+    if (it.boat) { drawBoat(sc); continue; }
     if (it.deco) {
       const sx = it.x * TS - cam.ix, sy = it.y * TS - cam.iy;
       if (it.deco === 'sheep') spr('sheep', Math.floor(clock * 6 + it.x), sx - 64 * sc, sy - 84 * sc, 128 * sc, 128 * sc, it.x % 2 > 1);

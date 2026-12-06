@@ -81,6 +81,7 @@ function tapMine(sx, sy) {
 function tapVillage(sx, sy) {
   if (VP.act) return;
   if (site) { site = null; rebuildObjs(); }
+  if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
   const list = VOBJ.slice().sort((a, b) => b.y - a.y);
   for (const o of list) {
     const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : OBJBOX[o.k];
@@ -99,7 +100,7 @@ function tapVillage(sx, sy) {
 }
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
-  if (o.k === 'plot' && builtAt(o) && !['lager', 'ziegelei', 'schmiede'].includes(builtAt(o))) return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
+  if (o.k === 'plot' && builtAt(o) && !['lager', 'ziegelei', 'schmiede'].includes(builtAt(o))) return toast(houseText(o.id));
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
@@ -178,6 +179,7 @@ const TASKS = [
   {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
+  {id: 'bewohner', t: 'Ein Bewohner zieht ein', d: 'Wenn ein Haus fertig ist, kommt jemand mit dem Boot. Warte im Dorf.', ok: () => S.folk.length >= 1, stage: 'Jetzt bist du nicht mehr allein auf der Insel!'},
   {id: 'lehm', t: 'Grabe 10 Lehm', d: 'Lehm ist orange und liegt in Ebene 1.', ok: () => (S.stats.clay || 0) >= 10, n: () => Math.min(10, S.stats.clay || 0) + ' von 10'},
   {id: 'ziegelei', t: 'Baue eine Ziegelei', d: 'Dort brennst du aus Lehm und Kohle Ziegel.', ok: () => hasZiegelei()},
   {id: 'ziegel', t: 'Brenne 10 Ziegel', d: 'Tippe auf deine Ziegelei. Du brauchst Lehm und Kohle.', ok: () => (S.stats.fired || 0) >= 10, n: () => Math.min(10, S.stats.fired || 0) + ' von 10'},

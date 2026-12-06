@@ -18,6 +18,7 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .clayi{background:#d98a52;border-radius:45% 55% 40% 50%}
 .bricki{background:repeating-linear-gradient(0deg,#b5482e 0 5px,#e8d8c0 5px 6px);border-radius:3px}
 .chip[hidden]{display:none}
+.folki{background:radial-gradient(circle at 50% 30%,#f2d3a4 0 30%,transparent 32%),radial-gradient(ellipse at 50% 100%,#c8412e 0 55%,transparent 57%)}
 .woodi{background:repeating-linear-gradient(90deg,#a8743f 0 4px,#7a4a26 4px 6px);border-radius:4px}
 #goal{position:fixed;left:10px;bottom:max(12px,env(safe-area-inset-bottom));max-width:min(48vw,440px);background:rgba(251,243,226,.96);border:2px solid var(--wood);border-radius:16px;padding:9px 14px 11px;font-size:19px;line-height:1.25;box-shadow:0 3px 0 rgba(0,0,0,.2);pointer-events:none}
 #goal small{display:block;font-size:13px;color:#8a5a34;font-weight:600}

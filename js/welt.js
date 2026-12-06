@@ -34,7 +34,7 @@ function gen(seed) {
 }
 
 function newState() {
-  return {v: 3, build: {}, store: {}, spots: {}, clay: 0, brick: 0, kiln: {q: 0, t: 0}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+  return {v: 3, build: {}, store: {}, spots: {}, folk: [], clay: 0, brick: 0, kiln: {q: 0, t: 0}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
     scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0, built: 0},
     chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
 }
@@ -46,7 +46,7 @@ function applyState() {
   buildMode = false; site = null; rebuildObjs();
   VP.x = VP.fx = S.vx; VP.y = VP.fy = S.vy; VP.path = []; VP.pending = null; VP.act = null;
   if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }
-  cam.follow = true; snapCam(); sceneUi();
+  resetFolk(); cam.follow = true; snapCam(); sceneUi();
 }
 /* Alte Spielstände auf den neuen Stand bringen, damit nichts verloren geht */
 const OLDTASKS = ['mine', 'dig', 'salz', 'stein', 'sell', 'pick', 'tree', 'gold', 'gem', 'diamant'];
@@ -54,7 +54,7 @@ function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
   if (s.v !== 3) return null;
-  s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.clay = s.clay || 0; s.brick = s.brick || 0; s.kiln = s.kiln || {q: 0, t: 0}; s.stats.built = s.stats.built || 0;
+  s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.clay = s.clay || 0; s.brick = s.brick || 0; s.kiln = s.kiln || {q: 0, t: 0}; s.stats.built = s.stats.built || 0; s.folk = Array.isArray(s.folk) ? s.folk : [];
   for (const id in s.build) if (id !== 'home' && !s.spots[id] && OLDPLOTS[id]) s.spots[id] = OLDPLOTS[id];
   return s;
 }
