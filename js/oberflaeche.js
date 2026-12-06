@@ -92,7 +92,9 @@ function buy(code) {
 const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
 const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; if (c.gold) takeOwn('gold', c.gold); }
+/* Schätze nehmen: erst aus dem Rucksack, dann aus dem Lager */
+function takeOwn(k, n) { for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
 const sprUrls = {};
 function sprImg(k, w, tint) {
   if (!artReady) return '';
@@ -114,7 +116,7 @@ function openBuild(o) {
   const rows = Object.keys(list).map(k => {
     const b = list[k], lock = (b.stage || 0) > stageOf(), ok = !lock && canPay(b.cost);
     if (lock) return `<div class="row" style="opacity:.55">${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}</small><small><b>Ab Stufe ${b.stage}: ${stageName(b.stage)}</b></small></span><button class="btn small" disabled>Bauen</button></div>`;
-    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= FOLK_MAX ? ' Aber: Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.' : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= folkMax() ? ' Aber: ' + fullText() : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
   }).join('');
   openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
     <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
@@ -131,9 +133,10 @@ function startBuild(k) {
   VP.act = {type: 'build', o: VOBJ.find(v => v.id === o.id) || o, b, t: 0, dur: BUILD_TIME, dust: 0};
 }
 function finishBuild(a) {
+  if (a.castle) return finishCastle(a);
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
-  confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : 'Ein neues Haus steht!');
+  confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
   dirty = true; checkTasks(); hud();
 }
 
@@ -260,6 +263,8 @@ $('#pbody').addEventListener('click', e => {
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'stage') openStage();
+  if (a === 'castle') buildCastle();
+  if (a === 'fest') startFest();
   if (a === 'store') storeBag();
   if (a === 'cheatpay' && PREVIEW) { S.payT = PAYDAY - 1; closePanel(); }
   if (a === 'cheatbig' && PREVIEW) { S.wood += 200; S.stone += 200; S.brick += 80; S.money += 2000; S.food += 30; S.store.gold = (S.store.gold || 0) + 5; dirty = true; checkTasks(); hud(); toast('Großer Vorrat!'); }

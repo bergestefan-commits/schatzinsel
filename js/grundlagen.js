@@ -33,7 +33,7 @@ const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
 const VW = 18, VH = 13;
 const BASEOBJ = [
-  {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', x: 12, y: 9, w: 2},
+  {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', id: 'burg', x: 12, y: 9, w: 2},
   ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
 /* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
@@ -141,7 +141,8 @@ const builtAt = o => o.id ? S.build[o.id] : null;
 /* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, und alles bleibt erreichbar. */
 function findSpots() {
   okSpots = new Set();
-  const near = (x, y) => VOBJ.some(o => x >= o.x - 1 && x <= o.x + o.w && Math.abs(y - o.y) <= 1) ||
+  /* die Burg ist größer als ihr Platz: dort mehr Abstand lassen */
+  const near = (x, y) => VOBJ.some(o => o.k === 'castle' ? x >= o.x - 2 && x <= o.x + o.w + 1 && y >= o.y - 3 && y <= o.y + 1 : x >= o.x - 1 && x <= o.x + o.w && Math.abs(y - o.y) <= 1) ||
     VDECO.some(([, dx, dy]) => Math.floor(dx) === x && Math.floor(dy) === y);
   for (let y = 1; y < VH - 1; y++) for (let x = 1; x < VW - 1; x++) {
     let shore = false;

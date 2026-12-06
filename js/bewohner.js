@@ -1,7 +1,9 @@
 /* Schatzinsel – Bewohner: Wenn ein Haus fertig ist, kommt jemand mit dem Boot und zieht ein (höchstens 8 bis zur Burg).
    Moritz kann jedem Bewohner einen eigenen Namen geben. Bewohner laufen in der Nähe ihres Hauses herum.
    Gespeichert wird S.folk = [{id, n: Name, look: Farbe, home: Bauplatz-Id}]. Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
-const FOLK_MAX = 8;                       /* bis zur Burg */
+const FOLK_MAX = 8;                       /* bis zur Burg, danach FOLK_MAX_BURG (burg.js) */
+const folkMax = () => castleDone() ? FOLK_MAX_BURG : FOLK_MAX;
+const fullText = () => castleDone() ? 'Mehr als ' + FOLK_MAX_BURG + ' Bewohner passen nicht auf die Insel.' : 'Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.';
 const BEDS = {haus: 1, steinhaus: 2};     /* so viele Bewohner passen in ein Haus */
 const ARRIVE_WAIT = PREVIEW ? 4 : 12;     /* Sekunden im Dorf, bis das nächste Boot kommt */
 const NAMES = ['Lotte', 'Paul', 'Mia', 'Jonas', 'Ida', 'Emil', 'Greta', 'Anton', 'Frieda', 'Karl', 'Lina', 'Oskar', 'Marta', 'Fritz',
@@ -10,10 +12,11 @@ const NAMES = ['Lotte', 'Paul', 'Mia', 'Jonas', 'Ida', 'Emil', 'Greta', 'Anton',
 const LOOKS = [135, -105, 55, 105, -165, 170, 25, -60];
 let FW = {}, BOAT = null, NEWCOMER = null, arriveT = 0;
 
-const bedsAll = () => Object.values(S.build).reduce((a, k) => a + (BEDS[k] || 0), 0);
-const beds = () => Math.min(FOLK_MAX, bedsAll());
+const bedsAll = () => Object.values(S.build).reduce((a, k) => a + (BEDS[k] || 0), 0) + (castleDone() ? CASTLE_BEDS : 0);
+const beds = () => Math.min(folkMax(), bedsAll());
 const livesIn = id => S.folk.filter(f => f.home === id);
-function freeHome() { for (const id in S.build) if (BEDS[S.build[id]] && livesIn(id).length < BEDS[S.build[id]]) return id; return null; }
+function freeHome() { for (const id in S.build) if (BEDS[S.build[id]] && livesIn(id).length < BEDS[S.build[id]]) return id; return castleDone() && livesIn('burg').length < CASTLE_BEDS ? 'burg' : null; }
+const homeName = id => id === 'burg' ? 'deiner Burg' : BUILDINGS[S.build[id]] ? 'deinem ' + BUILDINGS[S.build[id]].n : 'deinem Haus';
 function door(id) {
   const o = VOBJ.find(v => v.id === id);
   if (o) for (const [a, b] of [[o.x, o.y + 1], [o.x + 1, o.y], [o.x - 1, o.y], [o.x, o.y - 1]]) if (vwalk(a, b)) return [a, b];
@@ -49,7 +52,7 @@ function stepFolk(dt) {
     if (BOAT.out) { BOAT.y += dt * 1.6; if (BOAT.y > VH + 3) BOAT = null; }
     else if (BOAT.y > BOAT.ty) BOAT.y = Math.max(BOAT.ty, BOAT.y - dt * 1.6);
     else if (calm) { if (!NEWCOMER) NEWCOMER = {id: newId(), n: suggestName(), look: S.folk.length % LOOKS.length, home: freeHome()}; openWelcome(); }
-  } else if (calm && !VP.act && !buildMode && S.folk.length < beds() && freeHome()) {
+  } else if (calm && !VP.act && !buildMode && !festOn() && S.folk.length < beds() && freeHome()) {
     arriveT += dt;
     if (arriveT > ARRIVE_WAIT) {
       arriveT = 0; const [lx, ly] = landing();
@@ -60,7 +63,7 @@ function stepFolk(dt) {
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w) continue;
     if (w.path.length) { const sd = w.path[0][0] - w.fx; if (Math.abs(sd) > .01) w.dir = Math.sign(sd); stepWalker(w, dt, w.job ? 2.4 : 1.8); }
-    else if (doWork(f, w, dt)) continue;
+    else if (festOn() ? festWalk(f, w) : doWork(f, w, dt)) continue;
     else if ((w.wait -= dt) < 0) { w.wait = 2 + Math.random() * 5; wander(f, w); }
   }
 }
@@ -76,9 +79,9 @@ function wander(f, w) {
 
 /* ---------- Begrüßung und Name ---------- */
 function openWelcome() {
-  const f = NEWCOMER, house = BUILDINGS[S.build[f.home]];
+  const f = NEWCOMER;
   openPanel(`<h2>Ein Boot ist da!</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Hallo! Ich heiße <b>${esc(f.n)}</b>. Darf ich in deinem ${house ? esc(house.n) : 'Haus'} wohnen?“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Hallo! Ich heiße <b>${esc(f.n)}</b>. Darf ich in ${esc(homeName(f.home))} wohnen?“</span></div>
     <p>Du kannst einen anderen Namen aussuchen:</p>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small soft" data-act="folkidee">Neuer Vorschlag</button></div>
     <button class="btn wide" data-act="folkok">Willkommen!</button>`);
@@ -87,7 +90,7 @@ function welcome() {
   const f = NEWCOMER; if (!f) return;
   const inp = $('#folkName'), n = cleanName(inp ? inp.value : '').slice(0, 14);
   f.n = n || f.n; NEWCOMER = null;
-  if (!f.home || !S.build[f.home]) f.home = freeHome();
+  if (!f.home || (!S.build[f.home] && f.home !== 'burg')) f.home = freeHome();
   S.folk.push(f); S.stats.folk = (S.stats.folk || 0) + 1;
   const w = FW[f.id] = walker(BOAT ? BOAT.lx : VSTART.x, BOAT ? BOAT.ly : VSTART.y);
   const [hx, hy] = door(f.home); w.path = vpath(vbfs(w), hx, hy) || []; w.wait = 3;
@@ -97,9 +100,8 @@ function welcome() {
   rebuildObjs(); dirty = true; checkTasks(); hud();
 }
 function openFolk(f) {
-  const house = BUILDINGS[S.build[f.home]];
   openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
     <p>${needsHtml(f)}</p>
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
@@ -108,7 +110,7 @@ function openFolk(f) {
 function houseText(id) {
   const names = livesIn(id).map(f => f.n);
   if (names.length) return 'Hier ' + (names.length > 1 ? 'wohnen ' + names.join(' und ') : 'wohnt ' + names[0]) + '.';
-  return S.folk.length >= FOLK_MAX ? 'Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.' : 'Ein schönes Haus! Bald zieht hier jemand ein.';
+  return S.folk.length >= folkMax() ? fullText() : 'Ein schönes Haus! Bald zieht hier jemand ein.';
 }
 /* Knöpfe in den Fenstern; gibt true zurück, wenn der Knopf hierher gehört */
 function folkAct(a) {

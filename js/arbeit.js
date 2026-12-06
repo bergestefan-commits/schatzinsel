@@ -134,7 +134,7 @@ function openFolkList() {
       <span class="jobs">${jobs}</span></div>`;
   }).join('');
   const w = wages();
-  openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < FOLK_MAX ? 'Baue Häuser, dann kommen mehr.' : 'Mehr kommen erst mit der Burg.'}</p>
+  openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
     <p>${w ? `Gehalt zusammen: <b>${w} Taler</b> pro Zahltag. Nächster Zahltag in ${left > 1 ? 'etwa ' + left + ' Minuten' : 'weniger als 1 Minute'}.` : 'Gib deinen Bewohnern einen Beruf. Dann arbeiten sie für dich.'}</p>
     <div id="folkList">${rows || '<p>Noch wohnt niemand bei dir. Baue ein Haus!</p>'}</div>
     ${stageOf() >= 3 ? `<p>Essen: <b>${S.food}</b> im Vorrat. Am Zahltag isst jeder Bewohner ${EAT} Essen, zusammen ${S.folk.length * EAT}.</p>` : ''}
