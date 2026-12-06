@@ -79,6 +79,7 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
   <button class="btn" data-open="bag">Rucksack</button>
   <button class="btn" data-open="tasks">Aufgaben</button>
   <button class="btn" data-open="dorf" id="btnDorf" hidden>Ins Dorf</button>
+  <button class="btn" data-open="bau" id="btnBau" hidden>Bauen</button>
   <button class="btn soft" data-open="menu">Menü</button>
 </div>
 <div id="panel" hidden><div class="card"><button class="x" id="close" aria-label="Schließen">✕</button><div id="pbody"></div></div></div>
@@ -116,12 +117,16 @@ const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];
 const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
 const VW = 18, VH = 13;
-const VOBJ = [
+const BASEOBJ = [
   {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', x: 12, y: 9, w: 2},
-  /* feste Bauplätze (id bleibt im Spielstand gleich, Position darf sich ändern) */
-  ...[['a', 10, 4], ['b', 7, 5], ['c', 11, 7], ['d', 14, 6], ['e', 5, 8], ['f', 7, 10]].map(([id, x, y]) => ({k: 'plot', id, x, y, w: 1})),
   ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
+/* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
+const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
+let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set();
+function rebuildObjs() {
+  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(site ? [site] : [])];
+}
 const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
@@ -188,6 +193,36 @@ const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.i
 const OBJBOX = {trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
 const BUILTBOX = [1.8, 2.7];
 const builtAt = o => o.id ? S.build[o.id] : null;
+/* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, und alles bleibt erreichbar. */
+function findSpots() {
+  okSpots = new Set();
+  const near = (x, y) => VOBJ.some(o => x >= o.x - 1 && x <= o.x + o.w && Math.abs(y - o.y) <= 1) ||
+    VDECO.some(([, dx, dy]) => Math.floor(dx) === x && Math.floor(dy) === y);
+  for (let y = 1; y < VH - 1; y++) for (let x = 1; x < VW - 1; x++) {
+    let shore = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) shore = true;
+    if (shore || near(x, y) || (x === VP.x && y === VP.y)) continue;
+    if (reachAll(x, y)) okSpots.add(x + ',' + y);
+  }
+}
+function reachAll(bx, by) {
+  const seen = new Uint8Array(VW * VH), q = [[VP.x, VP.y]]; seen[VP.y * VW + VP.x] = 1;
+  while (q.length) {
+    const [x, y] = q.pop();
+    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if ((a === bx && b === by) || !vwalk(a, b) || seen[b * VW + a]) continue;
+      seen[b * VW + a] = 1; q.push([a, b]);
+    }
+  }
+  const ok = (x, y) => seen[y * VW + x] && !(x === bx && y === by);
+  return [...VOBJ, {x: bx, y: by, w: 1}].every(o => { for (let i = 0; i < o.w; i++) if (ok(o.x + i, o.y + 1) || ok(o.x + i, o.y - 1) || ok(o.x + i - 1, o.y) || ok(o.x + i + 1, o.y)) return true; return false; });
+}
+function setBuildMode(on) {
+  buildMode = on; site = null; rebuildObjs();
+  if (on) { findSpots(); toast(okSpots.size ? 'Tippe auf ein helles Feld. Dort kannst du bauen.' : 'Auf der Insel ist kein Platz mehr frei.'); }
+  sceneUi();
+}
+const newSpotId = () => { let i = 1; while (S.build['p' + i] || S.spots['p' + i]) i++; return 'p' + i; };
 function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }
 function vbfs() {
   const prev = new Int32Array(VW * VH).fill(-2), q = [VP.y * VW + VP.x];
@@ -239,7 +274,7 @@ function gen(seed) {
 }
 
 function newState() {
-  return {v: 3, build: {}, store: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+  return {v: 3, build: {}, store: {}, spots: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
     scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0, built: 0},
     chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
 }
@@ -248,6 +283,7 @@ function applyState() {
   for (const i of S.dug) { tile[i] = TUN; ore[i] = null; }
   P.x = P.fx = S.px; P.y = P.fy = S.py; P.path = []; P.pending = null; P.act = null;
   if (!stand(P.x, P.y)) { P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; }
+  buildMode = false; site = null; rebuildObjs();
   VP.x = VP.fx = S.vx; VP.y = VP.fy = S.vy; VP.path = []; VP.pending = null; VP.act = null;
   if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }
   cam.follow = true; snapCam(); sceneUi();
@@ -258,7 +294,8 @@ function migrate(s) {
   if (!s || typeof s !== 'object') return null;
   if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
   if (s.v !== 3) return null;
-  s.build = s.build || {}; s.store = s.store || {}; s.stats.built = s.stats.built || 0;
+  s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.stats.built = s.stats.built || 0;
+  for (const id in s.build) if (id !== 'home' && !s.spots[id] && OLDPLOTS[id]) s.spots[id] = OLDPLOTS[id];
   return s;
 }
 function load() {
@@ -276,9 +313,12 @@ const exportCode = () => { keepPos(); return btoa(unescape(encodeURIComponent(JS
 const treeUp = k => { const c = S.chopped[k]; if (c == null) return true; if (S.time - c > 180) { delete S.chopped[k]; return true; } return false; };
 
 /* ---------- Szenenwechsel ---------- */
-function sceneUi() { $('#btnDorf').hidden = !inMine(); }
+function sceneUi() {
+  $('#btnDorf').hidden = !inMine();
+  $('#btnBau').hidden = inMine() || !S.build.home; $('#btnBau').textContent = buildMode ? 'Fertig' : 'Bauen';
+}
 function enterMine() {
-  S.scene = 'mine'; S.stats.mine++;
+  S.scene = 'mine'; S.stats.mine++; buildMode = false; site = null; rebuildObjs();
   P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; P.path = []; P.pending = null; P.act = null; P.dir = 1;
   cam.follow = true; snapCam(); sceneUi(); dirty = true; checkTasks(); hud();
   toast(S.stats.mine === 1 ? 'Das ist deine Mine. Tippe auf die Erde, um zu graben.' : 'Zurück in der Mine!');
@@ -353,12 +393,18 @@ function tapMine(sx, sy) {
 }
 function tapVillage(sx, sy) {
   if (VP.act) return;
+  if (site) { site = null; rebuildObjs(); }
   const list = VOBJ.slice().sort((a, b) => b.y - a.y);
   for (const o of list) {
     const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : OBJBOX[o.k];
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
   }
   const [x, y] = vInv(sx, sy);
+  if (buildMode && okSpots.has(x + ',' + y)) {
+    site = {k: 'plot', id: newSpotId(), x, y, w: 1, temp: true}; rebuildObjs();
+    return useObj(site);
+  }
+  if (buildMode && vland(x, y)) return toast('Hier ist kein Platz. Tippe auf ein helles Feld.');
   if (!vland(x, y)) return toast('Das ist das Meer.');
   const p = vpath(vbfs(), x, y);
   if (!p) return toast('Da kommst du nicht hin.');
@@ -366,7 +412,6 @@ function tapVillage(sx, sy) {
 }
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
-  if (o.k === 'plot' && !builtAt(o) && !S.build.home) return toast('Baue zuerst dein eigenes Haus. Tippe dafür auf dein Zelt.');
   if (o.k === 'plot' && builtAt(o) && builtAt(o) !== 'lager') return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
@@ -440,9 +485,9 @@ const TASKS = [
   {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
   {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
-  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf einen Bauplatz. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
+  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
-  {id: 'haus2', t: 'Baue ein Haus auf einem Bauplatz', d: 'Bauplätze haben eine rote Fahne. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
+  {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];
@@ -466,6 +511,7 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 
 /* ---------- Anzeige oben und Ziel ---------- */
 function hud() {
+  sceneUi();
   $('#hMoney').textContent = S.money;
   $('#hBag').textContent = bagCount() + '/' + cap();
   $('#hStone').textContent = hasLager() ? S.stone : S.stone + '/' + MAT_CAP;
@@ -482,7 +528,7 @@ const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 2
 const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
 const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
-function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (!S.intro) { S.intro = true; dirty = true; } }
+function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (site) { site = null; rebuildObjs(); } if (!S.intro) { S.intro = true; dirty = true; } }
 
 function openShop() {
   const keys = Object.keys(ITEMS).filter(k => own(k));
@@ -555,8 +601,11 @@ function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
   if (!o || !b || builtAt(o) || !canPay(b.cost)) return;
   pay(b.cost); S.build[o.id] = k; S.stats.built++; dirty = true;
-  $('#panel').hidden = true; hud();
-  VP.act = {type: 'build', o, b, t: 0, dur: BUILD_TIME, dust: 0};
+  if (o.k === 'plot') S.spots[o.id] = [o.x, o.y];
+  $('#panel').hidden = true;
+  if (buildMode) setBuildMode(false);
+  site = null; rebuildObjs(); hud();
+  VP.act = {type: 'build', o: VOBJ.find(v => v.id === o.id) || o, b, t: 0, dur: BUILD_TIME, dust: 0};
 }
 function finishBuild(a) {
   const [cx, cy] = objFoot(a.o);
@@ -607,7 +656,7 @@ function openMenu() {
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
-  P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null;
+  P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null; buildMode = false; site = null; rebuildObjs(); sceneUi();
   openPanel(`<h2>Gute Nacht!</h2><p>Es ist dunkel geworden. Du und alle Dorfbewohner sind müde und schlafen jetzt.</p>
     <p style="font-size:44px;margin:6px 0 10px;color:#2f6fe4">Z z z</p>
     <p>Morgen früh wachen alle wieder auf. Dann geht es weiter!</p>`);
@@ -624,7 +673,7 @@ $('#close').addEventListener('click', closePanel);
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
-  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp})[o.dataset.open]();
+  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }})[o.dataset.open]();
 });
 $('#pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
@@ -811,6 +860,17 @@ function drawSite(k, cx, cy, sc, f) {
   for (const px of [l, cx, r]) { g.fillRect(px - 3 * sc, cy - hh, 6 * sc, hh); g.strokeRect(px - 3 * sc, cy - hh, 6 * sc, hh); }
   for (let i = 1; i <= 3; i++) { const py = cy - hh * i / 3.2; g.fillRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); g.strokeRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); }
 }
+function drawSpots() {
+  if (!buildMode) return;
+  const p = .5 + .25 * Math.sin(clock * 4);
+  g.lineWidth = 2; g.setLineDash([6, 4]);
+  for (const k of okSpots) {
+    const [x, y] = k.split(',').map(Number), sx = x * TS - cam.ix, sy = y * TS - cam.iy;
+    g.fillStyle = `rgba(255,255,230,${(p * .45).toFixed(3)})`; g.fillRect(sx + 4, sy + 4, TS - 8, TS - 8);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(sx + 4, sy + 4, TS - 8, TS - 8);
+  }
+  g.setLineDash([]);
+}
 function drawVObj(o) {
   const [cx, cy] = objFoot(o), sc = TS / 64;
   if (cx < -TS * 3 || cx > vw + TS * 3 || cy < -TS || cy > vh + TS * 4) return;
@@ -826,7 +886,7 @@ function drawVObj(o) {
     return;
   }
   if (o.k === 'tent' || o.k === 'plot') {
-    const a = VP.act && VP.act.type === 'build' && VP.act.o === o ? VP.act : null, k = builtAt(o);
+    const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
     if (a) return drawSite(a.b.spr, cx, cy, sc, a.t / a.dur);
     if (k) { spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22); return; }
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
@@ -838,7 +898,7 @@ function drawVillage() {
   g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);
   const sc = TS / 64;
   for (const [x, y] of VWROCK) spr('wrock', Math.floor(clock * 6 + x), x * TS - cam.ix, y * TS - cam.iy, TS, TS);
-  drawGround();
+  drawGround(); drawSpots();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
   for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
   items.push({me: true, d: VP.fy + .99});
