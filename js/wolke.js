@@ -42,6 +42,10 @@ async function wolkeAnmelden(email, pw) {
   for (const p of PLAYERS) wolkeMerken(p.id);
   await wolkeAbgleich();
 }
+/* Passwort des angemeldeten Eltern-Kontos prüfen (für Eltern-PIN festlegen oder vergessen) */
+async function pruefePasswort(pw) {
+  setSession(await api('/auth/v1/token?grant_type=password', {method: 'POST', auth: false, body: {email: SESSION.email, password: pw}}));
+}
 function wolkeAbmelden() {
   const s = SESSION; setSession(null); wolkeZeit = 0;
   if (s) fetch(WOLKE.url.replace(/\/+$/, '') + '/auth/v1/logout', {method: 'POST', headers: {apikey: WOLKE.key, Authorization: 'Bearer ' + s.access}}).catch(() => {});

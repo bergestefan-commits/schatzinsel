@@ -10,7 +10,7 @@ Das Spiel läuft direkt im Browser: **https://schatzinsel.stefanberge.com/**
 
 Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Beim Start tippt jedes Kind auf seinen Namen (neue Spieler legen nur Eltern an); jeder Spieler hat einen eigenen Spielstand und eigene Minuten pro Tag (Standard 15). Danach ist für diesen Spieler Nacht bis zum nächsten Tag.
 
-Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (mit kleiner Rechenaufgabe) lassen sich Spieler anlegen, Namen und Minuten ändern und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
+Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (beim Start, im Menü und auf der Gute-Nacht-Tafel, geschützt mit einer Eltern-PIN) lassen sich Spieler anlegen, Namen und Minuten ändern und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
 
 ## Cloud-Sicherung mit Supabase einrichten
 
@@ -18,7 +18,7 @@ Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (mit k
 2. Im Dashboard unter **SQL Editor** den Inhalt von `supabase/schema.sql` ausführen (Tabelle `spieler` mit Row Level Security).
 3. Unter **Authentication → Users → Add user** das Eltern-Konto anlegen (E-Mail + Passwort, „Auto Confirm“). Danach unter **Authentication → Sign In / Providers** „Allow new users to sign up“ ausschalten.
 4. Projekt-URL und **Publishable key** (Project Settings → API Keys) in `js/wolke-config.js` eintragen. Den Secret-Key nie ins Repo.
-5. Im Spiel: „Für Eltern“ → anmelden. Ab dann wird jede Minute und beim Weglegen gesichert; ohne Internet läuft alles weiter und wird später nachgeholt.
+5. Im Spiel: „Für Eltern“ → Eltern-PIN festlegen (dafür einmal das Passwort des Eltern-Kontos eingeben) → anmelden. Die PIN liegt nur als Hash auf dem Gerät; „PIN vergessen?“ setzt sie mit dem Passwort neu. Ab dann wird jede Minute und beim Weglegen gesichert; ohne Internet läuft alles weiter und wird später nachgeholt.
 
 Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand und die heutige Spielzeit. Kinder haben kein Konto.
 

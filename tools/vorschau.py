@@ -16,4 +16,7 @@ for a, b in [("ART.src = 'grafik/atlas.png'", f"ART.src = 'data:image/png;base64
              ("<title>Schatzinsel</title>", "<title>Schatzinsel – Vorschau</title>")]:
     assert html.count(a) == 1, a
     html = html.replace(a, b)
+# Vorschau ohne Cloud: Artifact-Seiten dürfen keine fremden Server erreichen, und die Vorschau soll echte Spielstände nicht berühren
+html, n = re.subn(r"const WOLKE = \{[^}]*\};", "const WOLKE = {url: '', key: ''};", html)
+assert n == 1, 'WOLKE'
 open(sys.argv[1], 'w', encoding='utf-8').write(html)
