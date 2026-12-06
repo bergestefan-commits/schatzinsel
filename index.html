@@ -116,10 +116,19 @@ const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
 const VW = 18, VH = 13;
 const VOBJ = [
-  {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', x: 12, y: 9, w: 2},
-  ...[[3, 8], [5, 10], [7, 3], [9, 2], [15, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
+  {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', x: 12, y: 9, w: 2},
+  /* feste Bauplätze (id bleibt im Spielstand gleich, Position darf sich ändern) */
+  ...[['a', 10, 4], ['b', 7, 5], ['c', 11, 7], ['d', 14, 6], ['e', 5, 8], ['f', 7, 10]].map(([id, x, y]) => ({k: 'plot', id, x, y, w: 1})),
+  ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
-const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 4.6, 8.7], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
+const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
+/* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
+const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
+const BUILDINGS = {
+  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}}
+};
+const BUILD_TIME = 4;
+const PREVIEW = false;
 const VWROCK = [[0, 1], [17, 11], [16.6, 0.4], [0.3, 11.2], [17.2, 5]];
 const VSTART = {x: 8, y: 9}, VMINE = {x: 12, y: 5};
 const ATLAS = {"grass":[0,0,256,256,1],"tree1":[258,0,192,256,8],"tree2":[0,258,192,256,8],"stump":[1538,258,192,256,1],"stump3":[1732,258,192,256,1],"b_castle":[0,516,320,256,1],"b_tower":[322,516,128,256,1],"foam":[452,516,192,192,8],"tree3":[0,774,192,192,8],"b_house1":[1538,774,128,192,1],"b_house2":[1668,774,128,192,1],"b_house3":[1798,774,128,192,1],"y_house3":[0,968,128,192,1],"cloud1":[130,968,495,157,1],"sheep":[627,968,128,128,6],"gold":[1397,968,128,128,1],"bush":[0,1162,128,128,8],"p_idle":[0,1292,128,104,8],"p_run":[1026,1292,128,104,6],"p_idle_pick":[0,1398,128,104,8],"p_run_pick":[1026,1398,128,104,6],"p_pick":[0,1504,128,104,6],"p_axe":[770,1504,128,104,6],"trader":[0,1610,128,104,8],"rock":[1026,1610,64,64,1],"wrock":[0,1716,64,64,16],"cloud4":[1026,1716,106,57,1]};
@@ -167,7 +176,9 @@ const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
 const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.iy) / TS)];
 /* Fußpunkt (Mitte unten) und Klickfläche eines Dorf-Objekts in Kacheln */
-const OBJBOX = {trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3]};
+const OBJBOX = {trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
+const BUILTBOX = [1.8, 2.7];
+const builtAt = o => o.id ? S.build[o.id] : null;
 function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }
 function vbfs() {
   const prev = new Int32Array(VW * VH).fill(-2), q = [VP.y * VW + VP.x];
@@ -219,8 +230,8 @@ function gen(seed) {
 }
 
 function newState() {
-  return {v: 2, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
-    scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0},
+  return {v: 3, build: {}, seed: (Math.random() * 1e9) | 0, dug: [], money: 0, inv: {}, stone: 0, wood: 0, pick: 0, bag: 0, lantern: false,
+    scene: 'dorf', vx: VSTART.x, vy: VSTART.y, px: MINEX, py: SURF - 1, found: {}, stats: {dug: 0, stone: 0, sold: 0, wood: 0, mine: 0, built: 0},
     chopped: {}, lo: MINEX - 9, hi: MINEX + 9, time: 0, done: [], intro: false};
 }
 function applyState() {
@@ -232,9 +243,18 @@ function applyState() {
   if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }
   cam.follow = true; snapCam(); sceneUi();
 }
+/* Alte Spielstände auf den neuen Stand bringen, damit nichts verloren geht */
+const OLDTASKS = ['mine', 'dig', 'salz', 'stein', 'sell', 'pick', 'tree', 'gold', 'gem', 'diamant'];
+function migrate(s) {
+  if (!s || typeof s !== 'object') return null;
+  if (s.v === 2) { s.done = (s.done || []).map(i => OLDTASKS[i]).filter(Boolean); s.build = {}; s.v = 3; }
+  if (s.v !== 3) return null;
+  s.build = s.build || {}; s.stats.built = s.stats.built || 0;
+  return s;
+}
 function load() {
-  try { const j = localStorage.getItem(KEY); if (j) S = JSON.parse(j); } catch (e) { canSave = false; }
-  if (!S || S.v !== 2) S = newState();
+  try { const j = localStorage.getItem(KEY); if (j) S = migrate(JSON.parse(j)); } catch (e) { canSave = false; S = null; }
+  if (!S) S = newState();
   applyState();
 }
 function keepPos() { S.px = P.x; S.py = P.y; S.vx = VP.x; S.vy = VP.y; }
@@ -326,7 +346,7 @@ function tapVillage(sx, sy) {
   if (VP.act) return;
   const list = VOBJ.slice().sort((a, b) => b.y - a.y);
   for (const o of list) {
-    const [fx, fy] = objFoot(o), [bw, bh] = OBJBOX[o.k];
+    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : OBJBOX[o.k];
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
   }
   const [x, y] = vInv(sx, sy);
@@ -337,6 +357,9 @@ function tapVillage(sx, sy) {
 }
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
+  if (o.k === 'plot' && !builtAt(o) && !S.build.home) return toast('Baue zuerst dein eigenes Haus. Tippe dafür auf dein Zelt.');
+  if (o.k === 'plot' && builtAt(o)) return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
+  if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
   for (let i = 0; i < o.w; i++) for (const [a, b] of [[o.x + i, o.y + 1], [o.x + i + 1, o.y], [o.x + i - 1, o.y], [o.x + i, o.y - 1]]) {
@@ -364,11 +387,12 @@ function startVAct(a) {
   if (a.type === 'trader') return openShop();
   if (a.type === 'mine') return enterMine();
   if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
-  if (a.type === 'tent') return toast('Dein Zelt. Hier schläfst du, bis du ein Haus hast.');
+  if (a.type === 'tent' || a.type === 'plot') return openBuild(o);
   if (a.type === 'tree') VP.act = {...a, t: 0, dur: 1.1};
 }
 function finishVAct() {
   const a = VP.act; VP.act = null;
+  if (a.type === 'build') return finishBuild(a);
   S.wood += 3; S.stats.wood += 3; S.chopped[a.o.x + ',' + a.o.y] = S.time;
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 1.4, '+3 Holz', '#e0b07a');
@@ -392,24 +416,28 @@ function finishAct() {
 /* ---------- Aufgaben ---------- */
 const gems = () => (S.found.rubin || 0) + (S.found.saphir || 0) + (S.found.smaragd || 0);
 const TASKS = [
-  {t: 'Geh in deine Mine', d: 'Tippe auf den Mineneingang mit dem Schild „Mine“.', ok: () => S.stats.mine >= 1},
-  {t: 'Grabe dein erstes Loch', d: 'Tippe in der Mine auf die Erde unter dir.', ok: () => S.stats.dug >= 1},
-  {t: 'Finde 5 Salz', d: 'Salz glitzert weiß in der Erde. Schau rechts von dir.', ok: () => (S.found.salz || 0) >= 5, n: () => Math.min(5, S.found.salz || 0) + ' von 5'},
-  {t: 'Sammle 10 Steine', d: 'Grabe tiefer. Unter der Erde kommt Stein.', ok: () => S.stats.stone >= 10, n: () => Math.min(10, S.stats.stone) + ' von 10'},
-  {t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
-  {t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: true},
-  {t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du später zum Bauen.', ok: () => S.stats.wood >= 1},
-  {t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
-  {t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
-  {t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
+  {id: 'mine', t: 'Geh in deine Mine', d: 'Tippe auf den Mineneingang mit dem Schild „Mine“.', ok: () => S.stats.mine >= 1},
+  {id: 'dig', t: 'Grabe dein erstes Loch', d: 'Tippe in der Mine auf die Erde unter dir.', ok: () => S.stats.dug >= 1},
+  {id: 'salz', t: 'Finde 5 Salz', d: 'Salz glitzert weiß in der Erde. Schau rechts von dir.', ok: () => (S.found.salz || 0) >= 5, n: () => Math.min(5, S.found.salz || 0) + ' von 5'},
+  {id: 'stein', t: 'Sammle 10 Steine', d: 'Grabe tiefer. Unter der Erde kommt Stein.', ok: () => S.stats.stone >= 10, n: () => Math.min(10, S.stats.stone) + ' von 10'},
+  {id: 'sell', t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
+  {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Stufe 1 geschafft! Du bist jetzt ein echter Schatzsucher.'},
+  {id: 'tree', t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du zum Bauen.', ok: () => S.stats.wood >= 1},
+  {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
+  {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
+  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
+  {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
+  {id: 'haus2', t: 'Baue ein Haus auf einem Bauplatz', d: 'Bauplätze haben eine rote Fahne. Dort wohnen bald Bewohner.', ok: () => Object.keys(S.build).some(k => k !== 'home')},
+  {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
+  {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];
 function checkTasks() {
-  TASKS.forEach((t, i) => {
-    if (S.done.includes(i) || !t.ok()) return;
-    S.done.push(i); dirty = true;
+  TASKS.forEach(t => {
+    if (S.done.includes(t.id) || !t.ok()) return;
+    S.done.push(t.id); dirty = true;
     setTimeout(() => toast('Geschafft: ' + t.t + '!'), 900);
     confetti();
-    if (t.stage) setTimeout(() => toast('Stufe 1 geschafft! Du bist jetzt ein echter Schatzsucher.'), 3600);
+    if (t.stage) setTimeout(() => toast(t.stage), 3600);
   });
 }
 
@@ -429,9 +457,9 @@ function hud() {
   $('#hWood').textContent = S.wood;
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
-  const t = TASKS.find((t, i) => !S.done.includes(i));
+  const t = TASKS.find(t => !S.done.includes(t.id));
   $('#goalT').textContent = t ? t.t + (t.n ? ' (' + t.n() + ')' : '') : 'Alles geschafft!';
-  $('#goalD').textContent = t ? t.d : 'Bald kannst du Häuser bauen und Bewohner anstellen.';
+  $('#goalD').textContent = t ? t.d : 'Bald ziehen Bewohner in deine Häuser.';
 }
 
 /* ---------- Fenster ---------- */
@@ -473,6 +501,47 @@ function buy(k) {
   else return;
   dirty = true; checkTasks(); hud(); openShop();
 }
+/* ---------- Bauen ---------- */
+const HAVE = {holz: () => S.wood, stein: () => S.stone, taler: () => S.money};
+const CNAME = {holz: 'Holz', stein: 'Stein', taler: 'Taler'};
+const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.money -= c.taler || 0; }
+const sprUrls = {};
+function sprImg(k, w) {
+  if (!artReady) return '';
+  if (!sprUrls[k]) {
+    const a = ATLAS[k], c = document.createElement('canvas'); c.width = a[2]; c.height = a[3];
+    c.getContext('2d').drawImage(ART, a[0], a[1], a[2], a[3], 0, 0, a[2], a[3]); sprUrls[k] = c.toDataURL();
+  }
+  return `<img src="${sprUrls[k]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
+}
+const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >= c[k] ? '#2b6e35' : '#b3342a'}">${c[k]} ${CNAME[k]}</span>`).join(' · ');
+let buildFor = null;
+function openBuild(o) {
+  buildFor = o;
+  const list = o.k === 'tent' ? {home: HOME} : BUILDINGS;
+  const rows = Object.keys(list).map(k => {
+    const b = list[k], ok = canPay(b.cost);
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56)}<span class="nm">${b.n}<small>${b.d}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+  }).join('');
+  openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
+    <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+}
+function startBuild(k) {
+  const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
+  if (!o || !b || builtAt(o) || !canPay(b.cost)) return;
+  pay(b.cost); S.build[o.id] = k; S.stats.built++; dirty = true;
+  $('#panel').hidden = true; hud();
+  VP.act = {type: 'build', o, b, t: 0, dur: BUILD_TIME, dust: 0};
+}
+function finishBuild(a) {
+  const [cx, cy] = objFoot(a.o);
+  ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
+  confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : 'Ein neues Haus steht!');
+  dirty = true; checkTasks(); hud();
+}
+
 function openBag() {
   const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
   const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
@@ -483,8 +552,8 @@ function openBag() {
     <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>`);
 }
 function openTasks() {
-  const rows = TASKS.map((t, i) => { const ok = S.done.includes(i); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
-  openPanel(`<h2>Aufgaben</h2><p>${S.done.length} von ${TASKS.length} geschafft.</p>${rows}`);
+  const rows = TASKS.map(t => { const ok = S.done.includes(t.id); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
+  openPanel(`<h2>Aufgaben</h2><p>${TASKS.filter(t => S.done.includes(t.id)).length} von ${TASKS.length} geschafft.</p>${rows}`);
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
@@ -494,6 +563,7 @@ function openMenu() {
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
     <button class="btn small" data-act="load">Laden</button>
     <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
+    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button>' : ''}
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
@@ -520,8 +590,10 @@ $('#pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sell) return sell(b.dataset.sell);
   if (b.dataset.buy) return buy(b.dataset.buy);
+  if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
+  if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {
     const code = exportCode();
     const show = () => { $('#code').value = code; toast('Markiere den Code und kopiere ihn.'); };
@@ -529,8 +601,8 @@ $('#pbody').addEventListener('click', e => {
   }
   if (a === 'load') {
     try {
-      const s = JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim()))));
-      if (s.v !== 2) throw 0;
+      const s = migrate(JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))));
+      if (!s) throw 0;
       S = s; applyState(); save(); hud(); closePanel(); toast('Spielstand geladen!');
     } catch (err) { toast('Der Code passt nicht. Prüfe, ob er vollständig ist.'); }
   }
@@ -596,7 +668,14 @@ function update(dt) {
       stepWalker(P, dt, 6, () => { S.lo = Math.min(S.lo, P.x - 9); S.hi = Math.max(S.hi, P.x + 9); dirty = true; });
     } else if (P.pending) { const a = P.pending; P.pending = null; startAct(a); }
   } else {
-    if (VP.act) { VP.act.t += dt; if (VP.act.t >= VP.act.dur) finishVAct(); }
+    if (VP.act) {
+      VP.act.t += dt;
+      if (VP.act.type === 'build' && (VP.act.dust -= dt) < 0) {
+        VP.act.dust = .35; const o = VP.act.o;
+        for (let i = 0; i < 5; i++) parts.push({vil: true, x: o.x + .1 + Math.random() * .8, y: o.y + .9, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2, c: i % 2 ? '#d9c39a' : '#a8743f', life: .5 + Math.random() * .3, s: .07});
+      }
+      if (VP.act.t >= VP.act.dur) finishVAct();
+    }
     else if (VP.path.length) {
       const sd = VP.path[0][0] - VP.fx; if (Math.abs(sd) > .01) VP.dir = Math.sign(sd);
       stepWalker(VP, dt, 3.5, () => { dirty = true; });
@@ -682,6 +761,15 @@ function drawPlot(o, cx, cy, sc) {
   g.fillRect(cx - 3 * sc, cy - TS * 1.3, 6 * sc, TS * 1.05);
   g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx + 3 * sc, cy - TS * 1.3); g.lineTo(cx + TS * .4, cy - TS * 1.18); g.lineTo(cx + 3 * sc, cy - TS * 1.06); g.fill();
 }
+/* Baustelle: das Haus wächst von unten nach oben, davor ein Holzgerüst */
+function drawSite(k, cx, cy, sc, f) {
+  const x = cx - 64 * sc, y = cy - 172 * sc, w = 128 * sc, h = 192 * sc, top = cy - 150 * sc * f;
+  g.save(); g.beginPath(); g.rect(x - 4, top, w + 8, h); g.clip(); spr(k, 0, x, y, w, h); g.restore();
+  const hh = 150 * sc, l = cx - 50 * sc, r = cx + 50 * sc;
+  g.lineWidth = 2 * sc; g.strokeStyle = INK; g.fillStyle = '#9b6a3c';
+  for (const px of [l, cx, r]) { g.fillRect(px - 3 * sc, cy - hh, 6 * sc, hh); g.strokeRect(px - 3 * sc, cy - hh, 6 * sc, hh); }
+  for (let i = 1; i <= 3; i++) { const py = cy - hh * i / 3.2; g.fillRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); g.strokeRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); }
+}
 function drawVObj(o) {
   const [cx, cy] = objFoot(o), sc = TS / 64;
   if (cx < -TS * 3 || cx > vw + TS * 3 || cy < -TS || cy > vh + TS * 4) return;
@@ -696,7 +784,12 @@ function drawVObj(o) {
     drawPawn('trader', Math.floor(clock * 8), cx + TS * 1.05, cy + TS * .1, -1, sc);
     return;
   }
-  if (o.k === 'tent') return drawTent(cx, cy, sc);
+  if (o.k === 'tent' || o.k === 'plot') {
+    const a = VP.act && VP.act.type === 'build' && VP.act.o === o ? VP.act : null, k = builtAt(o);
+    if (a) return drawSite(a.b.spr, cx, cy, sc, a.t / a.dur);
+    if (k) return spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
+    return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
+  }
   if (o.k === 'mine') { drawMineDoor(cx, cy, sc); plank(cx, cy - TS * 1.95, 'Mine', TS * .26); return; }
   if (o.k === 'castle') { drawPlot(o, cx, cy, sc); plank(cx, cy - TS * 1.55, 'Burgplatz', TS * .24); }
 }
@@ -719,7 +812,7 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn('p_axe', VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
     else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
 }
@@ -897,6 +990,7 @@ function draw() {
   for (const p of parts) {
     g.globalAlpha = clamp(p.life * 2, 0, 1); g.fillStyle = p.c;
     if (p.scr) g.fillRect(vw / 2 + p.x * 40, vh * .5 + p.y * 40, 8, 8);
+    else if (p.vil) { if (!inMine()) g.fillRect(p.x * TS - cam.ix, p.y * TS - cam.iy, p.s * TS, p.s * TS); }
     else if (inMine()) g.fillRect(p.x * T - cam.x, p.y * T - cam.y, p.s * T, p.s * T);
   }
   g.globalAlpha = 1;
@@ -937,7 +1031,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-resize(); load(); hud();
+resize(); load(); checkTasks(); hud();
 if (asleep()) openSleep(); else if (!S.intro) openIntro();
 requestAnimationFrame(frame);
 addEventListener('pagehide', save);
