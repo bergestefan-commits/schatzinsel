@@ -259,7 +259,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && (folkAct(a) || workAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'stage') openStage();

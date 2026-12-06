@@ -1,7 +1,8 @@
 /* Schatzinsel – mehrere Spieler auf einem iPad (z. B. Moritz und Clara): Auswahl beim Start (neue Spieler nur im Eltern-Bereich), je eigener Spielstand und eigene Minuten pro Tag,
    dazu der Eltern-Bereich (Namen, Minuten, Cloud-Anmeldung). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html).
    Gespeichert wird pro Spieler unter KEY + ':' + id und DAYKEY + ':' + id. Es werden nur Vornamen gespeichert. */
-const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60];
+const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60, 90, 120, 180];
+const minLabel = m => !m ? 'heute nicht' : m < 60 ? m + ' Minuten' : m === 60 ? '1 Stunde' : (m / 60).toString().replace('.', ',') + ' Stunden';
 let PLAYERS = [], fromGame = false;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
@@ -32,7 +33,7 @@ function openPicker() {
 }
 function showPicker() {
   const list = PLAYERS.map(p => { const m = minsLeft(p);
-    return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}</small></button>`; }).join('');
+    return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}${p.pin ? ' · mit PIN' : ''}</small></button>`; }).join('');
   openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen. Neue Spieler legen Mama oder Papa unter „Für Eltern“ an.</p>' : '<p>Hier gibt es noch keine Spieler. Mama oder Papa legen dich unter „Für Eltern“ an.</p>'}
     <div class="whos" id="whoList">${list}</div>
     <p style="margin-top:18px"><button class="btn small soft" data-act="eltern">Für Eltern</button></p>`);
@@ -108,11 +109,43 @@ async function savePin(b) {
   await setPin(p1);
   openParents('Die Eltern-PIN ist gespeichert.');
 }
+/* PIN pro Spieler (z. B. für das Spielerkonto eines Erwachsenen): wird nur im Eltern-Bereich festgelegt, als Hash im Spieler gespeichert
+   (nur auf diesem Gerät, nicht in der Cloud). Vergessen? Eltern-Bereich -> PIN entfernen. */
+const plockKey = id => LOCKKEY + ':' + id;
+function openPlayerPin(p, msg) {
+  openPanel(`<h2>${esc(p.name)}</h2>${msgP(msg)}<p>Bitte die PIN von ${esc(p.name)} eingeben.</p>
+    <div class="newwho">${pinIn('ppinIn', 'PIN')}<button class="btn small" data-act="ppin" data-id="${esc(p.id)}">Los geht's</button></div>
+    <p style="margin-top:14px"><button class="btn small soft" data-act="who">Zurück</button></p>`);
+  $('#close').hidden = true;
+}
+async function checkPlayerPin(id) {
+  const p = PLAYERS.find(x => x.id === id); if (!p) return openPicker();
+  const l = Object.assign({tries: 0, until: 0}, lesen(plockKey(id)));
+  if (Date.now() < l.until) return openPlayerPin(p, 'Zu oft falsch. Bitte noch ' + Math.ceil((l.until - Date.now()) / 1000) + ' Sekunden warten.');
+  if (!p.pin || await pinHash(($('#ppinIn').value || '').trim(), p.pin.salt) === p.pin.hash) { schreiben(plockKey(id), {tries: 0, until: 0}); return playAs(p); }
+  l.tries++; if (l.tries >= 3) { l.tries = 0; l.until = Date.now() + 60000; }
+  schreiben(plockKey(id), l);
+  openPlayerPin(p, l.until > Date.now() ? 'Zu oft falsch. Bitte 1 Minute warten.' : 'Die PIN stimmt nicht.');
+}
+function openSetPlayerPin(p) {
+  openPanel(`<h2>PIN für ${esc(p.name)}</h2><p>Dann kann nur spielen, wer die PIN kennt. 4 bis 8 Ziffern.</p>
+    <div class="login">${pinIn('pp1', 'Neue PIN')}${pinIn('pp2', 'PIN wiederholen')}<button class="btn small" data-act="psavepin" data-id="${esc(p.id)}">Speichern</button></div>
+    <p style="margin-top:14px"><button class="btn small soft" data-act="parents">Zurück</button></p>`);
+  $('#close').hidden = true;
+}
+async function savePlayerPin(id) {
+  const p = PLAYERS.find(x => x.id === id), p1 = $('#pp1').value.trim(), p2 = $('#pp2').value.trim();
+  if (!p) return openParents();
+  if (!pinOk(p1)) return toast('Die PIN braucht 4 bis 8 Ziffern.');
+  if (p1 !== p2) return toast('Die beiden PINs sind verschieden.');
+  const salt = newId(); p.pin = {salt, hash: await pinHash(p1, salt)}; savePlayers();
+  openParents('PIN für ' + p.name + ' gespeichert.');
+}
 function openParents(msg) {
-  const opts = p => MINUTES.map(m => `<option value="${m}"${m === p.min ? ' selected' : ''}>${m ? m + ' Minuten' : 'heute nicht'}</option>`).join('');
+  const opts = p => (MINUTES.includes(p.min) ? MINUTES : [...MINUTES, p.min].sort((a, b) => a - b)).map(m => `<option value="${m}"${m === p.min ? ' selected' : ''}>${minLabel(m)}</option>`).join('');
   const rows = PLAYERS.map(p => `<div class="row prow" data-pid="${esc(p.id)}"><input class="pname" value="${esc(p.name)}" maxlength="20">
-    <select class="pmin">${opts(p)}</select><span class="sb"><button class="btn small soft" data-act="free">Zeit zurücksetzen</button><button class="btn small soft" data-act="del">Löschen</button></span>
-    <span class="nm"><small>Heute gespielt: ${Math.floor(dayOf(p) / 60)} Min.</small></span></div>`).join('');
+    <select class="pmin">${opts(p)}</select><span class="sb"><button class="btn small soft" data-act="free">Zeit zurücksetzen</button><button class="btn small soft" data-act="psetpin">${p.pin ? 'PIN ändern' : 'PIN festlegen'}</button>${p.pin ? '<button class="btn small soft" data-act="pdelpin">PIN entfernen</button>' : ''}<button class="btn small soft" data-act="del">Löschen</button></span>
+    <span class="nm"><small>Heute gespielt: ${Math.floor(dayOf(p) / 60)} Min.${p.pin ? ' · Spielen nur mit PIN' : ''}</small></span></div>`).join('');
   let cloud;
   if (!wolkeAn()) cloud = '<p>Die Cloud-Speicherung ist noch nicht eingerichtet. Die Spielstände liegen nur auf diesem Gerät.</p>';
   else if (SESSION) cloud = `<p>Angemeldet als <b>${esc(SESSION.email)}</b>. ${wolkeZeit ? 'Zuletzt gesichert um ' + new Date(wolkeZeit).toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr.' : 'Noch nicht gesichert.'}
@@ -137,13 +170,13 @@ $('#pbody').addEventListener('change', e => {
 });
 $('#pbody').addEventListener('keydown', e => {
   if (e.key !== 'Enter') return;
-  const b = {newName: 'addwho', gateIn: 'gate', pw: 'login', pin2: 'pinsave'}[e.target.id];
+  const b = {newName: 'addwho', gateIn: 'gate', pw: 'login', pin2: 'pinsave', ppinIn: 'ppin', pp2: 'psavepin'}[e.target.id];
   const btn = b && $(`[data-act="${b}"]`);
   if (btn) { e.preventDefault(); btn.click(); }
 });
 $('#pbody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.who) { const p = PLAYERS.find(x => x.id === b.dataset.who); if (p) playAs(p); return; }
+  if (b.dataset.who) { const p = PLAYERS.find(x => x.id === b.dataset.who); if (p) { if (p.pin) openPlayerPin(p); else playAs(p); } return; }
   const a = b.dataset.act;
   if (a === 'who') openPicker();
   if (a === 'back') back();
@@ -157,6 +190,10 @@ $('#pbody').addEventListener('click', async e => {
   }
   if (a === 'eltern') openGate();
   if (a === 'gate') checkPin();
+  if (a === 'ppin') checkPlayerPin(b.dataset.id);
+  if (a === 'psetpin') openSetPlayerPin(rowPlayer(b));
+  if (a === 'psavepin') savePlayerPin(b.dataset.id);
+  if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; savePlayers(); openParents('PIN für ' + p.name + ' entfernt.'); }
   if (a === 'pinreset') openPinSetup('', 'vergessen');
   if (a === 'pinchange') openPinSetup('', 'aendern');
   if (a === 'pinsave') savePin(b);
