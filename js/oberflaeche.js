@@ -208,7 +208,7 @@ function openTasks() {
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
   openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
-    <button class="btn small" data-act="who">Spieler wechseln</button>
+    <button class="btn small" data-act="who">Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button>
     <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
     <button class="btn small" data-act="copy">Spielstand kopieren</button>
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
@@ -222,7 +222,7 @@ function openSleep() {
   openPanel(`<h2>Gute Nacht!</h2><p>Es ist dunkel geworden. Du und alle Dorfbewohner sind müde und schlafen jetzt.</p>
     <p style="font-size:44px;margin:6px 0 10px;color:#2f6fe4">Z z z</p>
     <p>Morgen früh wachen alle wieder auf. Dann geht es weiter!</p>
-    <button class="btn small soft" data-act="who">Anderer Spieler</button>`);
+    <button class="btn small soft" data-act="who">Anderer Spieler</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button>`);
   $('#close').hidden = true; save();
 }
 function wakeUp() { DAY = {date: today(), played: 0}; warned = 0; saveDay(); $('#close').hidden = false; $('#panel').hidden = true; toast('Guten Morgen! Ein neuer Tag beginnt.'); }
