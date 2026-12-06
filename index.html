@@ -125,8 +125,15 @@ const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
-  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}}
+  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
+  lager: {n: 'Lager', d: 'Platz für 200 Holz und 200 Steine.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true}
 };
+/* Holz und Stein: ohne Lager ist wenig Platz, mit Lager viel */
+const MAT_CAP = 30, LAGER_CAP = 200;
+const hasLager = () => Object.values(S.build).includes('lager');
+const matCap = () => hasLager() ? LAGER_CAP : MAT_CAP;
+const fullMsg = what => hasLager() ? 'Dein Lager ist voll! Verkaufe ' + what + ' oder baue damit.' : 'Kein Platz mehr für ' + what + '. Baue ein Lager!';
+
 const BUILD_TIME = 4;
 const PREVIEW = false;
 const VWROCK = [[0, 1], [17, 11], [16.6, 0.4], [0.3, 11.2], [17.2, 5]];
@@ -358,6 +365,7 @@ function tapVillage(sx, sy) {
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
   if (o.k === 'plot' && !builtAt(o) && !S.build.home) return toast('Baue zuerst dein eigenes Haus. Tippe dafür auf dein Zelt.');
+  if (o.k === 'plot' && builtAt(o) === 'lager') return toast('Dein Lager: ' + S.wood + ' Holz und ' + S.stone + ' Steine liegen hier.');
   if (o.k === 'plot' && builtAt(o)) return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
@@ -388,14 +396,16 @@ function startVAct(a) {
   if (a.type === 'mine') return enterMine();
   if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
   if (a.type === 'tent' || a.type === 'plot') return openBuild(o);
-  if (a.type === 'tree') VP.act = {...a, t: 0, dur: 1.1};
+  if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
 function finishVAct() {
   const a = VP.act; VP.act = null;
   if (a.type === 'build') return finishBuild(a);
-  S.wood += 3; S.stats.wood += 3; S.chopped[a.o.x + ',' + a.o.y] = S.time;
+  const got = Math.max(0, Math.min(3, matCap() - S.wood));
+  S.wood += got; S.stats.wood += got; S.chopped[a.o.x + ',' + a.o.y] = S.time;
   const [cx, cy] = objFoot(a.o);
-  ipop(cx, cy - TS * 1.4, '+3 Holz', '#e0b07a');
+  ipop(cx, cy - TS * 1.4, '+' + got + ' Holz', '#e0b07a');
+  if (S.wood >= matCap()) toast(fullMsg('Holz'));
   dirty = true; checkTasks(); hud();
 }
 function finishAct() {
@@ -407,7 +417,10 @@ function finishAct() {
     pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
     if (!S.firstFind) { S.firstFind = true; toast('Ein Schatz! Er ist jetzt in deinem Rucksack.'); }
   }
-  if (tile[i] === STONE) { S.stone++; S.stats.stone++; pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
+  if (tile[i] === STONE) {
+    if (S.stone < matCap()) { S.stone++; S.stats.stone++; pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
+    else if (!S.fullNote || S.time - S.fullNote > 20) { S.fullNote = S.time; toast(fullMsg('Steine')); }
+  }
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
   dirty = true; checkTasks(); hud();
@@ -426,8 +439,9 @@ const TASKS = [
   {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
   {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
+  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf einen Bauplatz. Im Lager ist Platz für 200 Holz und 200 Steine.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
-  {id: 'haus2', t: 'Baue ein Haus auf einem Bauplatz', d: 'Bauplätze haben eine rote Fahne. Dort wohnen bald Bewohner.', ok: () => Object.keys(S.build).some(k => k !== 'home')},
+  {id: 'haus2', t: 'Baue ein Haus auf einem Bauplatz', d: 'Bauplätze haben eine rote Fahne. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];
@@ -453,8 +467,8 @@ function toast(msg) { const el = $('#toast'); el.textContent = msg; el.classList
 function hud() {
   $('#hMoney').textContent = S.money;
   $('#hBag').textContent = bagCount() + '/' + cap();
-  $('#hStone').textContent = S.stone;
-  $('#hWood').textContent = S.wood;
+  $('#hStone').textContent = S.stone + '/' + matCap();
+  $('#hWood').textContent = S.wood + '/' + matCap();
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
   const t = TASKS.find(t => !S.done.includes(t.id));
@@ -519,7 +533,7 @@ const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >=
 let buildFor = null;
 function openBuild(o) {
   buildFor = o;
-  const list = o.k === 'tent' ? {home: HOME} : BUILDINGS;
+  const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))));
   const rows = Object.keys(list).map(k => {
     const b = list[k], ok = canPay(b.cost);
     return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56)}<span class="nm">${b.n}<small>${b.d}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
@@ -787,7 +801,7 @@ function drawVObj(o) {
   if (o.k === 'tent' || o.k === 'plot') {
     const a = VP.act && VP.act.type === 'build' && VP.act.o === o ? VP.act : null, k = builtAt(o);
     if (a) return drawSite(a.b.spr, cx, cy, sc, a.t / a.dur);
-    if (k) return spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
+    if (k) { spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22); return; }
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
   }
   if (o.k === 'mine') { drawMineDoor(cx, cy, sc); plank(cx, cy - TS * 1.95, 'Mine', TS * .26); return; }
