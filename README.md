@@ -21,7 +21,7 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
 
 ## Stand
 
-Prototyp: laufen, graben auf 5 Ebenen, Händler, Aufgaben, Sammelbuch, Speichern. Bauen: Zelt wird zum eigenen Haus, 6 feste Bauplätze für weitere Häuser. Noch nicht drin: Bewohner, Gehalt.
+Prototyp: laufen, graben auf 5 Ebenen, Händler, Aufgaben, Sammelbuch, Speichern. Bauen: Zelt wird zum eigenen Haus, 6 feste Bauplätze für weitere Häuser und ein Lager (ohne Lager Platz für 30 Holz und 30 Stein, mit Lager unbegrenzt; Schätze können dort abgelegt werden). Noch nicht drin: Bewohner, Gehalt.
 
 ## Grafik
 
