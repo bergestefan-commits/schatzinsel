@@ -6,13 +6,14 @@ Die Spielfigur lebt auf einer Insel im Mittelalter. Sie gräbt in der Mine nach 
 
 ## Spielen
 
-Das Spiel läuft direkt im Browser: **https://bergestefan-commits.github.io/schatzinsel/**
+Das Spiel läuft direkt im Browser: **https://schatzinsel.stefanberge.com/**
 
 Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Der Spielstand wird im Browser gespeichert. Pro Tag kann 15 Minuten gespielt werden, danach ist Nacht bis zum nächsten Tag.
 
 ## Aufbau
 
 - `index.html` – das ganze Spiel in einer Datei (HTML-Canvas, ohne Bibliothek)
+- `CNAME` – eigene Adresse schatzinsel.stefanberge.com (nicht löschen)
 - Veröffentlicht über GitHub Pages aus dem Zweig `main`
 
 ## Stand
