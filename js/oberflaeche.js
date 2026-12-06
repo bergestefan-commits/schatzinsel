@@ -17,6 +17,7 @@ function hud() {
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
   $('#hFolk').textContent = S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
+  $('#hStage').textContent = stageOf(); $('#hStageN').textContent = stageName(stageOf());
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
   const t = TASKS.find(t => !S.done.includes(t.id));
@@ -98,14 +99,17 @@ function sprImg(k, w, tint) {
   if (!sprUrls[key]) sprUrls[key] = sprCanvas(k, tint).toDataURL();
   return `<img src="${sprUrls[key]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
+/* Bild eines Gebäudes fürs Baumenü; selbst gezeichnete Gebäude bringen eine eigene Funktion img mit */
+const bimg = (b, w) => b.img ? b.img(w) : sprImg(b.spr, w, b.tint);
 const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >= c[k] ? '#2b6e35' : '#b3342a'}">${c[k]} ${CNAME[k]}</span>`).join(' · ');
 let buildFor = null;
 function openBuild(o) {
   buildFor = o;
-  const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))));
+  const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))).sort((a, b) => ((a[1].stage || 0) > stageOf()) - ((b[1].stage || 0) > stageOf())));
   const rows = Object.keys(list).map(k => {
-    const b = list[k], ok = canPay(b.cost);
-    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56, b.tint)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= FOLK_MAX ? ' Aber: Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.' : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+    const b = list[k], lock = (b.stage || 0) > stageOf(), ok = !lock && canPay(b.cost);
+    if (lock) return `<div class="row" style="opacity:.55">${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}</small><small><b>Ab Stufe ${b.stage}: ${stageName(b.stage)}</b></small></span><button class="btn small" disabled>Bauen</button></div>`;
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= FOLK_MAX ? ' Aber: Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.' : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
   }).join('');
   openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
     <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
@@ -113,7 +117,7 @@ function openBuild(o) {
 }
 function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
-  if (!o || !b || builtAt(o) || !canPay(b.cost)) return;
+  if (!o || !b || builtAt(o) || (b.stage || 0) > stageOf() || !canPay(b.cost)) return;
   pay(b.cost); S.build[o.id] = k; S.stats.built++; dirty = true;
   if (o.k === 'plot') S.spots[o.id] = [o.x, o.y];
   $('#panel').hidden = true;
@@ -204,7 +208,7 @@ function openBag() {
 }
 function openTasks() {
   const rows = TASKS.map(t => { const ok = S.done.includes(t.id); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
-  openPanel(`<h2>Aufgaben</h2><p>${TASKS.filter(t => S.done.includes(t.id)).length} von ${TASKS.length} geschafft.</p>${rows}`);
+  openPanel(`<h2>Aufgaben</h2><p>${TASKS.filter(t => S.done.includes(t.id)).length} von ${TASKS.length} geschafft. Dein Dorf ist auf Stufe ${stageOf()}: ${stageName(stageOf())}. <button class="link" data-act="stage">Mehr zur Stufe</button></p>${rows}`);
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
@@ -234,6 +238,7 @@ function openIntro() {
 }
 
 $('#close').addEventListener('click', closePanel);
+$('#hStageC').addEventListener('click', () => { if (!picking && !asleep() && !NEWCOMER && S) openStage(); });
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
@@ -249,6 +254,7 @@ $('#pbody').addEventListener('click', e => {
   if (a && (folkAct(a) || workAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
+  if (a === 'stage') openStage();
   if (a === 'store') storeBag();
   if (a === 'cheatpay' && PREVIEW) { S.payT = PAYDAY - 1; closePanel(); }
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }

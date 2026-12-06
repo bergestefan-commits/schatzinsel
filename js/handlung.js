@@ -130,7 +130,7 @@ function startVAct(a) {
   if (a.type === 'trader') return openShop();
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
-  if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
+  if (a.type === 'castle') return openCastle();
   if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : builtAt(o) === 'ziegelei' ? openKiln() : builtAt(o) === 'schmiede' ? openForge() : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
@@ -173,11 +173,11 @@ const TASKS = [
   {id: 'salz', t: 'Finde 5 Salz', d: 'Salz glitzert weiß in der Erde. Schau rechts von dir.', ok: () => (S.found.salz || 0) >= 5, n: () => Math.min(5, S.found.salz || 0) + ' von 5'},
   {id: 'stein', t: 'Sammle 10 Steine', d: 'Grabe tiefer. Unter der Erde kommt Stein.', ok: () => S.stats.stone >= 10, n: () => Math.min(10, S.stats.stone) + ' von 10'},
   {id: 'sell', t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
-  {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Stufe 1 geschafft! Du bist jetzt ein echter Schatzsucher.'},
+  {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Du bist jetzt ein echter Schatzsucher!'},
   {id: 'tree', t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du zum Bauen.', ok: () => S.stats.wood >= 1},
   {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
-  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
+  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home},
   {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
@@ -201,4 +201,5 @@ function checkTasks() {
     confetti();
     if (t.stage) setTimeout(() => toast(t.stage), 3600);
   });
+  checkStage();
 }
