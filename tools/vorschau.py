@@ -1,10 +1,13 @@
-"""Baut eine Vorschau-Datei des Spiels: eine einzige HTML-Datei mit eingebetteter Grafik,
-eigenem Spielstand (stört Moritz' Spielstand nicht) und einem Test-Knopf im Menü.
+"""Baut eine Vorschau-Datei des Spiels: eine einzige HTML-Datei mit eingebettetem CSS, Skripten
+und Grafik, eigenem Spielstand (stört Moritz' Spielstand nicht) und einem Test-Knopf im Menü.
 Aufruf: python3 tools/vorschau.py <ziel.html>"""
-import base64, os, sys
+import base64, os, re, sys
 
 root = os.path.join(os.path.dirname(__file__), '..')
-html = open(os.path.join(root, 'index.html'), encoding='utf-8').read()
+read = lambda p: open(os.path.join(root, p), encoding='utf-8').read()
+html = read('index.html')
+html = re.sub(r'<link rel="stylesheet" href="(css/[^"?]+)(\?[^"]*)?">', lambda m: '<style>\n' + read(m.group(1)) + '</style>', html)
+html = re.sub(r'<script src="(js/[^"?]+)(\?[^"]*)?"></script>', lambda m: '<script>\n' + read(m.group(1)) + '</script>', html)
 png = base64.b64encode(open(os.path.join(root, 'grafik', 'atlas.png'), 'rb').read()).decode()
 for a, b in [("ART.src = 'grafik/atlas.png'", f"ART.src = 'data:image/png;base64,{png}'"),
              ("KEY = 'schatzinsel-v2'", "KEY = 'schatzinsel-vorschau'"),

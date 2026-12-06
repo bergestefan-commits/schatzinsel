@@ -12,7 +12,17 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
 
 ## Aufbau
 
-- `index.html` – das ganze Spiel in einer Datei (HTML-Canvas, ohne Bibliothek)
+- `index.html` – Seite mit Anzeige und Knöpfen; lädt Stil und Skripte (HTML-Canvas, ohne Bibliothek, ohne Build-Werkzeug)
+- `css/spiel.css` – Aussehen von Anzeige, Knöpfen und Tafeln
+- `js/` – das Spiel, aufgeteilt in normale Skripte, die sich ihre Namen teilen. Die Reihenfolge in `index.html` zählt:
+  - `grundlagen.js` – Daten (Schätze, Gebäude, Kosten), Hilfsfunktionen, Dorfkarte und freie Bauplätze
+  - `welt.js` – Mine erzeugen, Spielstand anlegen, laden, speichern, alte Spielstände übernehmen
+  - `handlung.js` – Szenenwechsel, Tippen, graben, Holz fällen, Aufgaben
+  - `oberflaeche.js` – Anzeige oben, Händler, Bauen, Lager, Rucksack, Menü
+  - `eingabe.js` – Kamera, Finger und Maus, Laufen
+  - `dorf.js` und `mine.js` – Zeichnen von Dorf und Mine
+  - `start.js` – Bild zusammensetzen, Spielschleife, Start
+- Nach Änderungen an CSS oder Skripten in `index.html` die Nummer `?v=` hochzählen, damit das iPad nicht alte Dateien aus dem Zwischenspeicher mischt.
 - `grafik/atlas.png` und `grafik/atlas.json` – die benutzten Bilder aus Tiny Swords, zu einem Bild zusammengesetzt
 - `tools/atlas.py` – baut den Atlas neu aus dem heruntergeladenen Tiny-Swords-Paket (`python3 tools/atlas.py "<Pfad>/Tiny Swords (Free Pack)"`)
 - `tools/vorschau.py` – baut eine Vorschau als einzelne HTML-Datei mit eigenem Spielstand und Test-Knopf (`python3 tools/vorschau.py vorschau.html`)

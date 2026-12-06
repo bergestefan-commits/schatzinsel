@@ -1,0 +1,189 @@
+/* Schatzinsel – Szenenwechsel, Wege in der Mine, Tippen, Handlungen (graben, fällen) und Aufgaben. Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
+/* ---------- Szenenwechsel ---------- */
+function sceneUi() {
+  $('#btnDorf').hidden = !inMine();
+  $('#btnBau').hidden = inMine() || !S.build.home; $('#btnBau').textContent = buildMode ? 'Fertig' : 'Bauen';
+}
+function enterMine() {
+  S.scene = 'mine'; S.stats.mine++; buildMode = false; site = null; rebuildObjs();
+  P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; P.path = []; P.pending = null; P.act = null; P.dir = 1;
+  cam.follow = true; snapCam(); sceneUi(); dirty = true; checkTasks(); hud();
+  toast(S.stats.mine === 1 ? 'Das ist deine Mine. Tippe auf die Erde, um zu graben.' : 'Zurück in der Mine!');
+}
+function enterVillage() {
+  S.scene = 'dorf';
+  VP.x = VP.fx = VMINE.x; VP.y = VP.fy = VMINE.y; VP.path = []; VP.pending = null; VP.act = null;
+  cam.follow = true; snapCam(); sceneUi(); dirty = true; hud();
+}
+function headUp() {
+  if (P.act) return;
+  if (!goTo(HUT.x1, SURF - 1, {type: 'up'})) toast('Der Weg nach oben ist versperrt.');
+}
+
+/* ---------- Mine: Wege finden ---------- */
+function bfs() {
+  const prev = new Int32Array(W * H).fill(-2), q = [idx(P.x, P.y)];
+  prev[q[0]] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % W, y = (i / W) | 0;
+    const nb = [[x - 1, y], [x + 1, y]];
+    if (tl(x, y) === TUN) nb.push([x, y - 1]);
+    if (tl(x, y + 1) === TUN) nb.push([x, y + 1]);
+    for (const [a, b] of nb) {
+      if (a < 0 || a >= W || b < 0 || b >= H) continue;
+      const j = idx(a, b);
+      if (prev[j] !== -2 || !stand(a, b)) continue;
+      prev[j] = i; q.push(j);
+    }
+  }
+  return prev;
+}
+function pathTo(prev, x, y) {
+  let i = idx(x, y); if (prev[i] === -2) return null;
+  const out = []; while (prev[i] !== -1) { out.push([i % W, (i / W) | 0]); i = prev[i]; }
+  return out.reverse();
+}
+function goTo(x, y, act, prev) {
+  const p = pathTo(prev || bfs(), x, y);
+  if (!p) return false;
+  P.path = p; P.pending = act || null; cam.follow = true;
+  return true;
+}
+
+/* ---------- Tippen ---------- */
+function tapMine(sx, sy) {
+  if (P.act) return;
+  const x = Math.floor((sx + cam.x) / T), y = Math.floor((sy + cam.y) / T);
+  if (y >= SURF - 3 && y <= SURF - 1 && x >= HUT.x0 && x <= HUT.x1) return headUp();
+  const t = tl(x, y);
+  if (solid(t)) {
+    if (t === WATER) return toast('Das ist das Meer. Hier kannst du nicht graben.');
+    if (t === ROCK) return toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');
+    if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
+    const b = band(y);
+    if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
+    if (ore[idx(x, y)] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
+    const prev = bfs();
+    let best = null, bl = 1e9;
+    for (const [a, c] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (!stand(a, c)) continue;
+      const p = pathTo(prev, a, c);
+      if (p && p.length < bl) { bl = p.length; best = [a, c]; }
+    }
+    if (!best) return toast('Da kommst du nicht hin. Grabe dir erst einen Weg.');
+    goTo(best[0], best[1], {type: 'dig', x, y}, prev);
+    return;
+  }
+  let yy = y;
+  while (yy < H && pass(x, yy) && !stand(x, yy)) yy++;
+  if (!stand(x, yy) || !goTo(x, yy)) toast('Da kommst du nicht hin.');
+}
+function tapVillage(sx, sy) {
+  if (VP.act) return;
+  if (site) { site = null; rebuildObjs(); }
+  const list = VOBJ.slice().sort((a, b) => b.y - a.y);
+  for (const o of list) {
+    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : OBJBOX[o.k];
+    if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
+  }
+  const [x, y] = vInv(sx, sy);
+  if (buildMode && okSpots.has(x + ',' + y)) {
+    site = {k: 'plot', id: newSpotId(), x, y, w: 1, temp: true}; rebuildObjs();
+    return useObj(site);
+  }
+  if (buildMode && vland(x, y)) return toast('Hier ist kein Platz. Tippe auf ein helles Feld.');
+  if (!vland(x, y)) return toast('Das ist das Meer.');
+  const p = vpath(vbfs(), x, y);
+  if (!p) return toast('Da kommst du nicht hin.');
+  VP.path = p; VP.pending = null; cam.follow = true;
+}
+function useObj(o) {
+  if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
+  if (o.k === 'plot' && builtAt(o) && builtAt(o) !== 'lager') return toast('Ein schönes Haus! Bald zieht hier jemand ein.');
+  if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
+  const prev = vbfs();
+  let best = null;
+  for (let i = 0; i < o.w; i++) for (const [a, b] of [[o.x + i, o.y + 1], [o.x + i + 1, o.y], [o.x + i - 1, o.y], [o.x + i, o.y - 1]]) {
+    if (!vwalk(a, b)) continue;
+    const p = vpath(prev, a, b);
+    if (p && (!best || p.length < best.length)) best = p;
+  }
+  if (!best) return toast('Da kommst du nicht hin.');
+  VP.path = best; VP.pending = {type: o.k, o}; cam.follow = true;
+}
+
+/* ---------- Handlungen ---------- */
+function startAct(a) {
+  if (a.type === 'up') { P.act = null; return enterVillage(); }
+  if (a.type === 'dig') {
+    const t = tl(a.x, a.y); if (!solid(t)) return;
+    if (a.x !== P.x) P.dir = Math.sign(a.x - P.x);
+    const b = band(a.y), soft = t === GRASS || t === DIRT ? .65 : 1;
+    P.act = {...a, t: 0, dur: Math.max(.25, (.85 - .15 * (S.pick + 1 - b)) * soft)};
+  }
+}
+function startVAct(a) {
+  const o = a.o, d = o.x + (o.w - 1) / 2 - VP.x;
+  if (d) VP.dir = Math.sign(d);
+  if (a.type === 'trader') return openShop();
+  if (a.type === 'mine') return enterMine();
+  if (a.type === 'castle') return toast('Hier baust du später deine Burg!');
+  if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : openBuild(o);
+  if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
+}
+function finishVAct() {
+  const a = VP.act; VP.act = null;
+  if (a.type === 'build') return finishBuild(a);
+  const got = Math.max(0, Math.min(3, matCap() - S.wood));
+  S.wood += got; S.stats.wood += got; S.chopped[a.o.x + ',' + a.o.y] = S.time;
+  const [cx, cy] = objFoot(a.o);
+  ipop(cx, cy - TS * 1.4, '+' + got + ' Holz', '#e0b07a');
+  if (S.wood >= matCap()) toast(fullMsg('Holz'));
+  dirty = true; checkTasks(); hud();
+}
+function finishAct() {
+  const a = P.act; P.act = null;
+  const i = idx(a.x, a.y), o = ore[i];
+  if (o) {
+    if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.')); return; }
+    S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1;
+    pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
+    if (!S.firstFind) { S.firstFind = true; toast('Ein Schatz! Er ist jetzt in deinem Rucksack.'); }
+  }
+  if (tile[i] === STONE) {
+    if (S.stone < matCap()) { S.stone++; S.stats.stone++; pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
+    else if (!S.fullNote || S.time - S.fullNote > 20) { S.fullNote = S.time; toast(fullMsg('Steine')); }
+  }
+  burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
+  tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  dirty = true; checkTasks(); hud();
+}
+
+/* ---------- Aufgaben ---------- */
+const gems = () => (S.found.rubin || 0) + (S.found.saphir || 0) + (S.found.smaragd || 0);
+const TASKS = [
+  {id: 'mine', t: 'Geh in deine Mine', d: 'Tippe auf den Mineneingang mit dem Schild „Mine“.', ok: () => S.stats.mine >= 1},
+  {id: 'dig', t: 'Grabe dein erstes Loch', d: 'Tippe in der Mine auf die Erde unter dir.', ok: () => S.stats.dug >= 1},
+  {id: 'salz', t: 'Finde 5 Salz', d: 'Salz glitzert weiß in der Erde. Schau rechts von dir.', ok: () => (S.found.salz || 0) >= 5, n: () => Math.min(5, S.found.salz || 0) + ' von 5'},
+  {id: 'stein', t: 'Sammle 10 Steine', d: 'Grabe tiefer. Unter der Erde kommt Stein.', ok: () => S.stats.stone >= 10, n: () => Math.min(10, S.stats.stone) + ' von 10'},
+  {id: 'sell', t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
+  {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Stufe 1 geschafft! Du bist jetzt ein echter Schatzsucher.'},
+  {id: 'tree', t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du zum Bauen.', ok: () => S.stats.wood >= 1},
+  {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
+  {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
+  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home, stage: 'Stufe 2 geschafft! Du wohnst jetzt in einem Haus.'},
+  {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
+  {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
+  {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).includes('haus')},
+  {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
+  {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
+];
+function checkTasks() {
+  TASKS.forEach(t => {
+    if (S.done.includes(t.id) || !t.ok()) return;
+    S.done.push(t.id); dirty = true;
+    setTimeout(() => toast('Geschafft: ' + t.t + '!'), 900);
+    confetti();
+    if (t.stage) setTimeout(() => toast(t.stage), 3600);
+  });
+}
