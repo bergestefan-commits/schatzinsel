@@ -48,6 +48,7 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .row .nm{flex:1}
 .row .nm small{display:block;font-size:14px;color:#6e5a44}
 .pr{white-space:nowrap;color:#6e4426;font-weight:600}
+.sb{display:flex;gap:6px;flex:none}.sb .btn{padding:0 12px;min-width:48px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:10px;margin-top:6px}
 .cell{border:2px solid var(--line);border-radius:14px;padding:8px 4px;text-align:center;font-size:15px;background:#fff}
 .cell.no{color:#a99a80;background:transparent}
@@ -61,7 +62,7 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px solid var(--line);border-radius:12px;padding:8px;-webkit-user-select:text;user-select:text}
 #toast{position:fixed;top:78px;left:50%;transform:translateX(-50%);background:#2a1d12;color:#fff;font-size:20px;padding:10px 18px;border-radius:14px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:88vw;text-align:center;line-height:1.25}
 #toast.on{opacity:1}
-@media (max-width:700px){.chip{font-size:15px;padding:4px 9px}#goal{font-size:16px;max-width:52vw}.btn{min-height:52px;padding:0 12px;font-size:16px}}
+@media (max-width:700px){.row{flex-wrap:wrap}.chip{font-size:15px;padding:4px 9px}#goal{font-size:16px;max-width:52vw}.btn{min-height:52px;padding:0 12px;font-size:16px}}
 </style>
 </head>
 <body>
@@ -472,10 +473,13 @@ function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#pa
 function openShop() {
   const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
   const total = keys.reduce((a, k) => a + S.inv[k] * ITEMS[k].p, 0);
-  let sell = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span><button class="btn small" data-sell="${k}">Verkaufen</button></div>`).join('');
-  if (total) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
-  if (S.stone) sell += `<div class="row">${blobSvg('#8d8478')}<span class="nm">${S.stone} × Stein<small>Brauchst du später zum Bauen</small></span><span class="pr">je 1 Taler</span><button class="btn small" data-sell="stein">Verkaufen</button></div>`;
-  if (S.wood) sell += `<div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz<small>Brauchst du später zum Bauen</small></span><span class="pr">je 1 Taler</span><button class="btn small" data-sell="holz">Verkaufen</button></div>`;
+  /* Pro Ware: 1, 5 oder alle verkaufen */
+  const sellBtns = (k, have) => `<span class="sb">${[1, 5].filter(n => n < have).map(n => `<button class="btn small" data-sell="${k}:${n}">${n}</button>`).join('')}<button class="btn small" data-sell="${k}:${have}">${have > 1 ? 'Alle' : 'Verkaufen'}</button></span>`;
+  const sellRow = (icon, k, have, name, price, note) => `<div class="row">${icon}<span class="nm">${have} × ${name}${note ? `<small>${note}</small>` : ''}</span><span class="pr">je ${price} Taler</span>${sellBtns(k, have)}</div>`;
+  let sell = keys.map(k => sellRow(gemSvg(ITEMS[k].c), k, S.inv[k], ITEMS[k].n, ITEMS[k].p)).join('');
+  if (total && keys.length > 1) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
+  if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
+  if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
   const offer = [];
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
@@ -485,12 +489,14 @@ function openShop() {
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
 }
-function sell(k) {
+function sell(code) {
+  const [k, m] = code.split(':');
   let got = 0;
   if (k === 'all') { for (const key in S.inv) got += S.inv[key] * ITEMS[key].p; S.inv = {}; }
-  else if (k === 'stein') { got = S.stone; S.stone = 0; }
-  else if (k === 'holz') { got = S.wood; S.wood = 0; }
-  else { got = S.inv[k] * ITEMS[k].p; delete S.inv[k]; }
+  else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; }
+  else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; }
+  else if (S.inv[k]) { const n = Math.min(+m || S.inv[k], S.inv[k]); got = n * ITEMS[k].p; S.inv[k] -= n; if (!S.inv[k]) delete S.inv[k]; }
+  if (!got) return openShop();
   S.money += got; S.stats.sold++; dirty = true;
   toast('+' + got + ' Taler'); checkTasks(); hud(); openShop();
 }
