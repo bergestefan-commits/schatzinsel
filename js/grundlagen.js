@@ -50,7 +50,7 @@ const BUILDINGS = {
   lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true},
   ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', cost: {holz: 40, stein: 40, taler: 100}, once: true},
   schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
-  steinhaus: {n: 'Steinhaus', d: 'Ein schönes Haus aus Ziegeln. Hier wohnt bald ein Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
+  steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
 const BRICK_PRICE = 6, BRICK_SELL = 3, CLAY_SELL = 1, KILN_TIME = 30;
@@ -168,8 +168,8 @@ function setBuildMode(on) {
 }
 const newSpotId = () => { let i = 1; while (S.build['p' + i] || S.spots['p' + i]) i++; return 'p' + i; };
 function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }
-function vbfs() {
-  const prev = new Int32Array(VW * VH).fill(-2), q = [VP.y * VW + VP.x];
+function vbfs(Q = VP) {
+  const prev = new Int32Array(VW * VH).fill(-2), q = [Q.y * VW + Q.x];
   prev[q[0]] = -1;
   for (let h = 0; h < q.length; h++) {
     const i = q[h], x = i % VW, y = (i / VW) | 0;

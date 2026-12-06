@@ -16,11 +16,12 @@ function hud() {
   $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
+  $('#hFolk').textContent = S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
   const t = TASKS.find(t => !S.done.includes(t.id));
   $('#goalT').textContent = t ? t.t + (t.n ? ' (' + t.n() + ')' : '') : 'Alles geschafft!';
-  $('#goalD').textContent = t ? t.d : 'Bald ziehen Bewohner in deine Häuser.';
+  $('#goalD').textContent = t ? t.d : 'Du hast alle Aufgaben geschafft!';
 }
 
 /* ---------- Fenster ---------- */
@@ -28,7 +29,7 @@ const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 2
 const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
 const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
-function closePanel() { if (picking || asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (site) { site = null; rebuildObjs(); } if (!S.intro) { S.intro = true; dirty = true; } }
+function closePanel() { if (picking || asleep()) return; if (NEWCOMER) return welcome(); $('#close').hidden = false; $('#panel').hidden = true; if (site) { site = null; rebuildObjs(); } if (!S.intro) { S.intro = true; dirty = true; } }
 
 function openShop() {
   const keys = Object.keys(ITEMS).filter(k => own(k));
@@ -104,7 +105,7 @@ function openBuild(o) {
   const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))));
   const rows = Object.keys(list).map(k => {
     const b = list[k], ok = canPay(b.cost);
-    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56, b.tint)}<span class="nm">${b.n}<small>${b.d}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${sprImg(b.spr, 56, b.tint)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= FOLK_MAX ? ' Aber: Mehr als ' + FOLK_MAX + ' Bewohner ziehen erst ein, wenn du eine Burg hast.' : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
   }).join('');
   openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
     <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
@@ -245,6 +246,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
+  if (a && folkAct(a, b)) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'store') storeBag();
