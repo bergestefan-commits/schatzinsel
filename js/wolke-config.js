@@ -3,4 +3,4 @@
    Schlüssel: Project Settings > API Keys > "Publishable key" (sb_publishable_…) oder der alte "anon"-Schlüssel.
    Beide dürfen öffentlich im Code stehen: Row Level Security (supabase/schema.sql) schützt die Daten.
    NIE den "secret"- oder "service_role"-Schlüssel hier eintragen! */
-const WOLKE = {url: '', key: ''};
+const WOLKE = {url: 'https://klkxhippvdtlqwyxwukq.supabase.co', key: 'sb_publishable_3YeiteQWOrDWatTIvFOuGg_2ulKmq3H'};
