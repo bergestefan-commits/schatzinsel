@@ -19,7 +19,16 @@ function takeOldSave() {
   try { localStorage.setItem(KEY + ':' + p.id, old); const d = localStorage.getItem(DAYKEY); if (d) localStorage.setItem(DAYKEY + ':' + p.id, d); } catch (e) {}
 }
 const dayOf = p => { const d = lesen(DAYKEY + ':' + p.id); return d && d.date === today() ? d.played : 0; };
-const minsLeft = p => Math.max(0, Math.ceil((p.min * 60 - dayOf(p)) / 60));
+/* Spieltage: p.tage = 7 Häkchen Montag bis Sonntag (fehlt = jeden Tag). An anderen Tagen wird nicht gespielt. */
+const WTAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'], WTAGLANG = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+const wtag = (d = new Date()) => (d.getDay() + 6) % 7;
+const tagErlaubt = (p, i = wtag()) => !Array.isArray(p.tage) || !!p.tage[i];
+function naechsterSpieltag(p) {
+  if (!Array.isArray(p.tage) || !p.tage.some(Boolean)) return null;
+  for (let k = 1; k <= 7; k++) { const i = (wtag() + k) % 7; if (p.tage[i]) return k === 1 ? 'morgen' : 'am ' + WTAGLANG[i]; }
+  return null;
+}
+const minsLeft = p => tagErlaubt(p) ? Math.max(0, Math.ceil((p.min * 60 - dayOf(p)) / 60)) : 0;
 
 function pause() {
   if (ME && S && !picking) save();
@@ -33,13 +42,21 @@ function openPicker() {
 }
 function showPicker() {
   const list = PLAYERS.map(p => { const m = minsLeft(p);
-    return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}${p.pin ? ' · mit PIN' : ''}</small></button>`; }).join('');
+    return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${!tagErlaubt(p) ? 'Heute kein Spieltag' : m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}${p.pin ? ' · mit PIN' : ''}</small></button>`; }).join('');
   openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen. Neue Spieler legen Mama oder Papa unter „Für Eltern“ an.</p>' : '<p>Hier gibt es noch keine Spieler. Mama oder Papa legen dich unter „Für Eltern“ an.</p>'}
     <div class="whos" id="whoList">${list}</div>
     <p style="margin-top:18px"><button class="btn small soft" data-act="eltern">Für Eltern</button></p>`);
   $('#close').hidden = true;
 }
+function openKeinSpieltag(p) {
+  const n = naechsterSpieltag(p);
+  openPanel(`<h2>Heute ist frei, ${esc(p.name)}!</h2><p>Heute ist kein Spieltag auf der Schatzinsel.</p>
+    <p>${n ? 'Der nächste Spieltag ist ' + n + '.' : 'Frag Mama oder Papa, wann du wieder spielen darfst.'}</p>
+    <p style="margin-top:14px"><button class="btn small soft" data-act="who">Zurück</button></p>`);
+  $('#close').hidden = true;
+}
 function playAs(p) {
+  if (!tagErlaubt(p)) return openKeinSpieltag(p);
   ME = p; DAY_LIMIT = p.min * 60; warned = 0;
   DAY = {date: today(), played: dayOf(p)};
   load(); checkTasks(); hud();
@@ -145,6 +162,7 @@ function openParents(msg) {
   const opts = p => (MINUTES.includes(p.min) ? MINUTES : [...MINUTES, p.min].sort((a, b) => a - b)).map(m => `<option value="${m}"${m === p.min ? ' selected' : ''}>${minLabel(m)}</option>`).join('');
   const rows = PLAYERS.map(p => `<div class="row prow" data-pid="${esc(p.id)}"><input class="pname" value="${esc(p.name)}" maxlength="20">
     <select class="pmin">${opts(p)}</select><span class="sb"><button class="btn small soft" data-act="free">Zeit zurücksetzen</button><button class="btn small soft" data-act="psetpin">${p.pin ? 'PIN ändern' : 'PIN festlegen'}</button>${p.pin ? '<button class="btn small soft" data-act="pdelpin">PIN entfernen</button>' : ''}<button class="btn small soft" data-act="del">Löschen</button></span>
+    <span class="tage">${WTAGE.map((t, i) => `<button class="tag${tagErlaubt(p, i) ? ' on' : ''}" data-act="ptag" data-i="${i}" aria-pressed="${tagErlaubt(p, i)}">${t}</button>`).join('')}</span>
     <span class="nm"><small>Heute gespielt: ${Math.floor(dayOf(p) / 60)} Min.${p.pin ? ' · Spielen nur mit PIN' : ''}</small></span></div>`).join('');
   let cloud;
   if (!wolkeAn()) cloud = '<p>Die Cloud-Speicherung ist noch nicht eingerichtet. Die Spielstände liegen nur auf diesem Gerät.</p>';
@@ -154,7 +172,7 @@ function openParents(msg) {
     <div class="login"><input id="mail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off"><input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">
     <button class="btn small" data-act="login">Anmelden</button></div>`;
   const add = PLAYERS.length < MAXPLAYERS ? `<h3>Neuer Spieler</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Anlegen</button></div>` : '';
-  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}${add}
+  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler, Minuten pro Tag und Spieltage</h3>${rows || '<p>Noch keine Spieler.</p>'}${add}
     <h3>Eltern-PIN</h3><button class="btn small soft" data-act="pinchange">PIN ändern</button>
     <h3>Cloud-Sicherung</h3>${cloud}<p style="margin-top:18px"><button class="btn small" data-act="back">Fertig</button></p>`);
   $('#close').hidden = true;
@@ -193,6 +211,14 @@ $('#pbody').addEventListener('click', async e => {
   if (a === 'ppin') checkPlayerPin(b.dataset.id);
   if (a === 'psetpin') openSetPlayerPin(rowPlayer(b));
   if (a === 'psavepin') savePlayerPin(b.dataset.id);
+  if (a === 'ptag') {
+    const p = rowPlayer(b), i = +b.dataset.i;
+    p.tage = Array.isArray(p.tage) ? p.tage.slice() : [1, 1, 1, 1, 1, 1, 1].map(Boolean);
+    p.tage[i] = !p.tage[i];
+    if (p.tage.every(Boolean)) delete p.tage;
+    playerChanged(p); b.classList.toggle('on', tagErlaubt(p, i)); b.setAttribute('aria-pressed', tagErlaubt(p, i));
+    return;
+  }
   if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; savePlayers(); openParents('PIN für ' + p.name + ' entfernt.'); }
   if (a === 'pinreset') openPinSetup('', 'vergessen');
   if (a === 'pinchange') openPinSetup('', 'aendern');

@@ -59,7 +59,8 @@ function zeile(p) {
   const r = {id: p.id, name: p.name, minuten: p.min, updated_at: new Date().toISOString()};
   const st = aktiv(p.id) && S ? S : lesen(KEY + ':' + p.id), tg = aktiv(p.id) ? DAY : lesen(DAYKEY + ':' + p.id);
   if (st) r.stand = st;
-  if (tg) r.tag = tg;
+  /* Spieltage reisen im Feld "tag" mit (kein eigenes Feld in der Tabelle nötig) */
+  if (tg || p.tage) r.tag = Object.assign({}, tg || {}, {tage: p.tage || null});
   return r;
 }
 const hochladen = (p, keepalive) => api('/rest/v1/spieler?on_conflict=id', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: zeile(p)});
@@ -80,6 +81,7 @@ async function wolkeAbgleich() {
       let p = PLAYERS.find(x => x.id === r.id);
       if (!p) { p = {id: r.id, name: r.name, min: r.minuten}; PLAYERS.push(p); }
       else if (!WQ.offen.includes(r.id)) { p.name = r.name; p.min = r.minuten; }
+      if (r.tag && 'tage' in r.tag && !WQ.offen.includes(r.id)) { if (Array.isArray(r.tag.tage)) p.tage = r.tag.tage; else delete p.tage; }
       if (aktiv(r.id)) { DAY_LIMIT = p.min * 60; if (r.tag && r.tag.date === DAY.date && r.tag.played > DAY.played) DAY.played = r.tag.played; continue; }
       const st = lesen(KEY + ':' + r.id);
       if (r.stand && (!st || (r.stand.time || 0) > (st.time || 0) + 1)) schreiben(KEY + ':' + r.id, r.stand);
