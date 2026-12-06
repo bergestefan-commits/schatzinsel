@@ -28,7 +28,7 @@ const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 2
 const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
 const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
-function closePanel() { if (asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (site) { site = null; rebuildObjs(); } if (!S.intro) { S.intro = true; dirty = true; } }
+function closePanel() { if (picking || asleep()) return; $('#close').hidden = false; $('#panel').hidden = true; if (site) { site = null; rebuildObjs(); } if (!S.intro) { S.intro = true; dirty = true; } }
 
 function openShop() {
   const keys = Object.keys(ITEMS).filter(k => own(k));
@@ -207,7 +207,8 @@ function openTasks() {
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
-  openPanel(`<h2>Menü</h2><p>Heute gespielt: ${mins} von ${DAY_LIMIT / 60} Minuten.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert.' : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
+  openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
+    <button class="btn small" data-act="who">Spieler wechseln</button>
     <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
     <button class="btn small" data-act="copy">Spielstand kopieren</button>
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
@@ -220,7 +221,8 @@ function openSleep() {
   P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null; buildMode = false; site = null; rebuildObjs(); sceneUi();
   openPanel(`<h2>Gute Nacht!</h2><p>Es ist dunkel geworden. Du und alle Dorfbewohner sind müde und schlafen jetzt.</p>
     <p style="font-size:44px;margin:6px 0 10px;color:#2f6fe4">Z z z</p>
-    <p>Morgen früh wachen alle wieder auf. Dann geht es weiter!</p>`);
+    <p>Morgen früh wachen alle wieder auf. Dann geht es weiter!</p>
+    <button class="btn small soft" data-act="who">Anderer Spieler</button>`);
   $('#close').hidden = true; save();
 }
 function wakeUp() { DAY = {date: today(), played: 0}; warned = 0; saveDay(); $('#close').hidden = false; $('#panel').hidden = true; toast('Guten Morgen! Ein neuer Tag beginnt.'); }

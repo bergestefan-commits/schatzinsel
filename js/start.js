@@ -30,6 +30,7 @@ function draw() {
 let last = performance.now(), hudT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
+  if (picking || !S) { requestAnimationFrame(frame); return; }
   if ($('#panel').hidden) S.time += dt;
   if (asleep()) { if (DAY.date !== today()) wakeUp(); }
   else {
@@ -46,8 +47,10 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
-resize(); load(); checkTasks(); hud();
-if (asleep()) openSleep(); else if (!S.intro) openIntro();
-requestAnimationFrame(frame);
-addEventListener('pagehide', save);
-document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+let looping = false;
+function startLoop() { if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); } }
+/* Start: Spieler laden (alter Spielstand wird Moritz), dann fragen, wer spielt */
+resize(); loadPlayers(); takeOldSave(); openPicker();
+const away = () => { if (ME && S && !picking) { save(); wolkeSchnell(); } };
+addEventListener('pagehide', away);
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (SESSION) wolkeAbgleich(); });
