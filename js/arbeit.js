@@ -26,9 +26,10 @@ function stepWork(dt) {
   if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
-    WT[f.id] = (WT[f.id] == null ? j.every : WT[f.id]) - dt;
+    WT[f.id] = (WT[f.id] == null ? j.every * pace(f) : WT[f.id]) - dt;
     if (WT[f.id] > 0) continue;
-    WT[f.id] = j.every;
+    WT[f.id] = j.every * pace(f);
+    if (j.food) { S.food += j.food; S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
     if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(), 1); }
     workPop(f); dirty = true;
@@ -44,15 +45,16 @@ function workPop(f) {
 }
 function payday() {
   let earned = 0, paid = 0; const sad = [];
-  for (const f of S.folk) if (f.job === 'handel' && !f.pause) earned += JOBS.handel.earn;
+  for (const f of S.folk) if (f.job === 'handel' && !f.pause) earned += Math.round(JOBS.handel.earn / pace(f));
   S.money += earned;
+  const food = feed();
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!j) continue;
     if (S.money >= j.pay) { S.money -= j.pay; paid += j.pay; f.pause = false; }
     else { f.pause = true; sad.push(f.n); }
   }
   S.stats.paid = (S.stats.paid || 0) + paid;
-  let msg = 'Zahltag! ' + (earned ? 'Deine Händlergehilfen bringen ' + earned + ' Taler. ' : '') + (paid ? 'Du zahlst ' + paid + ' Taler Gehalt.' : '');
+  let msg = 'Zahltag! ' + food + (earned ? 'Deine Händlergehilfen bringen ' + earned + ' Taler. ' : '') + (paid ? 'Du zahlst ' + paid + ' Taler Gehalt.' : '');
   if (sad.length) msg += ' Kein Geld für ' + sad.join(' und ') + '. ' + (sad.length > 1 ? 'Sie machen' : sad[0] + ' macht') + ' Pause.';
   toast(msg.trim());
   if (!inMine() && earned - paid) { const [px, py] = vC(VP.fx, VP.fy); ipop(px, py - TS * 1.4, (earned - paid > 0 ? '+' : '') + (earned - paid) + ' Taler', '#ffcc33'); }
@@ -67,6 +69,7 @@ function payNow(f) {
 }
 function setJob(f, k) {
   if (k && !JOBS[k]) return;
+  if (k && f.job !== k && jobUsed(k) >= jobSlots(k)) return toast(jobSlots(k) ? 'Hier ist schon jemand. Baue noch ' + einB(JOBS[k].at) + '!' : 'Dafür brauchst du erst ' + einB(JOBS[k].at) + '.');
   f.job = k; delete WT[f.id]; dirty = true;
   if (k) toast(f.n + ' ist jetzt ' + JOBS[k].n + '.');
   checkTasks(); hud();
@@ -112,18 +115,19 @@ function drawChest(cx, cy, sc) {
 
 /* ---------- Bewohner-Übersicht ---------- */
 function folkMood(f) {
-  if (!JOBS[f.job]) return ['#c9a35c', 'Wartet auf Arbeit'];
-  if (f.pause) return ['#b3342a', 'Macht Pause: kein Gehalt bekommen'];
-  return ['#3d9a4a', 'Fröhlich bei der Arbeit'];
+  if (JOBS[f.job] && f.pause) return ['#b3342a', 'Macht Pause: kein Gehalt bekommen'];
+  const [c, w] = laune(f), m = missing(f);
+  const what = w === 'Fröhlich' ? (JOBS[f.job] ? 'arbeitet schneller' : 'wartet auf Arbeit') : w === 'Mürrisch' ? 'arbeitet langsamer' : 'arbeitet normal';
+  return [c, w + ': ' + what + (m.length ? '. ' + m.map(q => q.no).join(' ') : '')];
 }
 function openFolkList() {
   const left = Math.max(0, Math.ceil((PAYDAY - S.payT) / 60));
   const rows = S.folk.map(f => {
     const j = JOBS[f.job], [mc, mt] = folkMood(f);
-    const jobs = Object.keys(JOBS).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}">${JOBS[k].n}</button>`).join('') +
+    const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
       `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + ' · Gehalt ' + j.pay + ' Taler' : 'Noch ohne Beruf'}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small></span>
+      <small>${j ? j.n + ' · Gehalt ' + j.pay + ' Taler' : 'Noch ohne Beruf'}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
       ${f.pause && j ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= j.pay ? '' : 'disabled'}>Jetzt bezahlen: ${j.pay} Taler</button>` : ''}
       <span class="jobs">${jobs}</span></div>`;
   }).join('');
@@ -131,7 +135,9 @@ function openFolkList() {
   openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < FOLK_MAX ? 'Baue Häuser, dann kommen mehr.' : 'Mehr kommen erst mit der Burg.'}</p>
     <p>${w ? `Gehalt zusammen: <b>${w} Taler</b> pro Zahltag. Nächster Zahltag in ${left > 1 ? 'etwa ' + left + ' Minuten' : 'weniger als 1 Minute'}.` : 'Gib deinen Bewohnern einen Beruf. Dann arbeiten sie für dich.'}</p>
     <div id="folkList">${rows || '<p>Noch wohnt niemand bei dir. Baue ein Haus!</p>'}</div>
-    <h3>Berufe</h3>${Object.values(JOBS).map(j => `<p><b>${j.n}</b> (${j.pay} Taler Gehalt): ${j.d}</p>`).join('')}`);
+    ${stageOf() >= 3 ? `<p>Essen: <b>${S.food}</b> im Vorrat. Am Zahltag isst jeder Bewohner ${EAT} Essen, zusammen ${S.folk.length * EAT}.</p>` : ''}
+    <h3>Berufe</h3>${Object.keys(JOBS).filter(jobShown).map(k => { const j = JOBS[k]; return `<p><b>${j.n}</b> (${j.pay} Taler Gehalt): ${j.d}${j.at ? ` ${jobSlots(k) ? 'Du hast ' + jobSlots(k) + '× ' + BUILDINGS[j.at].n + '.' : 'Dafür brauchst du ' + einB(j.at) + '.'}` : ''}</p>`; }).join('')}
+    ${stageOf() >= 3 ? '<p>Fröhliche Bewohner arbeiten schneller, mürrische langsamer.</p>' : ''}`);
 }
 function workAct(a) {
   if (a === 'chest') { takeChest(); return true; }
@@ -177,6 +183,12 @@ function doWork(f, w, dt) {
     else if (ph === 'inside') { w.hidden = false; go(w, chestSpot(), 'tochest'); }
     else if (ph === 'tochest') { w.ph = 'drop'; w.t = .8; }
     else go(w, [VMINE.x, VMINE.y], 'todoor');
+  } else if (JOBS[f.job].at) {
+    const o = jobHome(f);
+    if (!o) { w.t = 3; return true; }
+    if (ph === 'toat') { w.ph = 'atwork'; w.t = 8 + Math.random() * 6; w.hidden = f.job === 'baecker'; w.dir = Math.sign(o.x - w.x) || w.dir; }
+    else if (ph === 'atwork') { w.hidden = false; w.ph = 'rest'; w.t = 1 + Math.random() * 2; }
+    else { const s = nearFree(o); go(w, s[(Math.random() * s.length) | 0], 'toat'); }
   } else if (f.job === 'handel') {
     if (ph === 'toshop') { w.ph = 'shop'; w.t = 6 + Math.random() * 6; w.dir = Math.sign(4.5 - w.x) || -1; }
     else { const s = nearFree(null, TRADERSPOTS); go(w, s[(Math.random() * s.length) | 0], 'toshop'); }

@@ -99,9 +99,19 @@ function tapVillage(sx, sy) {
   if (!p) return toast('Da kommst du nicht hin.');
   VP.path = p; VP.pending = null; cam.follow = true;
 }
+/* Gebäude mit eigenem Fenster; alle anderen zeigen beim Antippen nur einen kurzen Satz (buildText) */
+const OPEN = {lager: () => openLager(), ziegelei: () => openKiln(), schmiede: () => openForge()};
+function buildText(id) {
+  const k = S.build[id], b = BUILDINGS[k];
+  if (BEDS[k]) return houseText(id);
+  const j = Object.keys(JOBS).find(j => JOBS[j].at === k);
+  if (j) { const f = S.folk.find(f => f.job === j && jobHome(f) && jobHome(f).id === id); return f ? 'Hier arbeitet ' + f.n + ' als ' + JOBS[j].n + '.' : 'Hier arbeitet noch niemand. Gib einem Bewohner den Beruf ' + JOBS[j].n + '!'; }
+  if (k === 'brunnen') return 'Hier spielen deine Bewohner. Das macht Spaß!';
+  return b ? b.n : '';
+}
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
-  if (o.k === 'plot' && builtAt(o) && !['lager', 'ziegelei', 'schmiede'].includes(builtAt(o))) return toast(houseText(o.id));
+  if (o.k === 'plot' && builtAt(o) && !OPEN[builtAt(o)]) return toast(buildText(o.id));
   if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
@@ -131,7 +141,7 @@ function startVAct(a) {
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();
-  if (a.type === 'tent' || a.type === 'plot') return builtAt(o) === 'lager' ? openLager() : builtAt(o) === 'ziegelei' ? openKiln() : builtAt(o) === 'schmiede' ? openForge() : openBuild(o);
+  if (a.type === 'tent' || a.type === 'plot') return OPEN[builtAt(o)] ? OPEN[builtAt(o)]() : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
 function finishVAct() {
@@ -185,12 +195,17 @@ const TASKS = [
   {id: 'arbeit', t: 'Gib einem Bewohner Arbeit', d: 'Tippe auf „Bewohner“ und such einen Beruf aus.', ok: () => S.folk.some(f => JOBS[f.job])},
   {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1},
   {id: 'zahltag', t: 'Zahle deinen Bewohnern Gehalt', d: 'Alle 3 Minuten ist Zahltag. Dann bekommen deine Bewohner Taler. Spare genug!', ok: () => (S.stats.paid || 0) >= 1},
+  {id: 'siedlung', t: 'Erreiche Stufe 3: Siedlung', d: 'Dafür brauchst du 2 Bewohner. Baue noch ein Haus!', ok: () => stageOf() >= 3, n: () => Math.min(2, S.folk.length) + ' von 2 Bewohnern'},
+  {id: 'feld', t: 'Baue ein Feld oder eine Fischerhütte', d: 'Deine Bewohner brauchen Essen. Tippe auf „Bauen“.', ok: () => Object.values(S.build).some(k => k === 'feld' || k === 'fischer')},
+  {id: 'bauer', t: 'Gib einem Bewohner den Beruf Bauer oder Fischer', d: 'Tippe auf „Bewohner“. Dann gibt es jeden Tag Essen.', ok: () => S.folk.some(f => JOBS[f.job] && JOBS[f.job].food)},
   {id: 'lehm', t: 'Grabe 10 Lehm', d: 'Lehm ist orange und liegt in Ebene 1.', ok: () => (S.stats.clay || 0) >= 10, n: () => Math.min(10, S.stats.clay || 0) + ' von 10'},
   {id: 'ziegelei', t: 'Baue eine Ziegelei', d: 'Dort brennst du aus Lehm und Kohle Ziegel.', ok: () => hasZiegelei()},
   {id: 'ziegel', t: 'Brenne 10 Ziegel', d: 'Tippe auf deine Ziegelei. Du brauchst Lehm und Kohle.', ok: () => (S.stats.fired || 0) >= 10, n: () => Math.min(10, S.stats.fired || 0) + ' von 10'},
   {id: 'schmiede', t: 'Baue eine Schmiede', d: 'Dafür brauchst du auch Ziegel.', ok: () => hasSchmiede()},
   {id: 'schmieden', t: 'Schmiede eine Spitzhacke', d: 'Tippe auf deine Schmiede.', ok: () => (S.stats.forged || 0) >= 1},
   {id: 'gem', t: 'Finde einen Edelstein', d: 'Rubin, Saphir oder Smaragd liegen in Ebene 4.', ok: () => gems() >= 1},
+  {id: 'dorf', t: 'Erreiche Stufe 4: Dorf', d: '5 Bewohner, und alle sind satt. Tippe oben auf „Stufe“.', ok: () => stageOf() >= 4},
+  {id: 'brunnen', t: 'Baue einen Brunnen', d: 'Dann haben deine Bewohner Spaß.', ok: () => hasBrunnen()},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1}
 ];
 function checkTasks() {

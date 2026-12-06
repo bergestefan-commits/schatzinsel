@@ -99,7 +99,8 @@ function welcome() {
 function openFolk(f) {
   const house = BUILDINGS[S.build[f.home]];
   openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in deinem ${house ? esc(house.n) : 'Haus'}. ${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
+    <p>${needsHtml(f)}</p>
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
@@ -175,12 +176,14 @@ function folkImg(look, w) {
 function drawFolk(f, w, sc) {
   const [px, py] = vC(w.fx, w.fy), walking = w.path.length > 0, s = sc * .9;
   if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook('p_pick', clock * 6 + f.look, px, py - TS * .08, w.dir, s, f.look);
   else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
   drawCarry(f, w, px, py, s);
   if (f.pause) { g.font = `600 ${Math.round(TS * .17)}px Fredoka, system-ui`; g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.strokeStyle = 'rgba(30,18,8,.7)'; g.lineWidth = 3; g.strokeText('Pause', px, py - TS * 1.27); g.fillText('Pause', px, py - TS * 1.27); }
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
+  drawNeedBubble(f, px, py, s);
 }
 /* Kleines Segelboot (selbst gezeichnet), auf dem Hinweg mit dem neuen Bewohner an Bord */
 function drawBoat(sc) {

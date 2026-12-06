@@ -17,6 +17,7 @@ function hud() {
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
   $('#hFolk').textContent = S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
+  $('#hFood').textContent = S.food; $('#hFoodC').hidden = stageOf() < 3;
   $('#hStage').textContent = stageOf(); $('#hStageN').textContent = stageName(stageOf());
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
@@ -49,10 +50,10 @@ function openShop() {
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
   /* Baumaterial: 1, 5 oder 10 kaufen */
-  const canBuy = (k, n) => S.money >= n * MATBUY[k].p && MATBUY[k].get() + n <= matCap();
+  const canBuy = (k, n) => S.money >= n * MATBUY[k].p && (MATBUY[k].nocap || MATBUY[k].get() + n <= matCap());
   const matRow = k => { const m = MATBUY[k]; return `<div class="row">${blobSvg(m.c)}<span class="nm">${m.n}<small>${m.d}</small></span><span class="pr">je ${m.p} Taler</span><span class="sb">${[1, 5, 10].map(n => `<button class="btn small" data-buy="${k}:${n}" ${canBuy(k, n) ? '' : 'disabled'}>${n}</button>`).join('')}</span></div>`; };
-  const full = !hasLager() && Object.keys(MATBUY).some(k => MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
-  const buy = Object.keys(MATBUY).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
+  const full = !hasLager() && Object.keys(MATBUY).some(k => !MATBUY[k].nocap && MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
+  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -77,7 +78,7 @@ function buy(code) {
   const [k, m] = code.split(':');
   if (MATBUY[k]) {
     const n = +m, mt = MATBUY[k];
-    if (!n || S.money < n * mt.p || mt.get() + n > matCap()) return;
+    if (!n || S.money < n * mt.p || (!mt.nocap && mt.get() + n > matCap()) || stageOf() < (mt.from || 0)) return;
     S.money -= n * mt.p; mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
     toast('+' + n + ' ' + mt.n); dirty = true; checkTasks(); hud(); return openShop();
   }
@@ -99,8 +100,12 @@ function sprImg(k, w, tint) {
   if (!sprUrls[key]) sprUrls[key] = sprCanvas(k, tint).toDataURL();
   return `<img src="${sprUrls[key]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
-/* Bild eines Gebäudes fürs Baumenü; selbst gezeichnete Gebäude bringen eine eigene Funktion img mit */
-const bimg = (b, w) => b.img ? b.img(w) : sprImg(b.spr, w, b.tint);
+/* Bild eines Gebäudes fürs Baumenü; selbst gezeichnete Gebäude (draw) werden einmal in ein kleines Bild gemalt */
+const bimg = (b, w) => b.draw ? drawnImg(b, w) : sprImg(b.spr, w, b.tint);
+function drawnImg(b, w) {
+  if (!sprUrls[b.n]) { const c = document.createElement('canvas'); c.width = 128; c.height = 192; b.draw(c.getContext('2d'), 64, 172, 1); sprUrls[b.n] = c.toDataURL(); }
+  return `<img src="${sprUrls[b.n]}" width="${w}" alt="" style="flex:none">`;
+}
 const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >= c[k] ? '#2b6e35' : '#b3342a'}">${c[k]} ${CNAME[k]}</span>`).join(' · ');
 let buildFor = null;
 function openBuild(o) {
@@ -219,7 +224,7 @@ function openMenu() {
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
     <button class="btn small" data-act="load">Laden</button>
     <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
-    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button>' : ''}
+    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button> <button class="btn small soft" data-act="cheatbig">Großer Vorrat</button>' : ''}
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
@@ -257,6 +262,7 @@ $('#pbody').addEventListener('click', e => {
   if (a === 'stage') openStage();
   if (a === 'store') storeBag();
   if (a === 'cheatpay' && PREVIEW) { S.payT = PAYDAY - 1; closePanel(); }
+  if (a === 'cheatbig' && PREVIEW) { S.wood += 200; S.stone += 200; S.brick += 80; S.money += 2000; S.food += 30; S.store.gold = (S.store.gold || 0) + 5; dirty = true; checkTasks(); hud(); toast('Großer Vorrat!'); }
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {
     const code = exportCode();
