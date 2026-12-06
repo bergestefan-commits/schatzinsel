@@ -1,8 +1,8 @@
-/* Schatzinsel – mehrere Spieler auf einem iPad (z. B. Moritz und Clara): Auswahl beim Start, je eigener Spielstand und eigene Minuten pro Tag,
+/* Schatzinsel – mehrere Spieler auf einem iPad (z. B. Moritz und Clara): Auswahl beim Start (neue Spieler nur im Eltern-Bereich), je eigener Spielstand und eigene Minuten pro Tag,
    dazu der Eltern-Bereich (Namen, Minuten, Cloud-Anmeldung). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html).
    Gespeichert wird pro Spieler unter KEY + ':' + id und DAYKEY + ':' + id. Es werden nur Vornamen gespeichert. */
 const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60];
-let PLAYERS = [], gate = 0;
+let PLAYERS = [], gate = 0, fromGame = false;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
 function loadPlayers() { PLAYERS = []; try { PLAYERS = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {} if (!Array.isArray(PLAYERS)) PLAYERS = []; }
@@ -20,19 +20,21 @@ function takeOldSave() {
 const dayOf = p => { const d = lesen(DAYKEY + ':' + p.id); return d && d.date === today() ? d.played : 0; };
 const minsLeft = p => Math.max(0, Math.ceil((p.min * 60 - dayOf(p)) / 60));
 
-function openPicker() {
+function pause() {
   if (ME && S && !picking) save();
   picking = true;
   if (S) { P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null; buildMode = false; site = null; rebuildObjs(); }
+}
+function openPicker() {
+  pause(); fromGame = false;
   showPicker();
   wolkeAbgleich().then(ok => { if (ok && picking && $('#whoList')) showPicker(); });
 }
 function showPicker() {
   const list = PLAYERS.map(p => { const m = minsLeft(p);
     return `<button class="btn who" data-who="${esc(p.id)}"><b>${esc(p.name)}</b><small>${m ? 'Heute noch ' + m + ' Min.' : 'Schläft bis morgen'}</small></button>`; }).join('');
-  openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen.</p>' : '<p>Schreib deinen Vornamen auf.</p>'}
+  openPanel(`<h2>Wer spielt?</h2>${PLAYERS.length ? '<p>Tippe auf deinen Namen. Neue Spieler legen Mama oder Papa unter „Für Eltern“ an.</p>' : '<p>Hier gibt es noch keine Spieler. Mama oder Papa legen dich unter „Für Eltern“ an.</p>'}
     <div class="whos" id="whoList">${list}</div>
-    ${PLAYERS.length < MAXPLAYERS ? `<h3>${PLAYERS.length ? 'Neu hier?' : 'Dein Name'}</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Los geht's</button></div>` : ''}
     <p style="margin-top:18px"><button class="btn small soft" data-act="eltern">Für Eltern</button></p>`);
   $('#close').hidden = true;
 }
@@ -46,12 +48,15 @@ function playAs(p) {
   startLoop();
 }
 
+/* Eltern-Bereich aus dem Menü: danach geht es mit demselben Spieler weiter */
+function openParentsFromGame() { pause(); fromGame = true; openGate(); }
+function back() { const p = fromGame && ME && PLAYERS.find(x => x.id === ME.id); if (p) playAs(p); else openPicker(); }
 /* Eltern-Bereich: kleine Rechenaufgabe als Tür, damit Kinder nicht aus Versehen etwas verstellen */
 function openGate() {
   const a = 12 + (Math.random() * 8 | 0), b = 3 + (Math.random() * 6 | 0); gate = a * b;
   openPanel(`<h2>Für Eltern</h2><p>Bitte rechnen: Wie viel ist ${a} × ${b}?</p>
     <div class="newwho"><input id="gateIn" inputmode="numeric" autocomplete="off"><button class="btn small" data-act="gate">Weiter</button></div>
-    <p style="margin-top:14px"><button class="btn small soft" data-act="who">Zurück</button></p>`);
+    <p style="margin-top:14px"><button class="btn small soft" data-act="back">Zurück</button></p>`);
   $('#close').hidden = true;
 }
 function openParents(msg) {
@@ -66,8 +71,9 @@ function openParents(msg) {
   else cloud = `<p>Mit dem Eltern-Konto anmelden, dann werden alle Spielstände zusätzlich in der Cloud gesichert.</p>
     <div class="login"><input id="mail" type="email" placeholder="E-Mail" autocomplete="username" autocapitalize="off"><input id="pw" type="password" placeholder="Passwort" autocomplete="current-password">
     <button class="btn small" data-act="login">Anmelden</button></div>`;
-  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}
-    <h3>Cloud-Sicherung</h3>${cloud}<p style="margin-top:18px"><button class="btn small" data-act="who">Fertig</button></p>`);
+  const add = PLAYERS.length < MAXPLAYERS ? `<h3>Neuer Spieler</h3><div class="newwho"><input id="newName" maxlength="20" placeholder="Vorname" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="addwho">Anlegen</button></div>` : '';
+  openPanel(`<h2>Für Eltern</h2>${msg ? `<p><b>${esc(msg)}</b></p>` : ''}<h3>Spieler und Minuten pro Tag</h3>${rows || '<p>Noch keine Spieler.</p>'}${add}
+    <h3>Cloud-Sicherung</h3>${cloud}<p style="margin-top:18px"><button class="btn small" data-act="back">Fertig</button></p>`);
   $('#close').hidden = true;
 }
 const rowPlayer = el => { const r = el.closest('[data-pid]'); return r && PLAYERS.find(p => p.id === r.dataset.pid); };
@@ -89,11 +95,14 @@ $('#pbody').addEventListener('click', async e => {
   if (b.dataset.who) { const p = PLAYERS.find(x => x.id === b.dataset.who); if (p) playAs(p); return; }
   const a = b.dataset.act;
   if (a === 'who') openPicker();
+  if (a === 'back') back();
+  if (a === 'elternmenu') openParentsFromGame();
   if (a === 'addwho') {
     const n = cleanName($('#newName').value);
-    if (!n) return toast('Schreib zuerst deinen Vornamen.');
-    if (PLAYERS.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast('Diesen Namen gibt es schon. Tippe oben drauf.');
-    playAs(addPlayer(n));
+    if (!n) return toast('Bitte zuerst einen Vornamen eintragen.');
+    if (PLAYERS.some(p => p.name.toLowerCase() === n.toLowerCase())) return toast('Diesen Namen gibt es schon.');
+    if (PLAYERS.length >= MAXPLAYERS) return;
+    addPlayer(n); wolkeAbgleich(); openParents(n + ' ist angelegt.');
   }
   if (a === 'eltern') openGate();
   if (a === 'gate') { if (+$('#gateIn').value === gate) openParents(); else { toast('Das stimmt leider nicht.'); openGate(); } }

@@ -8,9 +8,9 @@ Die Spielfigur lebt auf einer Insel im Mittelalter. Sie gräbt in der Mine nach 
 
 Das Spiel läuft direkt im Browser: **https://schatzinsel.stefanberge.com/**
 
-Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Beim Start tippt jedes Kind auf seinen Namen; jeder Spieler hat einen eigenen Spielstand und eigene Minuten pro Tag (Standard 15). Danach ist für diesen Spieler Nacht bis zum nächsten Tag.
+Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Beim Start tippt jedes Kind auf seinen Namen (neue Spieler legen nur Eltern an); jeder Spieler hat einen eigenen Spielstand und eigene Minuten pro Tag (Standard 15). Danach ist für diesen Spieler Nacht bis zum nächsten Tag.
 
-Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (mit kleiner Rechenaufgabe) lassen sich Namen und Minuten ändern und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
+Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (mit kleiner Rechenaufgabe) lassen sich Spieler anlegen, Namen und Minuten ändern und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
 
 ## Cloud-Sicherung mit Supabase einrichten
 
