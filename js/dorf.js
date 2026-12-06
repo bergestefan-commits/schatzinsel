@@ -1,0 +1,127 @@
+/* Schatzinsel – Zeichnen: Figuren und das Dorf (Insel von oben). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
+/* ---------- Figuren (Pawn aus Tiny Swords) ---------- */
+/* Ein Pawn-Bild ist 128x104 groß, die Füße stehen bei y=95. */
+function drawPawn(k, f, x, y, dir, sc) {
+  const w = 128 * sc, h = 104 * sc;
+  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill();
+  spr(k, f, Math.round(x - w / 2), Math.round(y - 95 * sc), Math.round(w), Math.round(h), dir < 0);
+}
+
+/* ========== DORF (Insel von oben) ========== */
+function autoTile(x, y) {
+  const n = vland(x, y - 1), s = vland(x, y + 1), w = vland(x - 1, y), e = vland(x + 1, y);
+  const cx = !w && !e ? 3 : !w ? 0 : !e ? 2 : 1, cy = !n && !s ? 3 : !n ? 0 : !s ? 2 : 1;
+  return [cx, cy];
+}
+function drawGround() {
+  const a = ATLAS.grass, ff = Math.floor(clock * 8);
+  const x0 = Math.max(0, Math.floor(cam.ix / TS) - 1), x1 = Math.min(VW - 1, Math.ceil((cam.ix + vw) / TS) + 1);
+  const y0 = Math.max(0, Math.floor(cam.iy / TS) - 1), y1 = Math.min(VH - 1, Math.ceil((cam.iy + vh) / TS) + 1);
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!vland(x, y)) continue;
+    let edge = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) edge = true;
+    if (edge) spr('foam', ff + ((hash(x, y) * 8) | 0), Math.round(x * TS - TS - cam.ix), Math.round(y * TS - TS - cam.iy), TS * 3, TS * 3);
+  }
+  if (!artReady) { g.fillStyle = '#9bb94e'; }
+  for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+    if (!vland(x, y)) continue;
+    const sx = Math.round(x * TS - cam.ix), sy = Math.round(y * TS - cam.iy);
+    if (!artReady) { g.fillRect(sx, sy, TS, TS); continue; }
+    const [cx, cy] = autoTile(x, y);
+    g.drawImage(ART, a[0] + cx * 64, a[1] + cy * 64, 64, 64, sx, sy, TS, TS);
+  }
+}
+function drawTent(cx, cy, sc) {
+  const w = 52 * sc, h = 50 * sc;
+  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * .65, 8 * sc, 0, 0, Math.PI * 2); g.fill();
+  g.lineJoin = 'round'; g.lineWidth = 3 * sc; g.strokeStyle = '#161c2e';
+  g.fillStyle = '#e8cf8f'; g.beginPath(); g.moveTo(cx - w, cy); g.lineTo(cx, cy - h); g.lineTo(cx + w, cy); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#c9a35c'; g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx + w, cy); g.lineTo(cx + w * .45, cy); g.closePath(); g.fill();
+  g.fillStyle = '#3d2a1d'; g.beginPath(); g.moveTo(cx - w * .28, cy); g.lineTo(cx, cy - h * .55); g.lineTo(cx + w * .28, cy); g.closePath(); g.fill(); g.stroke();
+  g.strokeStyle = '#c8412e'; g.lineWidth = 4 * sc; g.beginPath(); g.moveTo(cx, cy - h - 10 * sc); g.lineTo(cx, cy - h + 2 * sc); g.stroke();
+  g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx, cy - h - 10 * sc); g.lineTo(cx + 14 * sc, cy - h - 6 * sc); g.lineTo(cx, cy - h - 2 * sc); g.fill();
+}
+function drawMineDoor(cx, cy, sc) {
+  spr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * sc * 1.05, 128 * sc * 1.05);
+  const ew = 30 * sc, eh = 40 * sc, ex = cx + 14 * sc;
+  g.lineWidth = 3 * sc; g.strokeStyle = '#161c2e';
+  g.fillStyle = '#7d766f'; g.beginPath(); g.ellipse(ex, cy - eh * .45, ew * 1.05, eh * .75, 0, Math.PI, 0); g.lineTo(ex + ew * 1.05, cy); g.lineTo(ex - ew * 1.05, cy); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#1b130d'; g.beginPath(); g.moveTo(ex - ew * .6, cy); g.lineTo(ex - ew * .6, cy - eh * .6); g.quadraticCurveTo(ex, cy - eh * 1.05, ex + ew * .6, cy - eh * .6); g.lineTo(ex + ew * .6, cy); g.closePath(); g.fill();
+  g.fillStyle = '#9b6a3c';
+  for (const [x, y, w, h] of [[ex - ew * .7, cy - eh * .75, 6 * sc, eh * .75], [ex + ew * .7 - 6 * sc, cy - eh * .75, 6 * sc, eh * .75], [ex - ew * .8, cy - eh * .8, ew * 1.6, 6 * sc]]) { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); }
+}
+function drawPlot(o, cx, cy, sc) {
+  const w = o.w * TS * .44, h = TS * .32;
+  g.strokeStyle = '#7a4a26'; g.lineWidth = 2.5 * sc; g.setLineDash([7 * sc, 5 * sc]);
+  g.strokeRect(cx - w, cy - h * 1.6, w * 2, h * 1.5); g.setLineDash([]);
+  g.fillStyle = '#7a4a26'; for (const [x, y] of [[cx - w, cy - h * 1.6], [cx + w, cy - h * 1.6], [cx - w, cy - h * .1], [cx + w, cy - h * .1]]) g.fillRect(x - 3 * sc, y - 10 * sc, 6 * sc, 12 * sc);
+  g.fillRect(cx - 3 * sc, cy - TS * 1.3, 6 * sc, TS * 1.05);
+  g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx + 3 * sc, cy - TS * 1.3); g.lineTo(cx + TS * .4, cy - TS * 1.18); g.lineTo(cx + 3 * sc, cy - TS * 1.06); g.fill();
+}
+/* Baustelle: das Haus wächst von unten nach oben, davor ein Holzgerüst */
+function drawSite(k, cx, cy, sc, f) {
+  const x = cx - 64 * sc, y = cy - 172 * sc, w = 128 * sc, h = 192 * sc, top = cy - 150 * sc * f;
+  g.save(); g.beginPath(); g.rect(x - 4, top, w + 8, h); g.clip(); spr(k, 0, x, y, w, h); g.restore();
+  const hh = 150 * sc, l = cx - 50 * sc, r = cx + 50 * sc;
+  g.lineWidth = 2 * sc; g.strokeStyle = INK; g.fillStyle = '#9b6a3c';
+  for (const px of [l, cx, r]) { g.fillRect(px - 3 * sc, cy - hh, 6 * sc, hh); g.strokeRect(px - 3 * sc, cy - hh, 6 * sc, hh); }
+  for (let i = 1; i <= 3; i++) { const py = cy - hh * i / 3.2; g.fillRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); g.strokeRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); }
+}
+function drawSpots() {
+  if (!buildMode) return;
+  const p = .5 + .25 * Math.sin(clock * 4);
+  g.lineWidth = 2; g.setLineDash([6, 4]);
+  for (const k of okSpots) {
+    const [x, y] = k.split(',').map(Number), sx = x * TS - cam.ix, sy = y * TS - cam.iy;
+    g.fillStyle = `rgba(255,255,230,${(p * .45).toFixed(3)})`; g.fillRect(sx + 4, sy + 4, TS - 8, TS - 8);
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(sx + 4, sy + 4, TS - 8, TS - 8);
+  }
+  g.setLineDash([]);
+}
+function drawVObj(o) {
+  const [cx, cy] = objFoot(o), sc = TS / 64;
+  if (cx < -TS * 3 || cx > vw + TS * 3 || cy < -TS || cy > vh + TS * 4) return;
+  if (o.k === 'tree') {
+    const up = treeUp(o.x + ',' + o.y);
+    if (!up) return spr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
+    return spr(o.v ? 'tree2' : 'tree1', Math.floor(clock * 7 + o.x * 3 + o.y), cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
+  }
+  if (o.k === 'trader') {
+    spr('y_house3', 0, cx - 64 * sc * 1.25, cy - 172 * sc * 1.25, 128 * sc * 1.25, 192 * sc * 1.25);
+    plank(cx, cy - TS * 3.4, 'Händler', TS * .26);
+    drawPawn('trader', Math.floor(clock * 8), cx + TS * 1.05, cy + TS * .1, -1, sc);
+    return;
+  }
+  if (o.k === 'tent' || o.k === 'plot') {
+    const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
+    if (a) return drawSite(a.b.spr, cx, cy, sc, a.t / a.dur);
+    if (k) { spr(k === 'home' ? HOME.spr : BUILDINGS[k].spr, 0, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22); return; }
+    return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
+  }
+  if (o.k === 'mine') { drawMineDoor(cx, cy, sc); plank(cx, cy - TS * 1.95, 'Mine', TS * .26); return; }
+  if (o.k === 'castle') { drawPlot(o, cx, cy, sc); plank(cx, cy - TS * 1.55, 'Burgplatz', TS * .24); }
+}
+function drawVillage() {
+  g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);
+  const sc = TS / 64;
+  for (const [x, y] of VWROCK) spr('wrock', Math.floor(clock * 6 + x), x * TS - cam.ix, y * TS - cam.iy, TS, TS);
+  drawGround(); drawSpots();
+  const items = VOBJ.map(o => ({o, d: o.y + 1}));
+  for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
+  items.push({me: true, d: VP.fy + .99});
+  items.sort((a, b) => a.d - b.d);
+  for (const it of items) {
+    if (it.o) { drawVObj(it.o); continue; }
+    if (it.deco) {
+      const sx = it.x * TS - cam.ix, sy = it.y * TS - cam.iy;
+      if (it.deco === 'sheep') spr('sheep', Math.floor(clock * 6 + it.x), sx - 64 * sc, sy - 84 * sc, 128 * sc, 128 * sc, it.x % 2 > 1);
+      else if (it.deco === 'bush') spr('bush', Math.floor(clock * 6 + it.y), sx - 64 * sc, sy - 90 * sc, 128 * sc, 128 * sc);
+      else spr('rock', 0, sx - 32 * sc, sy - 48 * sc, 64 * sc, 64 * sc);
+      continue;
+    }
+    const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
+    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
+  }
+}

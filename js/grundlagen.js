@@ -1,0 +1,157 @@
+/* Schatzinsel – Grunddaten, Hilfsfunktionen und die Karte des Dorfs (Wege, Bauplätze). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
+const $ = s => document.querySelector(s);
+const cv = $('#cv'), g = cv.getContext('2d');
+const W = 90, H = 46, SURF = 12, SEA = 4, KEY = 'schatzinsel-v2';
+const AIR = 0, TUN = 1, GRASS = 2, DIRT = 3, STONE = 4, ROCK = 5, WATER = 6;
+const ITEMS = {
+  salz:    {n: 'Salz',     p: 3,   c: '#f7f4ec'},
+  kohle:   {n: 'Kohle',    p: 4,   c: '#2b2b30'},
+  eisen:   {n: 'Eisenerz', p: 6,   c: '#cf7a3c'},
+  gold:    {n: 'Gold',     p: 20,  c: '#ffcc33'},
+  rubin:   {n: 'Rubin',    p: 40,  c: '#e0284f'},
+  saphir:  {n: 'Saphir',   p: 40,  c: '#2f6fe4'},
+  smaragd: {n: 'Smaragd',  p: 40,  c: '#1fb36b'},
+  diamant: {n: 'Diamant',  p: 100, c: '#9ff3ff'}
+};
+const ORETAB = {
+  1: [['salz', .07]],
+  2: [['kohle', .06], ['eisen', .05], ['salz', .02]],
+  3: [['gold', .045], ['eisen', .035], ['kohle', .03]],
+  4: [['rubin', .02], ['saphir', .02], ['smaragd', .02], ['gold', .03]],
+  5: [['diamant', .035], ['rubin', .015], ['saphir', .015], ['smaragd', .015]]
+};
+const PICKS = ['Holz-Spitzhacke', 'Stein-Spitzhacke', 'Eisen-Spitzhacke', 'Gold-Spitzhacke', 'Diamant-Spitzhacke'];
+const PICKPRICE = [0, 30, 120, 400, 1000];
+const PICKCOL = ['#a8743f', '#9a9a9a', '#d5dbe2', '#ffcc33', '#9ff3ff'];
+const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 25}, {n: 'Schubkarre', cap: 25, p: 80}];
+const HUT = {x0: 15, x1: 16}, MINEX = 18;
+const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];
+const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
+/* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
+const VW = 18, VH = 13;
+const BASEOBJ = [
+  {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', x: 12, y: 9, w: 2},
+  ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
+];
+/* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
+const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
+let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set();
+function rebuildObjs() {
+  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(site ? [site] : [])];
+}
+const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
+/* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
+const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
+const BUILDINGS = {
+  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
+  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true}
+};
+/* Holz und Stein: ohne Lager ist wenig Platz, mit Lager unbegrenzt. Im Lager kann man auch Schätze ablegen. */
+const MAT_CAP = 30;
+const hasLager = () => Object.values(S.build).includes('lager');
+const matCap = () => hasLager() ? Infinity : MAT_CAP;
+const fullMsg = what => 'Kein Platz mehr für ' + what + '. Baue ein Lager!';
+const own = k => (S.inv[k] || 0) + (S.store[k] || 0);
+
+const BUILD_TIME = 4;
+const PREVIEW = false;
+const VWROCK = [[0, 1], [17, 11], [16.6, 0.4], [0.3, 11.2], [17.2, 5]];
+const VSTART = {x: 8, y: 9}, VMINE = {x: 12, y: 5};
+const ATLAS = {"grass":[0,0,256,256,1],"tree1":[258,0,192,256,8],"tree2":[0,258,192,256,8],"stump":[1538,258,192,256,1],"stump3":[1732,258,192,256,1],"b_castle":[0,516,320,256,1],"b_tower":[322,516,128,256,1],"foam":[452,516,192,192,8],"tree3":[0,774,192,192,8],"b_house1":[1538,774,128,192,1],"b_house2":[1668,774,128,192,1],"b_house3":[1798,774,128,192,1],"y_house3":[0,968,128,192,1],"cloud1":[130,968,495,157,1],"sheep":[627,968,128,128,6],"gold":[1397,968,128,128,1],"bush":[0,1162,128,128,8],"p_idle":[0,1292,128,104,8],"p_run":[1026,1292,128,104,6],"p_idle_pick":[0,1398,128,104,8],"p_run_pick":[1026,1398,128,104,6],"p_pick":[0,1504,128,104,6],"p_axe":[770,1504,128,104,6],"trader":[0,1610,128,104,8],"rock":[1026,1610,64,64,1],"wrock":[0,1716,64,64,16],"cloud4":[1026,1716,106,57,1]};
+const ART = new Image(); let artReady = false;
+ART.onload = () => { artReady = true; }; ART.src = 'grafik/atlas.png';
+/* Bild aus dem Atlas zeichnen: k = Name, f = Bildnummer, flip = gespiegelt */
+function spr(k, f, dx, dy, dw, dh, flip) {
+  if (!artReady) return;
+  const a = ATLAS[k], sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
+  if (flip) { g.save(); g.translate(dx + dw, dy); g.scale(-1, 1); g.drawImage(ART, sx, a[1], a[2], a[3], 0, 0, dw, dh); g.restore(); }
+  else g.drawImage(ART, sx, a[1], a[2], a[3], dx, dy, dw, dh);
+}
+/* Spielzeit pro Tag: nach DAY_LIMIT Sekunden ist Nacht bis zum nächsten Kalendertag */
+const DAY_LIMIT = 15 * 60, DUSK = 180, DAYKEY = 'schatzinsel-tag';
+const today = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
+let DAY = {date: today(), played: 0}, warned = 0;
+try { const d = JSON.parse(localStorage.getItem(DAYKEY) || 'null'); if (d && d.date === today()) DAY = d; } catch (e) {}
+const asleep = () => DAY.played >= DAY_LIMIT;
+const saveDay = () => { try { localStorage.setItem(DAYKEY, JSON.stringify(DAY)); } catch (e) {} };
+
+let T = 48, TS = 64, vw = 0, vh = 0, dpr = 1, tile, ore, S, canSave = true, dirty = false, lastSave = 0, clock = 0;
+const P = {x: MINEX, y: SURF - 1, fx: MINEX, fy: SURF - 1, path: [], pending: null, act: null, dir: 1, walk: 0};
+const VP = {x: VSTART.x, y: VSTART.y, fx: VSTART.x, fy: VSTART.y, path: [], pending: null, act: null, dir: 1, walk: 0};
+const cam = {x: 0, y: 0, ix: 0, iy: 0, follow: true};
+let parts = [], pops = [];
+
+function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
+const idx = (x, y) => y * W + x;
+const band = y => { const d = y - SURF; return d < 8 ? 1 : d < 14 ? 2 : d < 20 ? 3 : d < 26 ? 4 : 5; };
+const tl = (x, y) => (x < 0 || x >= W || y < 0 || y >= H) ? ROCK : tile[idx(x, y)];
+const solid = t => t !== AIR && t !== TUN;
+const ground = t => t === GRASS || t === DIRT || t === STONE || t === ROCK || t === TUN;
+const pass = (x, y) => { const t = tl(x, y); return t === AIR || t === TUN; };
+const stand = (x, y) => pass(x, y) && (tl(x, y) === TUN || ground(tl(x, y + 1)));
+const bagCount = () => Object.values(S.inv).reduce((a, b) => a + b, 0);
+const cap = () => BAGS[S.bag].cap;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const inMine = () => S.scene === 'mine';
+
+/* ---------- Dorf: Karte, Wege, Umrechnung ---------- */
+const vland = (x, y) => x >= 1 && y >= 1 && x < VW - 1 && y < VH - 1 && ((x - 8.5) / 7.4) ** 2 + ((y - 6.5) / 5.4) ** 2 + (hash(x, y) - .5) * .14 < 1;
+const vobjAt = (x, y) => VOBJ.find(o => y === o.y && x >= o.x && x < o.x + o.w);
+const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
+const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
+const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.iy) / TS)];
+/* Fußpunkt (Mitte unten) und Klickfläche eines Dorf-Objekts in Kacheln */
+const OBJBOX = {trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
+const BUILTBOX = [1.8, 2.7];
+const builtAt = o => o.id ? S.build[o.id] : null;
+/* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, und alles bleibt erreichbar. */
+function findSpots() {
+  okSpots = new Set();
+  const near = (x, y) => VOBJ.some(o => x >= o.x - 1 && x <= o.x + o.w && Math.abs(y - o.y) <= 1) ||
+    VDECO.some(([, dx, dy]) => Math.floor(dx) === x && Math.floor(dy) === y);
+  for (let y = 1; y < VH - 1; y++) for (let x = 1; x < VW - 1; x++) {
+    let shore = false;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) shore = true;
+    if (shore || near(x, y) || (x === VP.x && y === VP.y)) continue;
+    if (reachAll(x, y)) okSpots.add(x + ',' + y);
+  }
+}
+function reachAll(bx, by) {
+  const seen = new Uint8Array(VW * VH), q = [[VP.x, VP.y]]; seen[VP.y * VW + VP.x] = 1;
+  while (q.length) {
+    const [x, y] = q.pop();
+    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if ((a === bx && b === by) || !vwalk(a, b) || seen[b * VW + a]) continue;
+      seen[b * VW + a] = 1; q.push([a, b]);
+    }
+  }
+  const ok = (x, y) => seen[y * VW + x] && !(x === bx && y === by);
+  return [...VOBJ, {x: bx, y: by, w: 1}].every(o => { for (let i = 0; i < o.w; i++) if (ok(o.x + i, o.y + 1) || ok(o.x + i, o.y - 1) || ok(o.x + i - 1, o.y) || ok(o.x + i + 1, o.y)) return true; return false; });
+}
+function setBuildMode(on) {
+  buildMode = on; site = null; rebuildObjs();
+  if (on) { findSpots(); toast(okSpots.size ? 'Tippe auf ein helles Feld. Dort kannst du bauen.' : 'Auf der Insel ist kein Platz mehr frei.'); }
+  sceneUi();
+}
+const newSpotId = () => { let i = 1; while (S.build['p' + i] || S.spots['p' + i]) i++; return 'p' + i; };
+function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }
+function vbfs() {
+  const prev = new Int32Array(VW * VH).fill(-2), q = [VP.y * VW + VP.x];
+  prev[q[0]] = -1;
+  for (let h = 0; h < q.length; h++) {
+    const i = q[h], x = i % VW, y = (i / VW) | 0;
+    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (!vwalk(a, b)) continue;
+      const j = b * VW + a; if (prev[j] !== -2) continue;
+      prev[j] = i; q.push(j);
+    }
+  }
+  return prev;
+}
+function vpath(prev, x, y) {
+  if (x < 0 || y < 0 || x >= VW || y >= VH) return null;
+  let i = y * VW + x; if (prev[i] === -2) return null;
+  const out = []; while (prev[i] !== -1) { out.push([i % VW, (i / VW) | 0]); i = prev[i]; }
+  return out.reverse();
+}
