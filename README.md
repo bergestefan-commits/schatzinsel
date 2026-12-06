@@ -10,7 +10,7 @@ Das Spiel läuft direkt im Browser: **https://schatzinsel.stefanberge.com/**
 
 Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ als App ablegen. Beim Start tippt jedes Kind auf seinen Namen (neue Spieler legen nur Eltern an); jeder Spieler hat einen eigenen Spielstand und eigene Minuten pro Tag (Standard 15). Danach ist für diesen Spieler Nacht bis zum nächsten Tag.
 
-Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (beim Start, im Menü und auf der Gute-Nacht-Tafel, geschützt mit einer Eltern-PIN) lassen sich Spieler anlegen, Namen und Minuten (bis 3 Stunden) ändern, pro Spieler eine eigene PIN festlegen (z. B. für das Konto eines Erwachsenen; nur auf diesem Gerät) und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
+Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (beim Start, im Menü und auf der Gute-Nacht-Tafel, geschützt mit einer Eltern-PIN) lassen sich Spieler anlegen, Namen und Minuten (bis 3 Stunden) ändern, pro Spieler die erlaubten Wochentage wählen und eine eigene PIN festlegen (z. B. für das Konto eines Erwachsenen; nur auf diesem Gerät) und ein Eltern-Konto anmelden; dann werden alle Spielstände zusätzlich in Supabase gesichert.
 
 ## Cloud-Sicherung mit Supabase einrichten
 
