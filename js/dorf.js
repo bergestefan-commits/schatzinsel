@@ -99,6 +99,7 @@ function drawVObj(o) {
     if (k) {
       bspr(k === 'home' ? HOME : BUILDINGS[k], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
       if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22);
+      if (k === 'schmiede') { plank(cx, cy - TS * 2.75, 'Schmiede', TS * .22); if (Math.sin(clock * 5) > .6) { g.fillStyle = '#ffb347'; circle(cx - TS * .45 + Math.random() * 6, cy - TS * .5 - Math.random() * 10, 2.5 * sc); } }
       if (k === 'ziegelei') {
         plank(cx, cy - TS * 2.75, 'Ziegelei', TS * .22);
         if (S.kiln.q) for (let i = 0; i < 4; i++) { const t = (clock * .5 + i / 4) % 1; g.fillStyle = `rgba(230,230,230,${(.6 * (1 - t)).toFixed(2)})`; circle(cx + TS * .55 + Math.sin(t * 6 + i) * 6 * sc, cy - TS * 2.2 - t * TS * 1.2, (5 + t * 10) * sc); }

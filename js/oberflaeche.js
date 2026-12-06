@@ -151,6 +151,28 @@ function stepKiln(dt) {
   checkTasks(); hud();
 }
 
+/* Schmiede: Spitzhacke verbessern mit Funden aus der Mine */
+const forgeHave = k => k === 'taler' ? S.money : k === 'stein' ? S.stone : own(k);
+const forgeName = k => k === 'taler' ? 'Taler' : k === 'stein' ? 'Stein' : ITEMS[k].n;
+function openForge() {
+  const next = S.pick + 1, r = FORGE[next];
+  if (!r) return openPanel(`<h2>Schmiede</h2><p>Du hast schon die <b>${PICKS[S.pick]}</b>. Besser geht es nicht!</p>`);
+  const ok = Object.keys(r).every(k => forgeHave(k) >= r[k]);
+  const need = Object.keys(r).map(k => `<span style="color:${forgeHave(k) >= r[k] ? '#2b6e35' : '#b3342a'}">${r[k]} ${forgeName(k)}</span>`).join(' · ');
+  openPanel(`<h2>Schmiede</h2><p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>.</p>
+    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>`);
+}
+function forge() {
+  const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
+  for (const k in r) {
+    if (k === 'taler') S.money -= r[k]; else if (k === 'stein') S.stone -= r[k];
+    else { let n = r[k]; for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
+  }
+  S.pick++; S.stats.forged = (S.stats.forged || 0) + 1; dirty = true; confetti();
+  toast('Geschmiedet: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.');
+  checkTasks(); hud(); openForge();
+}
+
 function openLager() {
   const keys = Object.keys(ITEMS).filter(k => S.store[k]);
   const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
@@ -220,6 +242,7 @@ $('#pbody').addEventListener('click', e => {
   const a = b.dataset.act;
   if (a === 'start') closePanel();
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
+  if (a === 'forge') forge();
   if (a === 'store') storeBag();
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {

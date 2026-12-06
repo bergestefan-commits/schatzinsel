@@ -32,7 +32,7 @@ Auf dem iPad in Safari öffnen und über „Teilen → Zum Home-Bildschirm“ al
 
 ## Stand
 
-Prototyp: laufen, graben auf 5 Ebenen, Händler, Aufgaben, Sammelbuch, Speichern. Bauen: Zelt wird zum eigenen Haus, über den Knopf „Bauen“ frei gewählte Plätze für weitere Häuser und ein Lager (ohne Lager Platz für 30 Holz und 30 Stein, mit Lager unbegrenzt; Schätze können dort abgelegt werden). Ziegel: Lehm in Ebene 1 graben, in der Ziegelei mit Kohle brennen oder beim Händler kaufen; das Steinhaus braucht Ziegel. Noch nicht drin: Bewohner, Gehalt.
+Prototyp: laufen, graben auf 5 Ebenen, Händler, Aufgaben, Sammelbuch, Speichern. Bauen: Zelt wird zum eigenen Haus, über den Knopf „Bauen“ frei gewählte Plätze für weitere Häuser und ein Lager (ohne Lager Platz für 30 Holz und 30 Stein, mit Lager unbegrenzt; Schätze können dort abgelegt werden). Ziegel: Lehm in Ebene 1 graben, in der Ziegelei mit Kohle brennen oder beim Händler kaufen; das Steinhaus braucht Ziegel. Schmiede: Spitzhacken aus eigenen Funden (Eisen, Kohle, Gold, Edelsteine) billiger verbessern. Noch nicht drin: Bewohner, Gehalt.
 
 ## Grafik
 

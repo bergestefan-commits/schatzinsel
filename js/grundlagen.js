@@ -22,6 +22,9 @@ const ORETAB = {
 };
 const PICKS = ['Holz-Spitzhacke', 'Stein-Spitzhacke', 'Eisen-Spitzhacke', 'Gold-Spitzhacke', 'Diamant-Spitzhacke'];
 const PICKPRICE = [0, 30, 120, 400, 1000];
+/* Schmiede: nächste Spitzhacke aus eigenen Funden plus ein paar Taler */
+const FORGE = [null, {stein: 10, taler: 10}, {eisen: 5, kohle: 3, taler: 40}, {gold: 3, kohle: 5, taler: 150}, {rubin: 1, saphir: 1, smaragd: 1, eisen: 5, taler: 300}];
+const hasSchmiede = () => Object.values(S.build).includes('schmiede');
 const PICKCOL = ['#a8743f', '#9a9a9a', '#d5dbe2', '#ffcc33', '#9ff3ff'];
 const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 25}, {n: 'Schubkarre', cap: 25, p: 80}];
 const HUT = {x0: 15, x1: 16}, MINEX = 18;
@@ -46,6 +49,7 @@ const BUILDINGS = {
   haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
   lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true},
   ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', cost: {holz: 40, stein: 40, taler: 100}, once: true},
+  schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
   steinhaus: {n: 'Steinhaus', d: 'Ein schönes Haus aus Ziegeln. Hier wohnt bald ein Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
