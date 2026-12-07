@@ -221,14 +221,14 @@ function openTasks() {
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
   openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
-    <button class="btn small" data-act="who">Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button>
+    <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button>
     <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
     <button class="btn small" data-act="copy">Spielstand kopieren</button>
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
     <button class="btn small" data-act="load">Laden</button>
     <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
     ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button> <button class="btn small soft" data-act="cheatbig">Großer Vorrat</button>' : ''}
-    <p style="margin-top:16px;font-size:14px;color:#6e5a44">Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
+    <p style="margin-top:16px;font-size:14px;color:#6e5a44">Version ${VERSION}. Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
   P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null; buildMode = false; site = null; rebuildObjs(); sceneUi();
@@ -250,7 +250,7 @@ $('#hStageC').addEventListener('click', () => { if (!picking && !asleep() && !NE
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
-  ({bag: openBag, tasks: openTasks, menu: openMenu, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }, folk: openFolkList})[o.dataset.open]();
+  ({bag: openBag, tasks: openTasks, menu: openMenu, who: openPicker, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }, folk: openFolkList})[o.dataset.open]();
 });
 $('#pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
