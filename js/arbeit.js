@@ -4,11 +4,11 @@
 const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
 const JOBS = {
   holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
-  berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz.', pay: 8, every: 30},
+  berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz. Du kannst ihn in eine Ebene schicken.', pay: 8, every: 30},
   handel: {n: 'Händlergehilfe', d: 'Hilft beim Händler. Verdient jeden Zahltag 15 Taler für dich.', pay: 5, earn: 15}
 };
 const CHEST = {x: 13, y: 5};
-const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478']};
+const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478'], lehm: ['Lehm', MATORE.lehm.c]};
 const working = f => JOBS[f.job] && !f.pause && !f.learn;
 const chestCount = () => Object.values(S.chest).reduce((a, b) => a + b, 0);
 /* Gehalt: Meister (Schule) bekommen die Hälfte mehr; wer gerade lernt, bekommt nichts */
@@ -16,9 +16,19 @@ const payOf = f => JOBS[f.job] && !f.learn ? Math.round(JOBS[f.job].pay * (f.ski
 const wages = () => S.folk.reduce((a, f) => a + payOf(f), 0);
 const WT = {};   /* Sekunden bis zum nächsten Ertrag, pro Bewohner (wird nicht gespeichert) */
 
-/* Bergmann: Stein und mit 40 % ein Schatz aus den Ebenen, die die Spitzhacke schafft */
-function mineFind() {
-  const bands = [1, 2, 3, 4, 5].filter(b => b <= S.pick + 1), b = bands[(Math.random() * bands.length) | 0], tab = ORETAB[b];
+/* Ebenen, in die schon gegraben wurde und die die Spitzhacke schafft: dahin kann man einen Bergmann schicken (2.12) */
+function dugBands() {
+  const s = new Set();
+  for (const i of S.dug) { const y = (i / W) | 0; if (y > SURF) s.add(band(y)); }
+  return [1, 2, 3, 4, 5].filter(b => s.has(b) && b <= S.pick + 1);
+}
+/* f.lvl = Ebene, in der der Bergmann gräbt; fehlt sie (oder geht sie nicht), gräbt er überall wie bisher */
+const bergLvl = f => f.lvl && dugBands().includes(f.lvl) ? f.lvl : 0;
+/* In Ebene 1 findet ein Bergmann, der nur dort gräbt, auch Lehm (so oft wie Salz) */
+const FOCUSTAB = {1: [...ORETAB[1], ['lehm', .07]]};
+/* Bergmann: Stein und mit 40 % ein Schatz aus seiner Ebene, sonst aus allen Ebenen, die die Spitzhacke schafft */
+function mineFind(lvl) {
+  const bands = [1, 2, 3, 4, 5].filter(b => b <= S.pick + 1), b = lvl || bands[(Math.random() * bands.length) | 0], tab = (lvl && FOCUSTAB[b]) || ORETAB[b];
   let v = Math.random() * tab.reduce((a, t) => a + t[1], 0);
   for (const [k, p] of tab) { if ((v -= p) <= 0) return k; }
   return tab[0][0];
@@ -33,7 +43,7 @@ function stepWork(dt) {
     WT[f.id] = j.every * pace(f);
     if (j.food) { S.food += j.food; S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
-    if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(), 1); }
+    if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(bergLvl(f)), 1); }
     workPop(f); dirty = true;
   }
   S.payT += dt;
@@ -72,7 +82,7 @@ function payNow(f) {
 function setJob(f, k) {
   if (k && !JOBS[k]) return;
   if (k && f.job !== k && jobUsed(k) >= jobSlots(k)) return toast(jobSlots(k) ? 'Hier ist schon jemand. Baue noch ' + einB(JOBS[k].at) + '!' : 'Dafür brauchst du erst ' + einB(JOBS[k].at) + '.');
-  f.job = k; delete WT[f.id]; dirty = true;
+  f.job = k; delete WT[f.id]; if (k !== 'berg') delete f.lvl; dirty = true;
   if (k) toast(f.n + ' ist jetzt ' + JOBS[k].n + '.');
   checkTasks(); hud();
 }
@@ -84,6 +94,7 @@ function takeChest() {
     let n = S.chest[k];
     if (k === 'holz') { n = Math.min(n, Math.max(0, matCap() - S.wood)); S.wood += n; }
     else if (k === 'stein') { n = Math.min(n, Math.max(0, matCap() - S.stone)); S.stone += n; }
+    else if (k === 'lehm') { n = Math.min(n, Math.max(0, matCap() - S.clay)); S.clay += n; }
     else if (hasLager()) { S.store[k] = (S.store[k] || 0) + n; }
     else { n = Math.min(n, Math.max(0, cap() - bagCount())); if (n) S.inv[k] = (S.inv[k] || 0) + n; }
     if (n) { S.chest[k] -= n; got += n; if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n; }
@@ -129,9 +140,9 @@ function openFolkList() {
     const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
       `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
+      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
       ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
-      <span class="jobs">${jobs}</span></div>`;
+      <span class="jobs">${jobs}</span>${f.job === 'berg' ? lvlButtons(f) : ''}</div>`;
   }).join('');
   const w = wages();
   openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
@@ -141,11 +152,26 @@ function openFolkList() {
     <h3>Berufe</h3>${Object.keys(JOBS).filter(jobShown).map(k => { const j = JOBS[k]; return `<p><b>${j.n}</b> (${j.pay} Taler Gehalt): ${j.d}${j.at ? ` ${jobSlots(k) ? 'Du hast ' + jobSlots(k) + '× ' + BUILDINGS[j.at].n + '.' : 'Dafür brauchst du ' + einB(j.at) + '.'}` : ''}</p>`; }).join('')}
     ${stageOf() >= 3 ? '<p>Fröhliche Bewohner arbeiten schneller, mürrische langsamer.</p>' : ''}`);
 }
+/* Knöpfe: in welcher Ebene gräbt der Bergmann? Nur Ebenen, in die du schon gegraben hast */
+function lvlButtons(f) {
+  const bs = dugBands(), cur = bergLvl(f);
+  if (!bs.length) return '';
+  return `<span class="jobs lvls"><small>Gräbt in:</small><button class="btn small${cur ? ' soft' : ''}" data-act="lvl:${esc(f.id)}:0">Überall</button>` +
+    bs.map(b => `<button class="btn small${cur === b ? '' : ' soft'}" data-act="lvl:${esc(f.id)}:${b}">Ebene ${b}</button>`).join('') + '</span>';
+}
+function setLvl(f, b) {
+  b = +b || 0;
+  if (b && !dugBands().includes(b)) return;
+  if (b) f.lvl = b; else delete f.lvl;
+  MW[f.id] = null; dirty = true;
+  toast(b ? f.n + ' gräbt jetzt in Ebene ' + b + '.' + (b === 1 ? ' Dort gibt es auch Lehm.' : '') : f.n + ' gräbt jetzt überall.');
+}
 function workAct(a) {
   if (a === 'chest') { takeChest(); return true; }
   if (a === 'folklist') { openFolkList(); return true; }
   const [c, id, k] = a.split(':'), f = S.folk.find(x => x.id === id);
   if (c === 'job' && f) { setJob(f, k); openFolkList(); return true; }
+  if (c === 'lvl' && f) { setLvl(f, k); openFolkList(); return true; }
   if (schoolAct(a)) return true;
   if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
   if (c === 'folk' && f) { openFolk(f); return true; }
@@ -209,12 +235,13 @@ function drawCarry(f, w, px, py, sc) {
 }
 /* In der Mine: arbeitende Bergleute stehen an Tunnelwänden und hacken */
 const MW = {};
-function mineSpot() {
+function mineSpot(lvl) {
   const c = [];
   for (const i of S.dug) {
     const x = i % W, y = (i / W) | 0;
-    if (stand(x, y) && (solid(tl(x - 1, y)) || solid(tl(x + 1, y)))) c.push([x, y]);
+    if (stand(x, y) && (solid(tl(x - 1, y)) || solid(tl(x + 1, y))) && (!lvl || (y > SURF && band(y) === lvl))) c.push([x, y]);
   }
+  if (!c.length && lvl) return mineSpot(0);
   if (!c.length) return [MINEX + 3 + ((Math.random() * 4) | 0), SURF - 1];
   return c[(Math.random() * c.length) | 0];
 }
@@ -224,7 +251,7 @@ function drawMineFolk() {
     if (f.job !== 'berg' || !working(f)) continue;
     let m = MW[f.id];
     if (!m || clock > m.until || !stand(m.x, m.y)) {
-      const [x, y] = mineSpot(); m = MW[f.id] = {x, y, until: clock + 12 + Math.random() * 10};
+      const [x, y] = mineSpot(bergLvl(f)); m = MW[f.id] = {x, y, until: clock + 12 + Math.random() * 10};
       m.dir = solid(tl(x + 1, y)) ? 1 : solid(tl(x - 1, y)) ? -1 : (Math.random() < .5 ? -1 : 1);
     }
     const px = m.x * T + T / 2 - cam.x, py = m.y * T + T - cam.y - T * .06;

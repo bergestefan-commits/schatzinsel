@@ -140,7 +140,7 @@ function finishBuild(a) {
   if (a.castle) return finishCastle(a);
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
-  confetti(); toast(a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
+  confetti(); toast(a.up ? 'Ausgebaut! Jetzt ist mehr Platz.' : a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
   dirty = true; checkTasks(); hud();
 }
 
@@ -275,7 +275,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) return startBuild(b.dataset.build);
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && S && (folkAct(a) || workAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a) || upAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
