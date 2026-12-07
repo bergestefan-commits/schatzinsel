@@ -80,3 +80,4 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .tage{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
 .tag{min-width:48px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#a99a80;font-size:16px}
 .tag.on{background:#3d9a4a;border-color:#2b6e35;color:#fff}
+.dur{width:38px;height:8px;border-radius:4px;background:rgba(42,29,18,.25);overflow:hidden;display:inline-block;flex:none}.dur>i{display:block;height:100%;border-radius:4px}.dur[hidden]{display:none}

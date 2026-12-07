@@ -26,6 +26,15 @@ const PICKPRICE = [0, 30, 120, 400, 1000];
 const FORGE = [null, {stein: 10, taler: 10}, {eisen: 5, kohle: 3, taler: 40}, {gold: 3, kohle: 5, taler: 150}, {rubin: 1, saphir: 1, smaragd: 1, eisen: 5, taler: 300}];
 const hasSchmiede = () => Object.values(S.build).includes('schmiede');
 const PICKCOL = ['#a8743f', '#9a9a9a', '#d5dbe2', '#ffcc33', '#9ff3ff'];
+/* 1.13 Abnutzung: so oft kann man mit der Spitzhacke Stein graben (Erde zählt nicht). Die Holz-Spitzhacke hält ewig,
+   damit Moritz nie ohne Hacke dasteht. Ist eine bessere Hacke verbraucht, gräbt man mit der nächstschlechteren weiter.
+   Ab einem Viertel Rest ist sie stumpf und gräbt etwas langsamer. Reparieren: Händler voller Preis, Schmiede halber Preis,
+   jeweils nur für den verbrauchten Teil. Gespeichert: S.wear = Anzahl Grabungen mit der jetzigen Hacke. */
+const PICKDUR = [0, 200, 300, 400, 500];
+const REPAIRPRICE = [0, 10, 40, 120, 300];
+const pickLeft = () => S.pick ? Math.max(0, PICKDUR[S.pick] - S.wear) : Infinity;
+const pickDull = () => S.pick > 0 && pickLeft() <= PICKDUR[S.pick] / 4;
+const repairCost = smith => S.pick && S.wear ? Math.max(1, Math.ceil(REPAIRPRICE[S.pick] * S.wear / PICKDUR[S.pick] / (smith ? 2 : 1))) : 0;
 const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 25}, {n: 'Schubkarre', cap: 25, p: 80}];
 const HUT = {x0: 15, x1: 16}, MINEX = 18;
 const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];

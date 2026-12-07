@@ -10,10 +10,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#47aba9">
-<meta name="schatzinsel-version" content="29">
+<meta name="schatzinsel-version" content="30">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/spiel.css?v=11">
+<link rel="stylesheet" href="css/spiel.css?v=12">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -27,7 +27,7 @@
   <div class="chip" id="hFoodC" hidden><i class="ic foodi"></i><b id="hFood">0</b> Essen</div>
   <div class="chip" id="hFolkC" hidden><i class="ic folki"></i><b id="hFolk">0</b> Bewohner</div>
   <div class="chip tap" id="hStageC"><i class="ic stagei"></i>Stufe <b id="hStage">1</b> <span id="hStageN">Zelt</span></div>
-  <div class="chip"><i class="ic" id="hPickC"></i><span id="hPick">Holz-Spitzhacke</span></div>
+  <div class="chip tap" id="hPickW"><i class="ic" id="hPickC"></i><span id="hPick">Holz-Spitzhacke</span><i class="dur" id="hDur" hidden><i></i></i></div>
 </div>
 <div id="goal"><small>Nächstes Ziel</small><span id="goalT"></span><i id="goalD"></i></div>
 <div id="btns">
@@ -42,10 +42,10 @@
 <div id="panel" hidden><div class="card"><button class="x" id="close" aria-label="Schließen">✕</button><div id="pbody"></div></div></div>
 <div id="toast"></div>
 
-<script src="js/grundlagen.js?v=11"></script>
-<script src="js/welt.js?v=12"></script>
-<script src="js/handlung.js?v=13"></script>
-<script src="js/oberflaeche.js?v=15"></script>
+<script src="js/grundlagen.js?v=12"></script>
+<script src="js/welt.js?v=13"></script>
+<script src="js/handlung.js?v=14"></script>
+<script src="js/oberflaeche.js?v=16"></script>
 <script src="js/eingabe.js?v=11"></script>
 <script src="js/dorf.js?v=12"></script>
 <script src="js/nebel.js?v=1"></script>
