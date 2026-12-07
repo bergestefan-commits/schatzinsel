@@ -53,6 +53,8 @@ function wolkeAbmelden() {
 
 const lesen = k => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
 const schreiben = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
+/* Zeitpunkt der letzten PIN-Änderung; PINs von vor diesem Feld zählen als 1 */
+const pinZeit = p => p.pinT || (p.pin ? 1 : 0);
 const aktiv = id => ME && ME.id === id && !picking;
 /* Eine Zeile der Tabelle "spieler": Vorname, Minuten pro Tag, Spielstand und heutige Spielzeit */
 function zeile(p) {
@@ -60,7 +62,7 @@ function zeile(p) {
   const st = aktiv(p.id) && S ? S : lesen(KEY + ':' + p.id), tg = aktiv(p.id) ? DAY : lesen(DAYKEY + ':' + p.id);
   if (st) r.stand = st;
   /* Spieltage und PIN-Hash (nie die PIN selbst) reisen im Feld "tag" mit (kein eigenes Feld in der Tabelle nötig) */
-  if (tg || p.tage || p.pin) r.tag = Object.assign({}, tg || {}, {tage: p.tage || null, pin: p.pin || null});
+  if (tg || p.tage || p.pin || p.pinT) r.tag = Object.assign({}, tg || {}, {tage: p.tage || null, pin: p.pin || null, pinT: pinZeit(p)});
   return r;
 }
 const hochladen = (p, keepalive) => api('/rest/v1/spieler?on_conflict=id', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: zeile(p)});
@@ -83,8 +85,10 @@ async function wolkeAbgleich() {
       else if (!WQ.offen.includes(r.id)) { p.name = r.name; p.min = r.minuten; }
       if (r.tag && 'tage' in r.tag && !WQ.offen.includes(r.id)) { if (Array.isArray(r.tag.tage)) p.tage = r.tag.tage; else delete p.tage; }
       /* PIN: Cloud gilt, außer hier wurde gerade etwas geändert. Kennt die Cloud die PIN noch nicht (Stand vor diesem Update), wird sie hochgeladen. */
-      if (r.tag && 'pin' in r.tag && !WQ.offen.includes(r.id)) { if (r.tag.pin && r.tag.pin.hash) p.pin = r.tag.pin; else delete p.pin; }
-      else if (p.pin) wolkeMerken(r.id);
+      /* PIN: Die jüngere Änderung (Festlegen oder Entfernen, Zeit pinT) gewinnt. Ein Gerät, das die PIN nie kannte (pinT 0), löscht sie nie. */
+      const cz = r.tag ? (r.tag.pinT || (r.tag.pin && r.tag.pin.hash ? 1 : 0)) : 0, lz = pinZeit(p);
+      if (cz > lz) { if (r.tag.pin && r.tag.pin.hash) p.pin = r.tag.pin; else delete p.pin; p.pinT = cz; }
+      else if (lz > cz || (p.pin && !(r.tag && r.tag.pin))) wolkeMerken(r.id);
       if (aktiv(r.id)) { DAY_LIMIT = p.min * 60; if (r.tag && r.tag.date === DAY.date && r.tag.played > DAY.played) DAY.played = r.tag.played; continue; }
       const st = lesen(KEY + ':' + r.id);
       if (r.stand && (!st || (r.stand.time || 0) > (st.time || 0) + 1)) schreiben(KEY + ':' + r.id, r.stand);

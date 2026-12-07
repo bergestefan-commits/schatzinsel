@@ -158,7 +158,7 @@ async function savePlayerPin(id) {
   if (!p) return openParents();
   if (!pinOk(p1)) return toast('Die PIN braucht 4 bis 8 Ziffern.');
   if (p1 !== p2) return toast('Die beiden PINs sind verschieden.');
-  const salt = newId(); p.pin = {salt, hash: await pinHash(p1, salt)}; playerChanged(p); wolkeAbgleich();
+  const salt = newId(); p.pin = {salt, hash: await pinHash(p1, salt)}; p.pinT = Date.now(); playerChanged(p); wolkeAbgleich();
   openParents('PIN für ' + p.name + ' gespeichert.');
 }
 function openParents(msg) {
@@ -222,7 +222,7 @@ $('#pbody').addEventListener('click', async e => {
     playerChanged(p); b.classList.toggle('on', tagErlaubt(p, i)); b.setAttribute('aria-pressed', tagErlaubt(p, i));
     return;
   }
-  if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; playerChanged(p); wolkeAbgleich(); openParents('PIN für ' + p.name + ' entfernt.'); }
+  if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; p.pinT = Date.now(); playerChanged(p); wolkeAbgleich(); openParents('PIN für ' + p.name + ' entfernt.'); }
   if (a === 'pinreset') openPinSetup('', 'vergessen');
   if (a === 'pinchange') openPinSetup('', 'aendern');
   if (a === 'pinsave') savePin(b);
