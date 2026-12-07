@@ -21,6 +21,8 @@ function hud() {
   $('#hStage').textContent = stageOf(); $('#hStageN').textContent = stageName(stageOf());
   $('#hPick').textContent = PICKS[S.pick];
   $('#hPickC').style.background = PICKCOL[S.pick];
+  const dur = $('#hDur'); dur.hidden = !S.pick;
+  if (S.pick) { const f = pickLeft() / PICKDUR[S.pick]; dur.firstChild.style.width = Math.round(f * 100) + '%'; dur.firstChild.style.background = f > .5 ? '#3fa34d' : f > .25 ? '#e7a325' : '#d2412f'; }
   const t = TASKS.find(t => !S.done.includes(t.id));
   $('#goalT').textContent = t ? t.t + (t.n ? ' (' + t.n() + ')' : '') : 'Alles geschafft!';
   $('#goalD').textContent = t ? t.d : 'Du hast alle Aufgaben geschafft!';
@@ -46,6 +48,7 @@ function openShop() {
   if (S.clay) sell += sellRow(blobSvg(MATORE.lehm.c), 'lehm', S.clay, 'Lehm', CLAY_SELL, 'Daraus brennt die Ziegelei Ziegel');
   if (S.brick) sell += sellRow(blobSvg('#b5482e'), 'ziegel', S.brick, 'Ziegel', BRICK_SELL, 'Brauchst du zum Bauen');
   const offer = [];
+  if (repairCost()) offer.push([pickSvg(PICKCOL[S.pick]), PICKS[S.pick] + ' reparieren', 'Hält noch ' + pickLeft() + ' Mal. Danach wieder ' + PICKDUR[S.pick] + ' Mal.' + (hasSchmiede() ? ' In der Schmiede ist es billiger.' : ''), repairCost(), 'repair', 'Reparieren']);
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
@@ -53,7 +56,7 @@ function openShop() {
   const canBuy = (k, n) => S.money >= n * MATBUY[k].p && (MATBUY[k].nocap || MATBUY[k].get() + n <= matCap());
   const matRow = k => { const m = MATBUY[k]; return `<div class="row">${blobSvg(m.c)}<span class="nm">${m.n}<small>${m.d}</small></span><span class="pr">je ${m.p} Taler</span><span class="sb">${[1, 5, 10].map(n => `<button class="btn small" data-buy="${k}:${n}" ${canBuy(k, n) ? '' : 'disabled'}>${n}</button>`).join('')}</span></div>`; };
   const full = !hasLager() && Object.keys(MATBUY).some(k => !MATBUY[k].nocap && MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
-  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>Kaufen</button></div>`).join('');
+  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>${o[5] || 'Kaufen'}</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -82,7 +85,8 @@ function buy(code) {
     S.money -= n * mt.p; mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
     toast('+' + n + ' ' + mt.n); dirty = true; checkTasks(); hud(); return openShop();
   }
-  if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
+  if (k === 'repair' && repairCost() && S.money >= repairCost()) repairPick(repairCost());
+  else if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; S.wear = 0; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
   else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
   else if (k === 'lantern' && S.money >= 50) { S.money -= 50; S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
   else return;
@@ -170,11 +174,13 @@ function stepKiln(dt) {
 const forgeHave = k => k === 'taler' ? S.money : k === 'stein' ? S.stone : own(k);
 const forgeName = k => k === 'taler' ? 'Taler' : k === 'stein' ? 'Stein' : ITEMS[k].n;
 function openForge() {
-  const next = S.pick + 1, r = FORGE[next];
-  if (!r) return openPanel(`<h2>Schmiede</h2><p>Du hast schon die <b>${PICKS[S.pick]}</b>. Besser geht es nicht!</p>`);
+  const next = S.pick + 1, r = FORGE[next], c = repairCost(true);
+  const fix = c ? `<div class="row">${pickSvg(PICKCOL[S.pick])}<span class="nm">Reparieren<small>Hält noch ${pickLeft()} Mal. Danach wieder ${PICKDUR[S.pick]} Mal.</small></span><span class="pr">${c} Taler</span><button class="btn small" data-act="repair" ${S.money >= c ? '' : 'disabled'}>Reparieren</button></div>` : '';
+  const mine = `<p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>${S.pick ? ' (hält noch ' + pickLeft() + ' Mal)' : ''}.</p>`;
+  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>`);
   const ok = Object.keys(r).every(k => forgeHave(k) >= r[k]);
   const need = Object.keys(r).map(k => `<span style="color:${forgeHave(k) >= r[k] ? '#2b6e35' : '#b3342a'}">${r[k]} ${forgeName(k)}</span>`).join(' · ');
-  openPanel(`<h2>Schmiede</h2><p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>.</p>
+  openPanel(`<h2>Schmiede</h2>${mine}${fix}
     <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>`);
 }
 function forge() {
@@ -183,9 +189,18 @@ function forge() {
     if (k === 'taler') S.money -= r[k]; else if (k === 'stein') S.stone -= r[k];
     else { let n = r[k]; for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
   }
-  S.pick++; S.stats.forged = (S.stats.forged || 0) + 1; dirty = true; confetti();
+  S.pick++; S.wear = 0; S.stats.forged = (S.stats.forged || 0) + 1; dirty = true; confetti();
   toast('Geschmiedet: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.');
   checkTasks(); hud(); openForge();
+}
+
+function repairPick(c) {
+  S.money -= c; S.wear = 0; S.stats.repaired = (S.stats.repaired || 0) + 1; dirty = true;
+  toast('Repariert! Deine ' + PICKS[S.pick] + ' ist wieder wie neu.');
+}
+function pickInfo() {
+  if (!S.pick) return toast('Die Holz-Spitzhacke geht nie kaputt.');
+  toast(PICKS[S.pick] + ': hält noch ' + pickLeft() + ' Mal' + (pickDull() ? '. Sie ist stumpf, lass sie reparieren!' : '.'));
 }
 
 function openLager() {
@@ -227,7 +242,7 @@ function openMenu() {
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
     <button class="btn small" data-act="load">Laden</button>
     <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
-    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button> <button class="btn small soft" data-act="cheatbig">Großer Vorrat</button>' : ''}
+    ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button> <button class="btn small soft" data-act="cheatbig">Großer Vorrat</button> <button class="btn small soft" data-act="cheatwear">Hacke fast kaputt</button>' : ''}
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Version ${VERSION}. Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
 function openSleep() {
@@ -246,6 +261,7 @@ function openIntro() {
 }
 
 $('#close').addEventListener('click', closePanel);
+$('#hPickW').addEventListener('click', () => { if (!picking && S) pickInfo(); });
 $('#hStageC').addEventListener('click', () => { if (!picking && !asleep() && !NEWCOMER && S) openStage(); });
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
@@ -262,12 +278,14 @@ $('#pbody').addEventListener('click', e => {
   if (a && S && (folkAct(a) || workAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
+  if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
   if (a === 'stage') openStage();
   if (a === 'castle') buildCastle();
   if (a === 'fest') startFest();
   if (a === 'store') storeBag();
   if (a === 'cheatpay' && PREVIEW) { S.payT = PAYDAY - 1; closePanel(); }
   if (a === 'cheatbig' && PREVIEW) { S.wood += 200; S.stone += 200; S.brick += 80; S.money += 2000; S.food += 30; S.store.gold = (S.store.gold || 0) + 5; dirty = true; checkTasks(); hud(); toast('Großer Vorrat!'); }
+  if (a === 'cheatwear' && PREVIEW) { if (!S.pick) S.pick = 2; S.wear = PICKDUR[S.pick] - 12; dirty = true; hud(); toast(PICKS[S.pick] + ' hält nur noch 12 Mal.'); }
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
   if (a === 'copy') {
     const code = exportCode();

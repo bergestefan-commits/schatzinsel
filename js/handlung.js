@@ -130,8 +130,8 @@ function startAct(a) {
   if (a.type === 'dig') {
     const t = tl(a.x, a.y); if (!solid(t)) return;
     if (a.x !== P.x) P.dir = Math.sign(a.x - P.x);
-    const b = band(a.y), soft = t === GRASS || t === DIRT ? .65 : 1;
-    P.act = {...a, t: 0, dur: Math.max(.25, (.85 - .15 * (S.pick + 1 - b)) * soft)};
+    const b = band(a.y), soft = t === GRASS || t === DIRT ? .65 : 1, dull = pickDull() && t === STONE ? 1.4 : 1;
+    P.act = {...a, t: 0, dur: Math.max(.25, (.85 - .15 * (S.pick + 1 - b)) * soft) * dull};
   }
 }
 function startVAct(a) {
@@ -171,8 +171,23 @@ function finishAct() {
     else if (!S.fullNote || S.time - S.fullNote > 20) { S.fullNote = S.time; toast(fullMsg('Steine')); }
   }
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
+  const hard = tile[i] === STONE;
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  if (hard) wearPick();
   dirty = true; checkTasks(); hud();
+}
+/* 1.13: Jede Grabung in Stein nutzt die Spitzhacke ab. Früh warnen, verbraucht = eine Stufe zurück, nie ganz ohne Hacke. */
+function wearPick() {
+  if (!S.pick) return;
+  S.wear++;
+  const max = PICKDUR[S.pick], left = max - S.wear;
+  if (left <= 0) {
+    const old = PICKS[S.pick]; S.pick--; S.wear = 0; S.stats.broken = (S.stats.broken || 0) + 1;
+    burst(P.fx + .5, P.fy + .3, PICKCOL[S.pick + 1], 16);
+    return toast('Oh nein, deine ' + old + ' ist kaputt! Du gräbst mit der ' + PICKS[S.pick] + ' weiter.');
+  }
+  if (left === Math.floor(max / 4)) toast('Deine Spitzhacke wird stumpf. Lass sie beim Händler oder in der Schmiede reparieren!');
+  else if (left === 10) toast('Achtung! Deine Spitzhacke hält nur noch 10 Mal. Dann ist sie kaputt.');
 }
 
 /* ---------- Aufgaben ---------- */
