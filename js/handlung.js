@@ -83,7 +83,7 @@ function tapVillage(sx, sy) {
   if (VP.act) return;
   if (site) { site = null; rebuildObjs(); }
   if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
-  const list = VOBJ.slice().sort((a, b) => b.y - a.y);
+  const list = VOBJ.filter(o => seen(o.x, o.y)).sort((a, b) => b.y - a.y);
   for (const o of list) {
     const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : o.k === 'castle' && S.castle >= 2 ? [3.2, 2.8] : OBJBOX[o.k];
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
@@ -185,10 +185,12 @@ const TASKS = [
   {id: 'sell', t: 'Verkaufe beim Händler', d: 'Geh hoch ins Dorf und tippe auf das Haus des Händlers.', ok: () => S.stats.sold >= 1},
   {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Du bist jetzt ein echter Schatzsucher!'},
   {id: 'tree', t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du zum Bauen.', ok: () => S.stats.wood >= 1},
+  {id: 'nebel', t: 'Finde 3 Kisten im Nebel', d: 'Lauf in den Nebel. Dort liegen kleine Kisten mit Schätzen.', ok: () => S.funde.length >= 3, n: () => Math.min(3, S.funde.length) + ' von 3'},
   {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
   {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home},
   {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
+  {id: 'insel', t: 'Erforsche die ganze Insel', d: 'Lauf überall hin, bis kein Nebel mehr da ist.', ok: () => fogClear, n: () => Math.min(99, Math.floor(explored() * 100)) + ' %'},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
   {id: 'bewohner', t: 'Ein Bewohner zieht ein', d: 'Wenn ein Haus fertig ist, kommt jemand mit dem Boot. Warte im Dorf.', ok: () => S.folk.length >= 1, stage: 'Jetzt bist du nicht mehr allein auf der Insel!'},

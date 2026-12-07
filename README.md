@@ -33,6 +33,7 @@ Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand und die heutige Spie
   - `oberflaeche.js` – Anzeige oben, Händler, Bauen, Lager, Rucksack, Menü
   - `eingabe.js` – Kamera, Finger und Maus, Laufen
   - `dorf.js` und `mine.js` – Zeichnen von Dorf und Mine
+  - `nebel.js` – Nebel über dem unerforschten Teil der Insel und kleine Kisten zum Finden (1.15)
   - `wolke-config.js` – Supabase-Adresse und Publishable key (leer = nur lokal)
   - `wolke.js` – Anmeldung des Eltern-Kontos und Abgleich der Spielstände mit Supabase (direkt per fetch, ohne Zusatz-Paket)
   - `spieler.js` – Spielerauswahl, Spielstand pro Spieler, Übernahme des alten Spielstands (wird „Moritz“), Eltern-Bereich

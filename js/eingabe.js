@@ -66,7 +66,7 @@ function update(dt) {
     }
     else if (VP.path.length) {
       const sd = VP.path[0][0] - VP.fx; if (Math.abs(sd) > .01) VP.dir = Math.sign(sd);
-      stepWalker(VP, dt, 3.5, () => { dirty = true; });
+      stepWalker(VP, dt, 3.5, () => { dirty = true; fogStep(); });
     } else if (VP.pending) { const a = VP.pending; VP.pending = null; startVAct(a); }
   }
   if (cam.follow) {
