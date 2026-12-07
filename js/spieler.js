@@ -63,7 +63,7 @@ function playAs(p) {
   DAY = {date: today(), played: dayOf(p)};
   load(); checkTasks(); hud();
   picking = false; $('#close').hidden = false; $('#panel').hidden = true;
-  toast('Hallo ' + p.name + '!');
+  toast('Hallo ' + p.name + '!'); $('#btnWho').textContent = p.name + ' abmelden';
   if (asleep()) openSleep(); else if (!S.intro) openIntro();
   startLoop();
 }

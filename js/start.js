@@ -50,9 +50,22 @@ function frame(now) {
 let looping = false;
 function startLoop() { if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); } }
 /* Start: Spieler laden (alter Spielstand wird Moritz), dann fragen, wer spielt */
-resize(); loadPlayers(); takeOldSave(); openPicker();
+/* Neue Version da? Die App vom Home-Bildschirm bleibt oft tagelang offen und lädt Änderungen sonst nicht.
+   version.txt wird ohne Zwischenspeicher geholt; weicht sie ab, wird gespeichert und neu geladen (höchstens einmal pro Version). */
+const VERSION = (document.querySelector('meta[name="schatzinsel-version"]') || {}).content || '?';
+async function neueVersion() {
+  try {
+    const r = await fetch('version.txt?' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+    const v = (await r.text()).trim();
+    if (!/^\w+$/.test(v) || v === VERSION || sessionStorage.getItem('schatzinsel-neu') === v) return;
+    sessionStorage.setItem('schatzinsel-neu', v);
+    if (ME && S && !picking) save();
+    location.replace(location.pathname + '?v=' + v);
+  } catch (e) {}
+}
+resize(); loadPlayers(); takeOldSave(); openPicker(); neueVersion();
 const away = () => { if (ME && S && !picking) { save(); wolkeSchnell(); } sperren(); };
 /* Spieler mit PIN: Wird die App verlassen oder das iPad gesperrt, ist die PIN beim Zurückkommen wieder nötig */
 function sperren() { if (ME && ME.pin && frei === ME.id) { frei = null; if (!picking) { pause(); openPlayerPin(ME); } } }
 addEventListener('pagehide', away);
-document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (SESSION) wolkeAbgleich(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else { neueVersion(); if (SESSION) wolkeAbgleich(); } });
