@@ -30,7 +30,7 @@ function resetFolk() {
 /* Anlegestelle: Strand im Süden der Insel, möglichst in der Mitte */
 function landing() {
   let best = null;
-  for (let x = 4; x <= 13; x++) for (let y = VH - 2; y > 0; y--) {
+  for (let x = 4; x <= 11; x++) for (let y = VH - 2; y > 0; y--) {
     if (!vland(x, y)) continue;
     if (vwalk(x, y) && vpath(vbfs(), x, y) && (!best || Math.abs(x - 8.5) < Math.abs(best[0] - 8.5))) best = [x, y];
     break;

@@ -164,7 +164,7 @@ function go(w, spot, ph) {
   w.path = p; w.ph = ph;
 }
 function pickTree(w) {
-  const trees = VOBJ.filter(o => o.k === 'tree' && treeUp(o.x + ',' + o.y) && nearFree(o).length)
+  const trees = VOBJ.filter(o => o.k === 'tree' && seen(o.x, o.y) && treeUp(o.x + ',' + o.y) && nearFree(o).length)
     .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y));
   return trees[(Math.random() * Math.min(3, trees.length)) | 0];
 }

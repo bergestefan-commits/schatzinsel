@@ -31,10 +31,12 @@ const HUT = {x0: 15, x1: 16}, MINEX = 18;
 const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];
 const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
-const VW = 18, VH = 13;
+/* Die Insel ist seit 1.15 etwa 3-mal so groß. Der alte Teil (18 x 13, links oben) behält seine Koordinaten, neu ist das Land im Osten und Süden. */
+const VW = 34, VH = 22, OLDVW = 18, OLDVH = 13;
 const BASEOBJ = [
   {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', id: 'burg', x: 12, y: 9, w: 2},
-  ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
+  ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6],
+    [20, 4], [23, 5], [26, 7], [28, 10], [22, 7], [18, 12], [24, 11], [28, 14], [21, 16], [17, 15], [26, 16], [29, 13]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
 /* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
 const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
@@ -42,7 +44,8 @@ let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set();
 function rebuildObjs() {
   VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(S.folk.length ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
 }
-const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2]];
+const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2],
+  ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11]];
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
@@ -71,7 +74,7 @@ const own = k => (S.inv[k] || 0) + (S.store[k] || 0);
 
 const BUILD_TIME = 4;
 const PREVIEW = false;
-const VWROCK = [[0, 1], [17, 11], [16.6, 0.4], [0.3, 11.2], [17.2, 5]];
+const VWROCK = [[0, 1], [16.6, 0.4], [0.3, 11.2], [32, 11], [13, 17], [25, 19], [28, 2]];
 const VSTART = {x: 8, y: 9}, VMINE = {x: 12, y: 5};
 const ATLAS = {"grass":[0,0,256,256,1],"tree1":[258,0,192,256,8],"tree2":[0,258,192,256,8],"stump":[1538,258,192,256,1],"stump3":[1732,258,192,256,1],"b_castle":[0,516,320,256,1],"b_tower":[322,516,128,256,1],"foam":[452,516,192,192,8],"tree3":[0,774,192,192,8],"b_house1":[1538,774,128,192,1],"b_house2":[1668,774,128,192,1],"b_house3":[1798,774,128,192,1],"y_house3":[0,968,128,192,1],"cloud1":[130,968,495,157,1],"sheep":[627,968,128,128,6],"gold":[1397,968,128,128,1],"bush":[0,1162,128,128,8],"p_idle":[0,1292,128,104,8],"p_run":[1026,1292,128,104,6],"p_idle_pick":[0,1398,128,104,8],"p_run_pick":[1026,1398,128,104,6],"p_pick":[0,1504,128,104,6],"p_axe":[770,1504,128,104,6],"trader":[0,1610,128,104,8],"rock":[1026,1610,64,64,1],"wrock":[0,1716,64,64,16],"cloud4":[1026,1716,106,57,1]};
 const ART = new Image(); let artReady = false;
@@ -129,7 +132,9 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const inMine = () => S.scene === 'mine';
 
 /* ---------- Dorf: Karte, Wege, Umrechnung ---------- */
-const vland = (x, y) => x >= 1 && y >= 1 && x < VW - 1 && y < VH - 1 && ((x - 8.5) / 7.4) ** 2 + ((y - 6.5) / 5.4) ** 2 + (hash(x, y) - .5) * .14 < 1;
+/* Insel = alte Ellipse plus drei neue (1.15). Die alte Ellipse bleibt genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
+const VBLOBS = [[8.5, 6.5, 7.4, 5.4], [21, 8, 8, 5.5], [19, 14.5, 7, 4.5], [26.5, 13, 4.5, 5]];
+const vland = (x, y) => x >= 1 && y >= 1 && x < VW - 1 && y < VH - 1 && VBLOBS.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y) - .5) * .14 < 1);
 const vobjAt = (x, y) => VOBJ.find(o => y === o.y && x >= o.x && x < o.x + o.w);
 const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
@@ -147,7 +152,7 @@ function findSpots() {
   for (let y = 1; y < VH - 1; y++) for (let x = 1; x < VW - 1; x++) {
     let shore = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) shore = true;
-    if (shore || near(x, y) || (x === VP.x && y === VP.y)) continue;
+    if (shore || !seen(x, y) || near(x, y) || (x === VP.x && y === VP.y)) continue;
     if (reachAll(x, y)) okSpots.add(x + ',' + y);
   }
 }
