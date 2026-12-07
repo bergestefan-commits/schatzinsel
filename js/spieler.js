@@ -3,7 +3,7 @@
    Gespeichert wird pro Spieler unter KEY + ':' + id und DAYKEY + ':' + id. Es werden nur Vornamen gespeichert. */
 const PKEY = KEY + '-spieler', MAXPLAYERS = 6, MINUTES = [0, 10, 15, 20, 30, 45, 60, 90, 120, 180];
 const minLabel = m => !m ? 'heute nicht' : m < 60 ? m + ' Minuten' : m === 60 ? '1 Stunde' : (m / 60).toString().replace('.', ',') + ' Stunden';
-let PLAYERS = [], fromGame = false;
+let PLAYERS = [], fromGame = false, frei = null; /* frei = id des Spielers, dessen PIN gerade eingegeben wurde */
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'})[c]);
 const cleanName = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, 20);
 function loadPlayers() { PLAYERS = []; try { PLAYERS = JSON.parse(localStorage.getItem(PKEY) || '[]'); } catch (e) {} if (!Array.isArray(PLAYERS)) PLAYERS = []; }
@@ -36,7 +36,7 @@ function pause() {
   if (S) { P.path = []; P.pending = null; P.act = null; VP.path = []; VP.pending = null; VP.act = null; buildMode = false; site = null; rebuildObjs(); }
 }
 function openPicker() {
-  pause(); fromGame = false;
+  pause(); fromGame = false; frei = null;
   showPicker();
   wolkeAbgleich().then(ok => { if (ok && picking && $('#whoList')) showPicker(); });
 }
@@ -56,6 +56,8 @@ function openKeinSpieltag(p) {
   $('#close').hidden = true;
 }
 function playAs(p) {
+  /* Ein Spieler mit PIN kommt nur hinein, wenn seine PIN eingegeben wurde – egal über welchen Knopf (Zurück, Fertig, Gute-Nacht-Tafel …) */
+  if (p.pin && frei !== p.id) return openPlayerPin(p);
   if (!tagErlaubt(p)) return openKeinSpieltag(p);
   ME = p; DAY_LIMIT = p.min * 60; warned = 0;
   DAY = {date: today(), played: dayOf(p)};
@@ -127,7 +129,8 @@ async function savePin(b) {
   openParents('Die Eltern-PIN ist gespeichert.');
 }
 /* PIN pro Spieler (z. B. für das Spielerkonto eines Erwachsenen): wird nur im Eltern-Bereich festgelegt, als Hash im Spieler gespeichert
-   (nur auf diesem Gerät, nicht in der Cloud). Vergessen? Eltern-Bereich -> PIN entfernen. */
+   und mit der Cloud abgeglichen, damit sie auf jedem Gerät gilt. Vergessen? Eltern-Bereich -> PIN entfernen.
+   Wer die App verlässt oder das iPad sperrt, muss beim Zurückkommen die PIN wieder eingeben (sperren() in start.js). */
 const plockKey = id => LOCKKEY + ':' + id;
 function openPlayerPin(p, msg) {
   openPanel(`<h2>${esc(p.name)}</h2>${msgP(msg)}<p>Bitte die PIN von ${esc(p.name)} eingeben.</p>
@@ -139,7 +142,7 @@ async function checkPlayerPin(id) {
   const p = PLAYERS.find(x => x.id === id); if (!p) return openPicker();
   const l = Object.assign({tries: 0, until: 0}, lesen(plockKey(id)));
   if (Date.now() < l.until) return openPlayerPin(p, 'Zu oft falsch. Bitte noch ' + Math.ceil((l.until - Date.now()) / 1000) + ' Sekunden warten.');
-  if (!p.pin || await pinHash(($('#ppinIn').value || '').trim(), p.pin.salt) === p.pin.hash) { schreiben(plockKey(id), {tries: 0, until: 0}); return playAs(p); }
+  if (!p.pin || await pinHash(($('#ppinIn').value || '').trim(), p.pin.salt) === p.pin.hash) { schreiben(plockKey(id), {tries: 0, until: 0}); frei = p.id; return playAs(p); }
   l.tries++; if (l.tries >= 3) { l.tries = 0; l.until = Date.now() + 60000; }
   schreiben(plockKey(id), l);
   openPlayerPin(p, l.until > Date.now() ? 'Zu oft falsch. Bitte 1 Minute warten.' : 'Die PIN stimmt nicht.');
@@ -155,7 +158,7 @@ async function savePlayerPin(id) {
   if (!p) return openParents();
   if (!pinOk(p1)) return toast('Die PIN braucht 4 bis 8 Ziffern.');
   if (p1 !== p2) return toast('Die beiden PINs sind verschieden.');
-  const salt = newId(); p.pin = {salt, hash: await pinHash(p1, salt)}; savePlayers();
+  const salt = newId(); p.pin = {salt, hash: await pinHash(p1, salt)}; playerChanged(p); wolkeAbgleich();
   openParents('PIN für ' + p.name + ' gespeichert.');
 }
 function openParents(msg) {
@@ -194,7 +197,7 @@ $('#pbody').addEventListener('keydown', e => {
 });
 $('#pbody').addEventListener('click', async e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.who) { const p = PLAYERS.find(x => x.id === b.dataset.who); if (p) { if (p.pin) openPlayerPin(p); else playAs(p); } return; }
+  if (b.dataset.who) { const p = PLAYERS.find(x => x.id === b.dataset.who); if (p) { frei = null; playAs(p); } return; }
   const a = b.dataset.act;
   if (a === 'who') openPicker();
   if (a === 'back') back();
@@ -219,7 +222,7 @@ $('#pbody').addEventListener('click', async e => {
     playerChanged(p); b.classList.toggle('on', tagErlaubt(p, i)); b.setAttribute('aria-pressed', tagErlaubt(p, i));
     return;
   }
-  if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; savePlayers(); openParents('PIN für ' + p.name + ' entfernt.'); }
+  if (a === 'pdelpin') { const p = rowPlayer(b); delete p.pin; playerChanged(p); wolkeAbgleich(); openParents('PIN für ' + p.name + ' entfernt.'); }
   if (a === 'pinreset') openPinSetup('', 'vergessen');
   if (a === 'pinchange') openPinSetup('', 'aendern');
   if (a === 'pinsave') savePin(b);

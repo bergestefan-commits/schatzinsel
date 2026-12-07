@@ -51,6 +51,8 @@ let looping = false;
 function startLoop() { if (!looping) { looping = true; last = performance.now(); requestAnimationFrame(frame); } }
 /* Start: Spieler laden (alter Spielstand wird Moritz), dann fragen, wer spielt */
 resize(); loadPlayers(); takeOldSave(); openPicker();
-const away = () => { if (ME && S && !picking) { save(); wolkeSchnell(); } };
+const away = () => { if (ME && S && !picking) { save(); wolkeSchnell(); } sperren(); };
+/* Spieler mit PIN: Wird die App verlassen oder das iPad gesperrt, ist die PIN beim Zurückkommen wieder nötig */
+function sperren() { if (ME && ME.pin && frei === ME.id) { frei = null; if (!picking) { pause(); openPlayerPin(ME); } } }
 addEventListener('pagehide', away);
 document.addEventListener('visibilitychange', () => { if (document.hidden) away(); else if (SESSION) wolkeAbgleich(); });
