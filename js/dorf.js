@@ -97,7 +97,7 @@ function drawVObj(o) {
     const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
     if (a) return drawSite(a.b, cx, cy, sc, a.t / a.dur);
     if (k) {
-      bspr(k === 'home' ? HOME : BUILDINGS[k], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
+      bspr(bdef(k), cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
       if (BUILDINGS[k] && BUILDINGS[k].label) plank(cx, cy - TS * 2.75, BUILDINGS[k].label, TS * .22);
       if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22);
       if (k === 'schmiede') { plank(cx, cy - TS * 2.75, 'Schmiede', TS * .22); if (Math.sin(clock * 5) > .6) { g.fillStyle = '#ffb347'; circle(cx - TS * .45 + Math.random() * 6, cy - TS * .5 - Math.random() * 10, 2.5 * sc); } }

@@ -112,7 +112,7 @@ function buildText(id) {
 function useObj(o) {
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
   if (o.k === 'plot' && builtAt(o) && !OPEN[builtAt(o)]) return toast(buildText(o.id));
-  if (o.k === 'tent' && builtAt(o)) return toast('Dein Haus. Hier schläfst du jetzt.');
+  if (o.k === 'tent' && builtAt(o) && !OPEN[builtAt(o)]) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
   for (let i = 0; i < o.w; i++) for (const [a, b] of [[o.x + i, o.y + 1], [o.x + i + 1, o.y], [o.x + i - 1, o.y], [o.x + i, o.y - 1]]) {
@@ -141,7 +141,7 @@ function startVAct(a) {
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();
-  if (a.type === 'tent' || a.type === 'plot') return OPEN[builtAt(o)] ? OPEN[builtAt(o)]() : openBuild(o);
+  if (a.type === 'tent' || a.type === 'plot') return OPEN[builtAt(o)] ? OPEN[builtAt(o)](o) : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }
 function finishVAct() {
