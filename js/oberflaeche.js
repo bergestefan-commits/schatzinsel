@@ -229,9 +229,13 @@ function openBag() {
   openPanel(`<h2>Rucksack</h2><p>${BAGS[S.bag].n}: ${bagCount()} von ${cap()} Plätzen belegt.</p>${list || '<p>Noch leer.</p>'}
     <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>`);
 }
+/* Erledigte Aufgaben sind versteckt, bis man sie mit dem Knopf einblendet (gilt, bis das Spiel neu geladen wird) */
+let showDone = false;
 function openTasks() {
-  const rows = TASKS.map(t => { const ok = S.done.includes(t.id); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
-  openPanel(`<h2>Aufgaben</h2><p>${TASKS.filter(t => S.done.includes(t.id)).length} von ${TASKS.length} geschafft. Dein Dorf ist auf Stufe ${stageOf()}: ${stageName(stageOf())}. <button class="link" data-act="stage">Mehr zur Stufe</button></p>${rows}`);
+  const done = TASKS.filter(t => S.done.includes(t.id)).length;
+  const rows = TASKS.filter(t => showDone || !S.done.includes(t.id)).map(t => { const ok = S.done.includes(t.id); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
+  const toggle = done ? `<p><button class="btn small soft" data-act="donetasks">${showDone ? 'Erledigte ausblenden' : 'Erledigte zeigen (' + done + ')'}</button></p>` : '';
+  openPanel(`<h2>Aufgaben</h2><p>${done} von ${TASKS.length} geschafft. Dein Dorf ist auf Stufe ${stageOf()}: ${stageName(stageOf())}. <button class="link" data-act="stage">Mehr zur Stufe</button></p>${toggle}${rows || '<p>Alle Aufgaben geschafft!</p>'}`);
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
@@ -280,6 +284,7 @@ $('#pbody').addEventListener('click', e => {
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
   if (a === 'stage') openStage();
+  if (a === 'donetasks') { showDone = !showDone; openTasks(); }
   if (a === 'castle') buildCastle();
   if (a === 'fest') startFest();
   if (a === 'store') storeBag();
