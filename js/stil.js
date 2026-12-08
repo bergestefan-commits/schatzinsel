@@ -22,13 +22,13 @@ function stilGround() {
   x.globalCompositeOperation = 'source-atop';
   x.fillStyle = x.createPattern(STIL.gras, 'repeat'); x.fillRect(0, 0, c.width, c.height);
   /* dunkle Kante unten am Ufer, damit die Insel nicht flach aussieht */
-  x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(60,90,40,.55)';
+  x.globalCompositeOperation = 'source-over'; x.fillStyle = 'rgba(60,90,40,.35)';
   for (let ty = 0; ty < VH; ty++) for (let tx = 0; tx < VW; tx++) if (vland(tx, ty) && !vland(tx, ty + 1)) x.fillRect(tx * P + 4, ty * P + P - 14, P - 8, 4);
   return (grasCanvas = c);
 }
 /* Baum im neuen Stil, wiegt sich leicht im Wind. Fuß bei (cx, cy). */
 function stilTree(cx, cy, sc, seed, flip) {
-  const im = STIL.baum, h = 230 * sc, w = h * im.width / im.height;
+  const im = STIL.baum, h = 190 * sc, w = h * im.width / im.height;
   g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy - 4 * sc, w * .32, 9 * sc, 0, 0, Math.PI * 2); g.fill();
   g.save(); g.translate(cx, cy); g.transform(1, 0, Math.sin(clock * 1.6 + seed) * .025, 1, 0, 0);
   if (flip) g.scale(-1, 1);
