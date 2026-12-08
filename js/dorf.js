@@ -24,7 +24,16 @@ function drawGround() {
     if (edge) spr('foam', ff + ((hash(x, y) * 8) | 0), Math.round(x * TS - TS - cam.ix), Math.round(y * TS - TS - cam.iy), TS * 3, TS * 3);
   }
   const gc = stilGround();
-  if (gc) { g.imageSmoothingEnabled = true; g.drawImage(gc, cam.ix * 64 / TS, cam.iy * 64 / TS, vw * 64 / TS, vh * 64 / TS, 0, 0, vw, vh); g.imageSmoothingEnabled = false; return; }
+  /* Kachel für Kachel zeichnen, genau wie die Objekte (gleiche Rundung). Ein großer Ausschnitt über den Bildrand hinaus
+     wird von Safari verzerrt, dann lief die Wiese schneller als Häuser und Bäume (6.8). */
+  if (gc) {
+    g.imageSmoothingEnabled = true;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (!vland(x, y)) continue;
+      g.drawImage(gc, x * 64, y * 64, 64, 64, Math.round(x * TS - cam.ix), Math.round(y * TS - cam.iy), TS, TS);
+    }
+    g.imageSmoothingEnabled = false; return;
+  }
   if (!artReady) { g.fillStyle = '#9bb94e'; }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!vland(x, y)) continue;
