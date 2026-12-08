@@ -23,6 +23,8 @@ function drawGround() {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) edge = true;
     if (edge) spr('foam', ff + ((hash(x, y) * 8) | 0), Math.round(x * TS - TS - cam.ix), Math.round(y * TS - TS - cam.iy), TS * 3, TS * 3);
   }
+  const gc = stilGround();
+  if (gc) { g.imageSmoothingEnabled = true; g.drawImage(gc, cam.ix * 64 / TS, cam.iy * 64 / TS, vw * 64 / TS, vh * 64 / TS, 0, 0, vw, vh); g.imageSmoothingEnabled = false; return; }
   if (!artReady) { g.fillStyle = '#9bb94e'; }
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!vland(x, y)) continue;
@@ -85,6 +87,7 @@ function drawVObj(o) {
   if (o.k === 'tree') {
     const up = treeUp(o.x + ',' + o.y);
     if (!up) return spr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
+    if (stilOk('baum')) return stilTree(cx, cy, sc, o.x * 3 + o.y, o.v);
     return spr(o.v ? 'tree2' : 'tree1', Math.floor(clock * 7 + o.x * 3 + o.y), cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
   }
   if (o.k === 'trader') {

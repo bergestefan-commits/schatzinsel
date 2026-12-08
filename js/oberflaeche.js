@@ -107,7 +107,7 @@ function sprImg(k, w, tint) {
   return `<img src="${sprUrls[key]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
 /* Bild eines Gebäudes fürs Baumenü; selbst gezeichnete Gebäude (draw) werden einmal in ein kleines Bild gemalt */
-const bimg = (b, w) => b.draw ? drawnImg(b, w) : sprImg(b.spr, w, b.tint);
+const bimg = (b, w) => b.neu && stilOk(b.neu) ? `<img src="${STIL[b.neu].src}" width="${w}" alt="" style="flex:none">` : b.draw ? drawnImg(b, w) : sprImg(b.spr, w, b.tint);
 function drawnImg(b, w) {
   if (!sprUrls[b.n]) { const c = document.createElement('canvas'); c.width = 128; c.height = 192; b.draw(c.getContext('2d'), 64, 172, 1); sprUrls[b.n] = c.toDataURL(); }
   return `<img src="${sprUrls[b.n]}" width="${w}" alt="" style="flex:none">`;

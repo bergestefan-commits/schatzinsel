@@ -58,7 +58,7 @@ const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
-  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', cost: {holz: 30, stein: 40, taler: 120}},
+  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', neu: 'haus', cost: {holz: 30, stein: 40, taler: 120}},
   lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true},
   ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', cost: {holz: 40, stein: 40, taler: 100}, once: true},
   schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
@@ -106,6 +106,7 @@ function sprCanvas(k, tint) {
 }
 function bspr(b, dx, dy, dw, dh) {
   if (b.draw) return b.draw(g, dx + dw / 2, dy + dh * 172 / 192, dw / 128);
+  if (b.neu && stilOk(b.neu)) return stilHouse(g, dx, dy, dw, dh);
   if (!artReady) return;
   if (!b.tint) return spr(b.spr, 0, dx, dy, dw, dh);
   g.drawImage(sprCanvas(b.spr, b.tint), dx, dy, dw, dh);
