@@ -3,7 +3,7 @@
 /* Ein Pawn-Bild ist 128x104 groß, die Füße stehen bei y=95. */
 function drawPawn(k, f, x, y, dir, sc) {
   const w = 128 * sc, h = 104 * sc;
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill(); }
   spr(k, f, Math.round(x - w / 2), Math.round(y - 95 * sc), Math.round(w), Math.round(h), dir < 0);
 }
 
@@ -45,7 +45,7 @@ function drawGround() {
 }
 function drawTent(cx, cy, sc) {
   const w = 52 * sc, h = 50 * sc;
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * .65, 8 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * .65, 8 * sc, 0, 0, Math.PI * 2); g.fill(); }
   g.lineJoin = 'round'; g.lineWidth = 3 * sc; g.strokeStyle = '#161c2e';
   g.fillStyle = '#e8cf8f'; g.beginPath(); g.moveTo(cx - w, cy); g.lineTo(cx, cy - h); g.lineTo(cx + w, cy); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#c9a35c'; g.beginPath(); g.moveTo(cx, cy - h); g.lineTo(cx + w, cy); g.lineTo(cx + w * .45, cy); g.closePath(); g.fill();
@@ -129,7 +129,7 @@ function drawVillage() {
   g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);
   const sc = TS / 64;
   for (const [x, y] of VWROCK) spr('wrock', Math.floor(clock * 6 + x), x * TS - cam.ix, y * TS - cam.iy, TS, TS);
-  drawGround(); drawSpots();
+  drawGround();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
   for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
@@ -137,8 +137,9 @@ function drawVillage() {
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
   items.push({me: true, d: VP.fy + .99});
   items.sort((a, b) => a.d - b.d);
+  drawGroundShade(items); drawSpots();
   for (const it of items) {
-    if (it.o) { drawVObj(it.o); continue; }
+    if (it.o) { drawVObj(it.o); objTufts(it.o); continue; }
     if (it.folk) { drawFolk(it.folk, it.w, sc); continue; }
     if (it.boat) { drawBoat(sc); continue; }
     if (it.fund) { drawFund(it.fund, sc); continue; }
