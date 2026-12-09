@@ -29,7 +29,7 @@ function stilGround() {
 /* Baum im neuen Stil, wiegt sich leicht im Wind. Fuß bei (cx, cy). */
 function stilTree(cx, cy, sc, seed, flip) {
   const im = STIL.baum, h = 190 * sc, w = h * im.width / im.height;
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy - 4 * sc, w * .32, 9 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy - 4 * sc, w * .32, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
   g.save(); g.translate(cx, cy); g.transform(1, 0, Math.sin(clock * 1.6 + seed) * .025, 1, 0, 0);
   if (flip) g.scale(-1, 1);
   g.drawImage(im, -w / 2, -h + 6 * sc, w, h); g.restore();

@@ -76,7 +76,7 @@ function takeFund(i) {
 function drawFund(f, sc) {
   const [cx, cy] = vC(f.x, f.y), s = sc * (f.big ? 1.05 : .8), y = cy - TS * .18;
   const w = 22 * s, h = 16 * s;
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, y, w * 1.2, 5 * s, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, y, w * 1.2, 5 * s, 0, 0, Math.PI * 2); g.fill(); }
   g.lineJoin = 'round'; g.lineWidth = 2.5 * s; g.strokeStyle = INK;
   g.fillStyle = '#7d4f2a'; g.fillRect(cx - w, y - h * 1.6, w * 2, h * 1.6); g.strokeRect(cx - w, y - h * 1.6, w * 2, h * 1.6);
   g.fillStyle = '#a0683a'; g.beginPath(); g.moveTo(cx - w, y - h * 1.6); g.quadraticCurveTo(cx, y - h * 2.6, cx + w, y - h * 1.6); g.closePath(); g.fill(); g.stroke();

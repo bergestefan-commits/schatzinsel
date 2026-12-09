@@ -160,7 +160,7 @@ function drawPawnLook(k, f, x, y, dir, sc, look) {
   if (!artReady) return;
   const a = ATLAS[k], w = 128 * sc, h = 104 * sc, sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
   const dx = Math.round(x - w / 2), dy = Math.round(y - 95 * sc);
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill(); }
   const src = lookCanvas(look);
   if (dir < 0) { g.save(); g.translate(dx + w, dy); g.scale(-1, 1); g.drawImage(src, sx, a[1] - LOOK_Y0, a[2], a[3], 0, 0, w, h); g.restore(); }
   else g.drawImage(src, sx, a[1] - LOOK_Y0, a[2], a[3], dx, dy, w, h);

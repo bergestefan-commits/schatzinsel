@@ -76,7 +76,7 @@ function festWalk(f, w) {
 function drawFoundation(cx, cy, sc) {
   const w = 104 * sc, h = 26 * sc;
   g.lineJoin = 'round'; g.lineWidth = 2.5 * sc; g.strokeStyle = INK;
-  g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * 1.05, 9 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * 1.05, 9 * sc, 0, 0, Math.PI * 2); g.fill(); }
   g.fillStyle = '#9a9a9a'; g.fillRect(cx - w, cy - h, w * 2, h); g.strokeRect(cx - w, cy - h, w * 2, h);
   g.fillStyle = '#7d7d85';
   for (let r = 0; r < 2; r++) for (let i = 0; i < 8; i++) g.fillRect(cx - w + (i * 26 + (r ? 13 : 0)) * sc, cy - h + (r * 13 + 2) * sc, 2 * sc, 10 * sc);
