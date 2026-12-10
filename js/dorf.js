@@ -55,7 +55,8 @@ function drawTent(cx, cy, sc) {
   g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx, cy - h - 10 * sc); g.lineTo(cx + 14 * sc, cy - h - 6 * sc); g.lineTo(cx, cy - h - 2 * sc); g.fill();
 }
 function drawMineDoor(cx, cy, sc) {
-  spr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * sc * 1.05, 128 * sc * 1.05);
+  if (stilOk('goldfels')) natDraw('goldfels', ...goldFelsAt(cx, cy, sc), sc);
+  else spr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * sc * 1.05, 128 * sc * 1.05);
   const ew = 30 * sc, eh = 40 * sc, ex = cx + 14 * sc;
   g.lineWidth = 3 * sc; g.strokeStyle = '#161c2e';
   g.fillStyle = '#7d766f'; g.beginPath(); g.ellipse(ex, cy - eh * .45, ew * 1.05, eh * .75, 0, Math.PI, 0); g.lineTo(ex + ew * 1.05, cy); g.lineTo(ex - ew * 1.05, cy); g.closePath(); g.fill(); g.stroke();
@@ -96,8 +97,8 @@ function drawVObj(o) {
   if (cx < -TS * 3 || cx > vw + TS * 3 || cy < -TS || cy > vh + TS * 4) return;
   if (o.k === 'tree') {
     const up = treeUp(o.x + ',' + o.y);
-    if (!up) return spr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
-    if (stilOk('baum')) return stilTree(cx, cy, sc, o.x * 3 + o.y, o.v);
+    if (!up) return natStumpOk() ? natDraw(stumpArt(o.v), cx, cy + 2 * sc, sc, o.v) : spr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
+    if (stilOk('baum')) return stilTree(cx, cy, sc, o.x * 3 + o.y, o.v, baumArt(o.x, o.y));
     return spr(o.v ? 'tree2' : 'tree1', Math.floor(clock * 7 + o.x * 3 + o.y), cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
   }
   if (o.k === 'trader') {
@@ -145,6 +146,7 @@ function drawVillage() {
     if (it.fund) { drawFund(it.fund, sc); continue; }
     if (it.deco) {
       const sx = it.x * TS - cam.ix, sy = it.y * TS - cam.iy;
+      if (natDeco(it, sx, sy, sc)) continue;
       if (it.deco === 'sheep') spr('sheep', Math.floor(clock * 6 + it.x), sx - 64 * sc, sy - 84 * sc, 128 * sc, 128 * sc, it.x % 2 > 1);
       else if (it.deco === 'bush') spr('bush', Math.floor(clock * 6 + it.y), sx - 64 * sc, sy - 90 * sc, 128 * sc, 128 * sc);
       else spr('rock', 0, sx - 32 * sc, sy - 48 * sc, 64 * sc, 64 * sc);

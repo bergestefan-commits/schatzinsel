@@ -179,13 +179,14 @@ function objPatch(o, sc) {
 function objCast(o, sc) {
   const [cx, cy] = objFoot(o); if (!onScreen(cx, cy)) return;
   if (o.k === 'tree') {
-    if (!treeUp(o.x + ',' + o.y)) return castSpr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc, cy);
-    if (stilOk('baum')) { const im = STIL.baum, h = 190 * sc, w = h * im.width / im.height; return castSil(silhouette('baum', im, 0, 0, im.width, im.height), cx - w / 2, cy - h + 6 * sc, w, h, cy, o.v); }
+    if (!treeUp(o.x + ',' + o.y)) return natStumpOk() ? natCast(stumpArt(o.v), cx, cy + 2 * sc, sc, cy, o.v) : castSpr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc, cy);
+    if (stilOk('baum')) { const k = baumArt(o.x, o.y), im = STIL[k], h = BAUM_H[k] * sc, w = h * im.width / im.height; return castSil(silhouette(k, im, 0, 0, im.width, im.height), cx - w / 2, cy - h + 6 * sc, w, h, cy, o.v); }
     return castSpr(o.v ? 'tree2' : 'tree1', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc, cy);
   }
   if (o.k === 'trader') return castSpr('y_house3', 0, cx - 80 * sc, cy - 215 * sc, 160 * sc, 240 * sc, cy);
   if (o.k === 'mine') {
-    const s = sc * 1.05; castSpr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * s, 128 * s, cy - 6 * sc);
+    if (stilOk('goldfels')) { const [gx, gy] = goldFelsAt(cx, cy, sc); natCast('goldfels', gx, gy, sc, cy - 6 * sc); }
+    else { const s = sc * 1.05; castSpr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * s, 128 * s, cy - 6 * sc); }
     const ex = cx + 14 * sc, ew = 31 * sc; return castPoly(cy, [[ex - ew, 0], [ex - ew, 18 * sc], [ex - ew * .6, 34 * sc], [ex, 40 * sc], [ex + ew * .6, 34 * sc], [ex + ew, 18 * sc], [ex + ew, 0]]);
   }
   if (o.k === 'castle') {
@@ -217,6 +218,7 @@ function objContact(o, sc) {
 }
 function decoCast(it, sc) {
   const sx = it.x * TS - cam.ix, sy = it.y * TS - cam.iy; if (!onScreen(sx, sy)) return;
+  if (natDecoCast(it, sx, sy, sc)) return;
   if (it.deco === 'sheep') castSpr('sheep', 0, sx - 64 * sc, sy - 84 * sc, 128 * sc, 128 * sc, sy, it.x % 2 > 1);
   else if (it.deco === 'bush') castSpr('bush', 0, sx - 64 * sc, sy - 90 * sc, 128 * sc, 128 * sc, sy - 12 * sc);
   else castSpr('rock', 0, sx - 32 * sc, sy - 48 * sc, 64 * sc, 64 * sc, sy + 3 * sc);

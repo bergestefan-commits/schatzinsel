@@ -64,7 +64,7 @@ function drawSurface() {
   const sc = T / 64, base = SURF * T - cam.y;
   for (const [x, v] of MTREES) {
     const cx = x * T + T / 2 - cam.x; if (cx < -T * 3 || cx > vw + T * 3) continue;
-    if (stilOk('baum')) stilTree(cx, base - 20 * sc, sc, x, v);
+    if (stilOk('baum')) stilTree(cx, base - 20 * sc, sc, x, v, baumArt(x, 0));
     else spr(v ? 'tree2' : 'tree1', Math.floor(clock * 7 + x), cx - 96 * sc, base - 236 * sc, 192 * sc, 256 * sc);
   }
 }
