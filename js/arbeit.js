@@ -58,11 +58,11 @@ function workPop(f) {
 function payday() {
   let earned = 0, paid = 0; const sad = [];
   for (const f of S.folk) if (f.job === 'handel' && !f.pause) earned += Math.round(JOBS.handel.earn / pace(f));
-  S.money += earned;
+  S.money += earned; buche('handel', earned);
   const food = feed();
   for (const f of S.folk) {
     const j = JOBS[f.job], p = payOf(f); if (!j || !p) continue;
-    if (S.money >= p) { S.money -= p; paid += p; f.pause = false; }
+    if (S.money >= p) { S.money -= p; buche('gehalt', p); paid += p; f.pause = false; }
     else { f.pause = true; sad.push(f.n); }
   }
   S.stats.paid = (S.stats.paid || 0) + paid;
@@ -76,7 +76,7 @@ function payday() {
 /* Ein Bewohner in Pause kann sofort bezahlt werden und arbeitet dann weiter */
 function payNow(f) {
   const j = JOBS[f.job], p = payOf(f); if (!j || !f.pause || S.money < p) return;
-  S.money -= p; f.pause = false; S.stats.paid = (S.stats.paid || 0) + p; dirty = true;
+  S.money -= p; buche('gehalt', p); f.pause = false; S.stats.paid = (S.stats.paid || 0) + p; dirty = true;
   toast(f.n + ' arbeitet wieder!'); checkTasks(); hud();
 }
 function setJob(f, k) {

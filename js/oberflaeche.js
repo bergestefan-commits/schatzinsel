@@ -74,7 +74,7 @@ function sell(code) {
     for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; }
   }
   if (!got) return openShop();
-  S.money += got; S.stats.sold++; dirty = true;
+  S.money += got; buche('verkauf', got); S.stats.sold++; dirty = true;
   toast('+' + got + ' Taler'); checkTasks(); hud(); openShop();
 }
 function buy(code) {
@@ -82,13 +82,13 @@ function buy(code) {
   if (MATBUY[k]) {
     const n = +m, mt = MATBUY[k];
     if (!n || S.money < n * mt.p || (!mt.nocap && mt.get() + n > matCap()) || stageOf() < (mt.from || 0)) return;
-    S.money -= n * mt.p; mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
+    S.money -= n * mt.p; buche(k === 'essen' ? 'essen' : 'material', n * mt.p); mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
     toast('+' + n + ' ' + mt.n); dirty = true; checkTasks(); hud(); return openShop();
   }
   if (k === 'repair' && repairCost() && S.money >= repairCost()) repairPick(repairCost());
-  else if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; S.pick++; S.wear = 0; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
-  else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
-  else if (k === 'lantern' && S.money >= 50) { S.money -= 50; S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
+  else if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; buche('werkzeug', PICKPRICE[S.pick + 1]); S.pick++; S.wear = 0; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
+  else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; buche('werkzeug', BAGS[S.bag + 1].p); S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
+  else if (k === 'lantern' && S.money >= 50) { S.money -= 50; buche('werkzeug', 50); S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
   else return;
   dirty = true; checkTasks(); hud(); openShop();
 }
@@ -96,7 +96,7 @@ function buy(code) {
 const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
 const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; if (c.gold) takeOwn('gold', c.gold); }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold); }
 /* Schätze nehmen: erst aus dem Rucksack, dann aus dem Lager */
 function takeOwn(k, n) { for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
 const sprUrls = {};
@@ -186,7 +186,7 @@ function openForge() {
 function forge() {
   const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
   for (const k in r) {
-    if (k === 'taler') S.money -= r[k]; else if (k === 'stein') S.stone -= r[k];
+    if (k === 'taler') { S.money -= r[k]; buche('werkzeug', r[k]); } else if (k === 'stein') S.stone -= r[k];
     else { let n = r[k]; for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
   }
   S.pick++; S.wear = 0; S.stats.forged = (S.stats.forged || 0) + 1; dirty = true; confetti();
@@ -195,7 +195,7 @@ function forge() {
 }
 
 function repairPick(c) {
-  S.money -= c; S.wear = 0; S.stats.repaired = (S.stats.repaired || 0) + 1; dirty = true;
+  S.money -= c; buche('werkzeug', c); S.wear = 0; S.stats.repaired = (S.stats.repaired || 0) + 1; dirty = true;
   toast('Repariert! Deine ' + PICKS[S.pick] + ' ist wieder wie neu.');
 }
 function pickInfo() {
@@ -240,7 +240,7 @@ function openTasks() {
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
   openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
-    <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button>
+    <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button> <button class="btn small" data-act="tafel:0">Taler-Tafel</button>
     <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
     <button class="btn small" data-act="copy">Spielstand kopieren</button>
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
@@ -266,6 +266,7 @@ function openIntro() {
 
 $('#close').addEventListener('click', closePanel);
 $('#hPickW').addEventListener('click', () => { if (!picking && S) pickInfo(); });
+$('#hMoneyC').addEventListener('click', () => { if (!picking && !asleep() && !NEWCOMER && S) openTafel(0); });
 $('#hStageC').addEventListener('click', () => { if (!picking && !asleep() && !NEWCOMER && S) openStage(); });
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
@@ -284,6 +285,7 @@ $('#pbody').addEventListener('click', e => {
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
   if (a === 'stage') openStage();
+  if (a && a.startsWith('tafel:')) openTafel(+a.slice(6));
   if (a === 'donetasks') { showDone = !showDone; openTasks(); }
   if (a === 'castle') buildCastle();
   if (a === 'fest') startFest();
