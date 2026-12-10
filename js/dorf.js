@@ -17,6 +17,7 @@ function drawGround() {
   const a = ATLAS.grass, ff = Math.floor(clock * 8);
   const x0 = Math.max(0, Math.floor(cam.ix / TS) - 1), x1 = Math.min(VW - 1, Math.ceil((cam.ix + vw) / TS) + 1);
   const y0 = Math.max(0, Math.floor(cam.iy / TS) - 1), y1 = Math.min(VH - 1, Math.ceil((cam.iy + vh) / TS) + 1);
+  if (drawIsland(x0, x1, y0, y1)) return;   /* 6.2: neues Ufer mit Sand und Schaum */
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
     if (!vland(x, y)) continue;
     let edge = false;
@@ -126,10 +127,9 @@ function drawVObj(o) {
   if (o.k === 'castle') drawCastle(o, cx, cy, sc);
 }
 function drawVillage() {
-  g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);
+  drawWater();
   const sc = TS / 64;
-  for (const [x, y] of VWROCK) spr('wrock', Math.floor(clock * 6 + x), x * TS - cam.ix, y * TS - cam.iy, TS, TS);
-  drawGround();
+  drawGround(); drawWaterRocks();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
   for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }

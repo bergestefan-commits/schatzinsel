@@ -119,6 +119,7 @@ function drawFog() {
     if (clear) continue;
     const drift = Math.sin(clock * .25 + hash(oy, ox) * 6) * TS * .35, big = hash(ox, oy + 7) > .45;
     g.globalAlpha = .9;
+    if (drawCloud(big, ox, oy, sc, drift, hash(ox + 3, oy))) continue;
     if (big) spr('cloud1', 0, ox * TS - cam.ix - 124 * sc * 1.3 + drift, oy * TS - cam.iy - 40 * sc * 1.3, 248 * sc * 1.3, 79 * sc * 1.3);
     else spr('cloud4', 0, ox * TS - cam.ix - 53 * sc * 1.6 + drift, oy * TS - cam.iy - 28 * sc * 1.6, 106 * sc * 1.6, 57 * sc * 1.6);
   }
