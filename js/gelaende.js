@@ -4,11 +4,11 @@
    Wird als normales Skript geladen (nach stil.js); alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const GELAENDE = ['wasser', 'sand', 'fels1', 'fels2', 'fels3', 'wolke1', 'wolke2', 'wolke3'];
 for (const k of GELAENDE) {
-  const im = new Image(); im.onload = () => { im.ok = true; islandCv = null; }; im.src = 'grafik/stil/' + k + '.png?v=1'; STIL[k] = im;
+  const im = new Image(); im.onload = () => { im.ok = true; if (k === 'sand') islandCv = null; }; im.src = 'grafik/stil/' + k + '.png?v=1'; STIL[k] = im;
 }
 const neuesUfer = () => NEU && stilOk('gras');
 const GP = 64;                       /* Pixel pro Kachel im vorbereiteten Insel-Bild */
-const G_GRAS = .5, G_SAND = .2;      /* Schwellen im weichen Landfeld: Wiese bis zur Kachelkante, Sand ein Viertel ins Wasser */
+const G_GRAS = .5, G_SAND = .14;     /* Schwellen im weichen Landfeld: Wiese bis zur Kachelkante, Sand ein Viertel ins Wasser */
 let islandCv = null, foamCv = null, islandTiles = null;
 
 /* Weiches Landfeld: Land = 1, Wasser = 0 in der Kachelmitte, dazwischen sanft überblendet, plus etwas Rauschen.
@@ -58,16 +58,18 @@ function sandTex() {
 function buildIsland() {
   if (!artReady || !stilOk('gras')) return null;
   const W = VW * GP, H = VH * GP, near = landField(0), wide = landField(2);
-  const F = new Float32Array(W * H);
-  for (let py = 0; py < H; py++) for (let px = 0; px < W; px++) F[py * W + px] = near(px, py) + wobble(px, py) * .09;
-  const f = (px, py) => F[clamp(py, 0, H - 1) * W + clamp(px, 0, W - 1)];
+  /* Masken in halber Auflösung rechnen (viermal schneller, wichtig fürs iPad) und weich hochskalieren */
+  const R = 2, w2 = W / R, h2 = H / R, F = new Float32Array(w2 * h2);
+  for (let y = 0; y < h2; y++) for (let x = 0; x < w2; x++) F[y * w2 + x] = near(x * R, y * R) + wobble(x * R, y * R) * .09;
+  const f = (px, py) => F[clamp(Math.round(py / R), 0, h2 - 1) * w2 + clamp(Math.round(px / R), 0, w2 - 1)];
+  const half = fn => { const m = maskCanvas(w2, h2, (x, y) => fn(x * R, y * R)), c = document.createElement('canvas'); c.width = W; c.height = H; const cx = c.getContext('2d'); cx.imageSmoothingEnabled = true; cx.drawImage(m, 0, 0, W, H); return c; };
   /* Masken: Sand, Wiese, Flachwasser (weit), Schaum */
-  const sandM = maskCanvas(W, H, (px, py) => [0, 0, 0, 255 * sstep(G_SAND - .02, G_SAND + .02, f(px, py))]);
-  const grasM = maskCanvas(W, H, (px, py) => [0, 0, 0, 255 * sstep(G_GRAS - .015, G_GRAS + .015, f(px, py))]);
+  const sandM = half((px, py) => [0, 0, 0, 255 * sstep(G_SAND - .02, G_SAND + .02, f(px, py))]);
+  const grasM = half((px, py) => [0, 0, 0, 255 * sstep(G_GRAS - .015, G_GRAS + .015, f(px, py))]);
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const x = c.getContext('2d');
   /* Flachwasser: heller Schein rund um die Insel */
-  x.drawImage(maskCanvas(W, H, (px, py) => { const v = wide(px, py); return [150, 232, 222, 150 * sstep(.04, .5, v) * (1 - sstep(G_SAND - .03, G_SAND, f(px, py)))]; }), 0, 0);
+  x.drawImage(half((px, py) => { const v = wide(px, py); return [150, 232, 222, 150 * sstep(.04, .5, v) * (1 - sstep(G_SAND - .03, G_SAND, f(px, py)))]; }), 0, 0);
   /* Sand */
   const sl = document.createElement('canvas'); sl.width = W; sl.height = H;
   const s = sl.getContext('2d'), st = sandTex();
@@ -75,9 +77,9 @@ function buildIsland() {
   if (st !== sandFallback) s.fillStyle.setTransform(new DOMMatrix().scale(GP * 3 / st.width));
   s.fillRect(0, 0, W, H);
   /* nasser Sand am Wasser dunkler, Schatten unter der Wiesenkante */
-  s.drawImage(maskCanvas(W, H, (px, py) => {
+  s.drawImage(half((px, py) => {
     const v = f(px, py), wet = 1 - sstep(G_SAND, G_SAND + .07, v), lip = sstep(G_GRAS - .09, G_GRAS, f(px, py - 7)) * (1 - sstep(G_GRAS - .01, G_GRAS + .01, v));
-    return wet > lip ? [150, 120, 70, 110 * wet] : [90, 80, 30, 95 * lip];
+    return wet > lip ? [160, 125, 80, 60 * wet] : [90, 80, 30, 55 * lip];
   }), 0, 0);
   s.globalCompositeOperation = 'destination-in'; s.drawImage(sandM, 0, 0);
   x.drawImage(sl, 0, 0);
@@ -85,14 +87,14 @@ function buildIsland() {
   const gl = document.createElement('canvas'); gl.width = W; gl.height = H;
   const q = gl.getContext('2d');
   q.fillStyle = q.createPattern(STIL.gras, 'repeat'); q.fillRect(0, 0, W, H);
-  q.drawImage(maskCanvas(W, H, (px, py) => {
+  q.drawImage(half((px, py) => {
     const edge = 1 - sstep(G_GRAS, G_GRAS + .1, f(px, py)), bottom = f(px, py + 10) < G_GRAS ? 1 : 0;
     return bottom ? [70, 100, 30, 120 * edge] : [255, 250, 190, 50 * edge];
   }), 0, 0);
   q.globalCompositeOperation = 'destination-in'; q.drawImage(grasM, 0, 0);
   x.drawImage(gl, 0, 0);
   /* Schaum: weißer Saum knapp vor dem Sand, innen kräftig, nach außen weich */
-  foamCv = maskCanvas(W, H, (px, py) => {
+  foamCv = half((px, py) => {
     const v = f(px, py), a = sstep(G_SAND - .1, G_SAND - .02, v) * (1 - sstep(G_SAND - .005, G_SAND + .02, v));
     return [255, 255, 255, 250 * a * (.75 + wobble(px * 3, py * 3) * .5)];
   });
@@ -109,15 +111,16 @@ function buildIsland() {
 /* Meer: nahtlose Wasserkachel, die langsam treibt, darüber eine zweite, schwächere in Gegenrichtung zum Glitzern */
 let waterPat = null;
 function drawWater() {
-  g.fillStyle = '#47aba9'; g.fillRect(0, 0, vw, vh);
-  if (!neuesUfer() || !stilOk('wasser')) return;
+  const neu = neuesUfer() && stilOk('wasser');
+  g.fillStyle = neu ? '#52aeb3' : '#47aba9'; g.fillRect(0, 0, vw, vh);
+  if (!neu) return;
   const im = STIL.wasser;
   if (!waterPat) waterPat = g.createPattern(im, 'repeat');
-  const sc = TS * 4 / im.width, ox = Math.round(-cam.ix), oy = Math.round(-cam.iy);
+  const sc = TS * 6 / im.width, ox = Math.round(-cam.ix), oy = Math.round(-cam.iy);
   g.save(); g.imageSmoothingEnabled = true;
   waterPat.setTransform(new DOMMatrix().translate(ox + Math.sin(clock * .2) * TS * .3, oy + clock * TS * .05).scale(sc));
-  g.fillStyle = waterPat; g.fillRect(0, 0, vw, vh);
-  g.globalAlpha = .22;
+  g.globalAlpha = .62; g.fillStyle = waterPat; g.fillRect(0, 0, vw, vh);
+  g.globalAlpha = .18;
   waterPat.setTransform(new DOMMatrix().translate(ox - clock * TS * .08, oy + Math.cos(clock * .25) * TS * .3).scale(sc * 1.37));
   g.fillRect(0, 0, vw, vh);
   g.restore();
@@ -163,7 +166,7 @@ function drawWaterRocks() {
 function drawCloud(big, ox, oy, sc, drift, seed) {
   const imgs = [STIL.wolke1, STIL.wolke2, STIL.wolke3].filter(im => im.ok);
   if (!neuesUfer() || !imgs.length) return false;
-  const im = imgs[Math.floor(seed * imgs.length) % imgs.length], w = (big ? 320 : 180) * sc, h = w * im.height / im.width;
+  const im = imgs[Math.floor(seed * imgs.length) % imgs.length], w = (big ? 250 : 140) * sc, h = w * im.height / im.width;
   g.save(); g.imageSmoothingEnabled = true;
   g.drawImage(im, ox * TS - cam.ix - w / 2 + drift, oy * TS - cam.iy - h / 2, w, h);
   g.restore();
