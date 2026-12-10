@@ -35,7 +35,7 @@ function openSchool() {
 }
 function learn(f) {
   if (!f || f.skill || f.learn || S.money < LEARN_COST) return;
-  S.money -= LEARN_COST; f.learn = LEARN_TIME; delete WT[f.id]; dirty = true;
+  S.money -= LEARN_COST; buche('schule', LEARN_COST); f.learn = LEARN_TIME; delete WT[f.id]; dirty = true;
   toast(f.n + ' geht jetzt in die Schule.'); hud(); openSchool();
 }
 function schoolAct(a) {

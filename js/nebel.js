@@ -59,7 +59,7 @@ function fogStep() {
 function takeFund(i) {
   const f = FUNDE[i], [cx, cy] = vC(f.x, f.y);
   let got = f.n, what;
-  if (f.k === 'taler') { S.money += got; what = 'Taler'; }
+  if (f.k === 'taler') { S.money += got; buche('funde', got); what = 'Taler'; }
   else {
     const m = MATBUY[f.k], room = f.k === 'ziegel' ? Infinity : matCap() - m.get();
     got = Math.max(0, Math.min(got, room)); what = m.n;

@@ -56,6 +56,7 @@ function migrate(s) {
   if (s.v !== 3) return null;
   s.build = s.build || {}; s.store = s.store || {}; s.spots = s.spots || {}; s.clay = s.clay || 0; s.brick = s.brick || 0; s.kiln = s.kiln || {q: 0, t: 0}; s.stats.built = s.stats.built || 0; s.folk = Array.isArray(s.folk) ? s.folk : []; s.chest = s.chest || {}; s.payT = s.payT || 0; s.stage = s.stage || 1; s.food = s.food || 0; s.castle = s.castle || 0;
   s.wear = s.wear || 0;   /* 1.13: alte Spielstände starten mit neuer Hacke */
+  s.konto = s.konto || {};   /* 2.13: Taler-Tafel startet leer */
   /* 1.15: Spielstände ohne Nebel kennen die alte, kleine Insel schon */
   if (!s.fog) s.fog = 'alt'; s.funde = Array.isArray(s.funde) ? s.funde : [];
   for (const f of s.folk) { f.job = f.job || ''; f.pause = !!f.pause; f.hungry = !!f.hungry; f.skill = f.skill || 0; f.learn = f.learn || 0; }

@@ -81,3 +81,22 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .tag{min-width:48px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#a99a80;font-size:16px}
 .tag.on{background:#3d9a4a;border-color:#2b6e35;color:#fff}
 .dur{width:38px;height:8px;border-radius:4px;background:rgba(42,29,18,.25);overflow:hidden;display:inline-block;flex:none}.dur>i{display:block;height:100%;border-radius:4px}.dur[hidden]{display:none}
+/* 2.13 Taler-Tafel: Balken für Einnahmen (grün) und Ausgaben (rot) */
+.tb{display:flex;align-items:center;gap:10px;padding:5px 0;font-size:18px}
+.tbn{width:150px;flex:none}
+.tbb{flex:1;height:20px;background:#efe3c8;border-radius:8px;overflow:hidden}
+.tbb i{display:block;height:100%;border-radius:8px}
+.tb b{width:60px;text-align:right;flex:none}
+i.rein{background:#4caf50}
+i.raus{background:#e0533d}
+.rein-t{color:#2b7a33}
+.raus-t{color:#b3342a}
+.leer{color:#6e5a44}
+.tsum{margin-top:10px !important;padding:8px 12px;background:#f5e7c6;border-radius:12px}
+.leg i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin:0 4px 0 2px}
+.woche{display:flex;gap:6px;align-items:stretch;margin:6px 0 12px}
+.wt{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;background:none;border:2px solid transparent;border-radius:12px;padding:6px 2px;color:var(--ink)}
+.wt.an{border-color:var(--wood);background:#f5e7c6}
+.wt small{font-size:14px}
+.wb{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:2px solid var(--line)}
+.wb i{display:block;width:38%;max-width:20px;border-radius:5px 5px 0 0;min-height:0}
