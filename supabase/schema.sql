@@ -38,3 +38,39 @@ create policy "Eltern ändern eigene Spieler" on public.spieler
   for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 create policy "Eltern löschen eigene Spieler" on public.spieler
   for delete to authenticated using (owner = (select auth.uid()));
+
+-- 2.15: Statistik (Taler-Tafel und Dinge-Tafel) pro Spieler und Tag, für immer aufbewahrt.
+-- Das Spiel selbst behält nur die letzten 7 Tage; hier bleibt jeder Tag stehen.
+-- taler = {"verkauf": 120, "gehalt": 40, …}, dinge = {"holz": {"g": 12, "v": 8}, …}
+-- (g = gesammelt, k = gekauft, v = verbraucht, h = verkauft).
+-- Diese Datei kann komplett noch einmal ausgeführt werden; Vorhandenes bleibt erhalten.
+create table if not exists public.statistik (
+  spieler     uuid not null references public.spieler (id) on delete cascade,
+  tag         date not null,
+  owner       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  taler       jsonb not null default '{}'::jsonb,
+  dinge       jsonb not null default '{}'::jsonb,
+  updated_at  timestamptz not null default now(),
+  primary key (spieler, tag)
+);
+
+create index if not exists statistik_owner_idx on public.statistik (owner);
+
+alter table public.statistik enable row level security;
+
+revoke all on public.statistik from anon;
+grant select, insert, update, delete on public.statistik to authenticated;
+
+drop policy if exists "Eltern lesen eigene Statistik" on public.statistik;
+drop policy if exists "Eltern schreiben eigene Statistik" on public.statistik;
+drop policy if exists "Eltern ändern eigene Statistik" on public.statistik;
+drop policy if exists "Eltern löschen eigene Statistik" on public.statistik;
+
+create policy "Eltern lesen eigene Statistik" on public.statistik
+  for select to authenticated using (owner = (select auth.uid()));
+create policy "Eltern schreiben eigene Statistik" on public.statistik
+  for insert to authenticated with check (owner = (select auth.uid()));
+create policy "Eltern ändern eigene Statistik" on public.statistik
+  for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "Eltern löschen eigene Statistik" on public.statistik
+  for delete to authenticated using (owner = (select auth.uid()));

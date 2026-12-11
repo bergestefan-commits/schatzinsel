@@ -65,7 +65,48 @@ function zeile(p) {
   if (tg || p.tage || p.pin || p.pinT) r.tag = Object.assign({}, tg || {}, {tage: p.tage || null, pin: p.pin || null, pinT: pinZeit(p)});
   return r;
 }
-const hochladen = (p, keepalive) => api('/rest/v1/spieler?on_conflict=id', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: zeile(p)});
+async function hochladen(p, keepalive) {
+  await api('/rest/v1/spieler?on_conflict=id', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: zeile(p)});
+  await statHoch(p, keepalive);
+}
+
+/* 2.15: Statistik in eigener Tabelle "statistik", eine Zeile pro Spieler und Tag. Im Spiel stehen nur die letzten 7 Tage (S.konto, S.waren),
+   in der Cloud bleibt jeder Tag. Hochgeladen werden die Tage, die das Gerät kennt. Beim Abgleich werden die Zahlen von anderen Geräten
+   dazugenommen: pro Tag und Sorte gilt die größere Zahl, damit nichts verloren geht, wenn der Spielstand eines anderen Geräts gewinnt.
+   Fehlt die Tabelle noch (supabase/schema.sql nicht neu ausgeführt), läuft der Rest der Sicherung trotzdem. */
+const isoTag = d => d.split('-').map((x, i) => i ? x.padStart(2, '0') : x).join('-');
+const spielTag = d => d.split('-').map(Number).join('-');
+let statFehler = '';
+const statStand = id => aktiv(id) && S ? S : lesen(KEY + ':' + id);
+function statZeilen(p) {
+  const st = statStand(p.id); if (!st) return [];
+  const tage = new Set([...Object.keys(st.konto || {}), ...Object.keys(st.waren || {})]);
+  return [...tage].map(d => ({spieler: p.id, tag: isoTag(d), taler: (st.konto || {})[d] || {}, dinge: (st.waren || {})[d] || {}, updated_at: new Date().toISOString()}));
+}
+async function statHoch(p, keepalive) {
+  const rows = statZeilen(p); if (!rows.length) return;
+  try { await api('/rest/v1/statistik?on_conflict=spieler,tag', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: rows}); statFehler = ''; }
+  catch (e) { statFehler = 'Statistik: ' + (e.message || 'Fehler') + (e.status === 404 ? ' (supabase/schema.sql noch einmal ausführen)' : ''); }
+}
+/* Größere Zahl gewinnt, je Tag und Sorte (Dinge: je Ding und Art). Gibt true zurück, wenn sich lokal etwas geändert hat. */
+function statMischen(st, r) {
+  const d = spielTag(r.tag); let neu = false;
+  const max = (ziel, quelle) => { for (const k in quelle) { if (quelle[k] && typeof quelle[k] === 'object') max(ziel[k] || (ziel[k] = {}), quelle[k]); else if ((quelle[k] || 0) > (ziel[k] || 0)) { ziel[k] = quelle[k]; neu = true; } } };
+  if (r.taler && Object.keys(r.taler).length) max((st.konto || (st.konto = {}))[d] || (st.konto[d] = {}), r.taler);
+  if (r.dinge && Object.keys(r.dinge).length) max((st.waren || (st.waren = {}))[d] || (st.waren[d] = {}), r.dinge);
+  return neu;
+}
+async function statRunter() {
+  const ab = new Date(); ab.setDate(ab.getDate() - 6);
+  let rows;
+  try { rows = await api('/rest/v1/statistik?select=spieler,tag,taler,dinge&tag=gte.' + isoTag(ab.getFullYear() + '-' + (ab.getMonth() + 1) + '-' + ab.getDate())); }
+  catch (e) { statFehler = 'Statistik: ' + (e.message || 'Fehler') + (e.status === 404 ? ' (supabase/schema.sql noch einmal ausführen)' : ''); return; }
+  for (const r of rows || []) {
+    if (aktiv(r.spieler)) { if (statMischen(S, r)) dirty = true; continue; }
+    const st = lesen(KEY + ':' + r.spieler);
+    if (st && statMischen(st, r)) schreiben(KEY + ':' + r.spieler, st);
+  }
+}
 
 /* Abgleich: Gelöschtes löschen, neue Spieler und weitergespielte Stände holen, Geändertes hochladen.
    Regel: Der Spielstand mit mehr Spielzeit gewinnt. Bei der heutigen Spielzeit zählt die größere Zahl. */
@@ -96,12 +137,13 @@ async function wolkeAbgleich() {
       if (r.tag && r.tag.date === today() && (!tg || tg.date !== r.tag.date || r.tag.played > tg.played)) schreiben(DAYKEY + ':' + r.id, r.tag);
     }
     savePlayers();
+    await statRunter();
     for (const id of [...WQ.offen]) {
       WQ.offen = WQ.offen.filter(x => x !== id); wqSave();
       const p = PLAYERS.find(x => x.id === id); if (!p) continue;
       try { await hochladen(p); } catch (e) { wolkeMerken(id); throw e; }
     }
-    wolkeZeit = Date.now(); wolkeFehler = '';
+    wolkeZeit = Date.now(); wolkeFehler = statFehler;
     return true;
   } catch (e) {
     wolkeFehler = SESSION ? (e.message || 'Keine Verbindung') : 'Bitte neu anmelden.';
