@@ -35,6 +35,12 @@ function footLine(x, c) {
   /* vordere Ecke = Mitte der Spalten, die am tiefsten reichen */
   let c0 = -1, c1 = -1; for (let i = l; i <= r; i++) if (foot[i] >= foot.bot - 2) { if (c0 < 0) c0 = i; c1 = i; }
   foot.c = (c0 + c1) >> 1;
+  /* Wandecken links und rechts: von der vorderen Ecke aus nach außen, bis die Fußlinie nach oben springt.
+     Ganz außen hängt oft nur das Dach über, dessen Unterkante liegt viel höher und gehört nicht zur Grundfläche. */
+  let wl = foot.c, wr = foot.c;
+  while (wl > l && foot[wl - 1] >= 0 && foot[wl - 1] >= foot[wl] - 18) wl--;
+  while (wr < r && foot[wr + 1] >= 0 && foot[wr + 1] >= foot[wr] - 18) wr++;
+  foot.wl = wl; foot.wr = wr;
   return l < r ? foot : null;
 }
 function gebShimmer(x, foot) {
@@ -87,14 +93,14 @@ function footGround(f, seed) {
   if (f.ground) return f.ground;
   const q = 2, ft = f.foot, c = document.createElement('canvas'); c.width = Math.ceil(f.c.width / q); c.height = Math.ceil(f.c.height / q);
   const x = c.getContext('2d'), r = rng(seed * 7919 + 11);
-  const L = [ft.l, ft[ft.l]], F = [ft.c, ft.bot], R = [ft.r, ft[ft.r]], B = [ft.l + ft.r - ft.c, ft[ft.l] + ft[ft.r] - ft.bot];
+  const L = [ft.wl, ft[ft.wl]], F = [ft.c, ft.bot], R = [ft.wr, ft[ft.wr]], B = [ft.wl + ft.wr - ft.c, ft[ft.wl] + ft[ft.wr] - ft.bot];
   /* Raute um m Rahmenpixel nach außen vergrößert (Iso-Verhältnis: in y gut halb so viel) */
   const dia = m => { x.beginPath(); [[L[0] - m, L[1]], [F[0], F[1] + m * .55], [R[0] + m, R[1]], [B[0], B[1] - m * .55]].forEach(([px, py], i) => i ? x.lineTo(px / q, py / q) : x.moveTo(px / q, py / q)); x.closePath(); };
-  for (let i = 0; i < 8; i++) { dia(70 - i * 5); x.fillStyle = 'rgba(196,186,104,.12)'; x.fill(); }      /* plattgetretenes Gras außen, weicher Rand */
-  for (let i = 0; i < 7; i++) { dia(40 - i * 4); x.fillStyle = 'rgba(126,92,50,.24)'; x.fill(); }       /* Erde nah an den Wänden */
-  x.save(); dia(40); x.clip();
+  for (let i = 0; i < 8; i++) { dia(44 - i * 3); x.fillStyle = 'rgba(196,186,104,.12)'; x.fill(); }      /* plattgetretenes Gras außen, weicher Rand */
+  for (let i = 0; i < 7; i++) { dia(26 - i * 3); x.fillStyle = 'rgba(126,92,50,.22)'; x.fill(); }       /* Erde nah an den Wänden */
+  x.save(); dia(26); x.clip();
   for (let i = 0; i < 40; i++) {                                                                                     /* Steinchen und Krümel */
-    const u = r(), e = r() < .5, d = r() * 30, px = e ? L[0] + (F[0] - L[0]) * u : F[0] + (R[0] - F[0]) * u, py = (e ? L[1] + (F[1] - L[1]) * u : F[1] + (R[1] - F[1]) * u) + d * .5 - 4;
+    const u = r(), e = r() < .5, d = r() * 20, px = e ? L[0] + (F[0] - L[0]) * u : F[0] + (R[0] - F[0]) * u, py = (e ? L[1] + (F[1] - L[1]) * u : F[1] + (R[1] - F[1]) * u) + d * .5 - 4;
     x.fillStyle = r() < .55 ? 'rgba(216,204,170,.8)' : 'rgba(107,81,52,.7)'; x.fillRect(px / q, py / q + 2, r() < .4 ? 2 : 1.5, 1.5);
   }
   x.restore();
