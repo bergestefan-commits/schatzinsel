@@ -41,7 +41,7 @@ function stepWork(dt) {
     WT[f.id] = (WT[f.id] == null ? j.every * pace(f) : WT[f.id]) - dt;
     if (WT[f.id] > 0) continue;
     WT[f.id] = j.every * pace(f);
-    if (j.food) { S.food += j.food; S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
+    if (j.food) { S.food += j.food; zaehle('essen', 'g', j.food); S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
     if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(bergLvl(f)), 1); }
     workPop(f); dirty = true;
@@ -97,7 +97,7 @@ function takeChest() {
     else if (k === 'lehm') { n = Math.min(n, Math.max(0, matCap() - S.clay)); S.clay += n; }
     else if (hasLager()) { S.store[k] = (S.store[k] || 0) + n; }
     else { n = Math.min(n, Math.max(0, cap() - bagCount())); if (n) S.inv[k] = (S.inv[k] || 0) + n; }
-    if (n) { S.chest[k] -= n; got += n; if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n; }
+    if (n) { S.chest[k] -= n; got += n; zaehle(k, 'g', n); if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n; }
     if (!S.chest[k]) delete S.chest[k];
   }
   if (got) { S.stats.chest = (S.stats.chest || 0) + got; dirty = true; }

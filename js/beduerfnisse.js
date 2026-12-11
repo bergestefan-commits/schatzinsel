@@ -74,7 +74,7 @@ function feed() {
   const hungry = [];
   let ate = 0;
   for (const f of S.folk) {
-    if (S.food >= EAT) { S.food -= EAT; ate += EAT; f.hungry = false; }
+    if (S.food >= EAT) { S.food -= EAT; ate += EAT; zaehle('essen', 'v', EAT); f.hungry = false; }
     else { f.hungry = true; hungry.push(f.n); }
   }
   S.stats.ate = (S.stats.ate || 0) + ate;
@@ -139,4 +139,4 @@ STAGEXTRA[4].push('Bewohner möchten Spaß haben', 'Beruf: Bäcker');
 STAGES[3].need.push(
   {t: 'Ein Bewohner macht Essen', ok: () => S.folk.some(f => JOBS[f.job] && JOBS[f.job].food)},
   {t: 'Niemand hat Hunger', ok: () => S.folk.every(f => !f.hungry)});
-STAGEHOOK[3] = () => { S.food += FOOD_GIFT; };
+STAGEHOOK[3] = () => { S.food += FOOD_GIFT; zaehle('essen', 'g', FOOD_GIFT); };

@@ -64,7 +64,7 @@ function takeFund(i) {
     const m = MATBUY[f.k], room = f.k === 'ziegel' ? Infinity : matCap() - m.get();
     got = Math.max(0, Math.min(got, room)); what = m.n;
     if (!got) return toast('In der Kiste ist ' + m.n + '. Du hast keinen Platz mehr. Baue ein Lager!');
-    m.add(got); if (f.k === 'holz') S.stats.wood += got;
+    m.add(got); zaehle(f.k, 'g', got); if (f.k === 'holz') S.stats.wood += got;
   }
   S.funde.push(i); dirty = true;
   ipop(cx, cy - TS * 1.1, '+' + got + ' ' + what, f.k === 'taler' ? '#ffcc33' : MATBUY[f.k].c);
