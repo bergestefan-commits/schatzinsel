@@ -115,23 +115,26 @@ function drawnImg(b, w) {
 }
 const costHtml = c => Object.keys(c).map(k => `<span style="color:${HAVE[k]() >= c[k] ? '#2b6e35' : '#b3342a'}">${c[k]} ${CNAME[k]}</span>`).join(' · ');
 let buildFor = null;
+/* o = Zelt: dort entsteht dein Haus. o = null (Knopf „Bauen“): erst aussuchen, dann leuchten die Plätze, an denen es ganz hinpasst (1.18). */
+const sizeText = k => { const [w, h] = bsize(k); return SIZENAME[w + 'x' + h] || w * h + ' Felder'; };
 function openBuild(o) {
   buildFor = o;
-  const list = o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))).sort((a, b) => ((a[1].stage || 0) > stageOf()) - ((b[1].stage || 0) > stageOf())));
+  const list = o && o.k === 'tent' ? {home: HOME} : Object.fromEntries(Object.entries(BUILDINGS).filter(([k, b]) => !(b.once && Object.values(S.build).includes(k))).sort((a, b) => ((a[1].stage || 0) > stageOf()) - ((b[1].stage || 0) > stageOf())));
   const rows = Object.keys(list).map(k => {
     const b = list[k], lock = (b.stage || 0) > stageOf(), ok = !lock && canPay(b.cost);
     if (lock) return `<div class="row" style="opacity:.55">${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}</small><small><b>Ab Stufe ${b.stage}: ${stageName(b.stage)}</b></small></span><button class="btn small" disabled>Bauen</button></div>`;
-    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= folkMax() ? ' Aber: ' + fullText() : ''}</small><small>${costHtml(b.cost)}</small></span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
+    return `<div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(b, 56)}<span class="nm">${b.n}<small>${b.d}${BEDS[k] && bedsAll() >= folkMax() ? ' Aber: ' + fullText() : ''}</small><small>${costHtml(b.cost)}</small>${o ? '' : `<small>Platz: ${sizeText(k)}</small>`}</span><button class="btn small" data-build="${k}" ${ok ? '' : 'disabled'}>Bauen</button></div>`;
   }).join('');
-  openPanel(`<h2>${o.k === 'tent' ? 'Dein Zelt' : 'Bauplatz'}</h2>
-    <p>${o.k === 'tent' ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du hier bauen?'}</p>
+  openPanel(`<h2>${o ? 'Dein Zelt' : 'Bauen'}</h2>
+    <p>${o ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du bauen? Danach zeige ich dir, wo es hinpasst.'}</p>
     <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
 }
 function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
-  if (!o || !b || builtAt(o) || (b.stage || 0) > stageOf() || !canPay(b.cost)) return;
+  if (!o || !b || builtAt(o) || (b.stage || 0) > stageOf()) return;
+  if (!canPay(b.cost)) { if (o.want) { site = null; setBuildMode(false); } return toast('Dafür fehlt dir noch etwas.'); }
   pay(b.cost); S.build[o.id] = k; S.stats.built++; dirty = true;
-  if (o.k === 'plot') S.spots[o.id] = [o.x, o.y];
+  if (o.k === 'plot') S.spots[o.id] = [o.x, o.y, o.w, o.h || 1];
   $('#panel').hidden = true;
   if (buildMode) setBuildMode(false);
   site = null; rebuildObjs(); hud();
@@ -275,13 +278,13 @@ $('#hStageC').addEventListener('click', () => { if (!picking && !asleep() && !NE
 $('#panel').addEventListener('click', e => { if (e.target.id === 'panel') closePanel(); });
 $('#btns').addEventListener('click', e => {
   const o = e.target.closest('[data-open]'); if (!o) return;
-  ({bag: openBag, tasks: openTasks, menu: openMenu, who: openPicker, dorf: headUp, bau: () => { if (!VP.act) setBuildMode(!buildMode); }, folk: openFolkList})[o.dataset.open]();
+  ({bag: openBag, tasks: openTasks, menu: openMenu, who: openPicker, dorf: headUp, bau: () => { if (VP.act) return; if (buildMode) setBuildMode(false); else openBuild(null); }, folk: openFolkList})[o.dataset.open]();
 });
 $('#pbody').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sell) return sell(b.dataset.sell);
   if (b.dataset.buy) return buy(b.dataset.buy);
-  if (b.dataset.build) return startBuild(b.dataset.build);
+  if (b.dataset.build) { if (buildFor) return startBuild(b.dataset.build); $('#panel').hidden = true; return setBuildMode(b.dataset.build); }
   const a = b.dataset.act;
   if (a === 'start') closePanel();
   if (a && S && (folkAct(a) || workAct(a) || upAct(a))) return;

@@ -83,16 +83,17 @@ function tapVillage(sx, sy) {
   if (VP.act) return;
   if (site) { site = null; rebuildObjs(); }
   if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
+  /* Bau-Modus: helle Felder gehen vor (Dächer davor verdecken sie sonst). Das Gebäude kommt ganz an den Platz, der zum Feld passt; Moritz läuft hin und baut dort. */
+  if (buildMode) {
+    const fx = (sx + cam.ix) / TS, fy = (sy + cam.iy) / TS, at = okSpots.has(Math.floor(fx) + ',' + Math.floor(fy)) && anchorAt(fx, fy), [w, h] = bsize(buildMode);
+    if (at) { site = {k: 'plot', id: newSpotId(), x: at[0], y: at[1], w, h, temp: true, want: buildMode}; rebuildObjs(); return useObj(site); }
+  }
   const list = VOBJ.filter(o => seen(o.x, o.y)).sort((a, b) => b.y - a.y);
   for (const o of list) {
-    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? BUILTBOX : o.k === 'castle' && S.castle >= 2 ? [3.2, 2.8] : OBJBOX[o.k];
+    const [fx, fy] = objFoot(o), [bw, bh] = builtAt(o) ? builtBox(o) : o.k === 'castle' && S.castle >= 2 ? [3.2, 2.8] : OBJBOX[o.k];
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
   }
   const [x, y] = vInv(sx, sy);
-  if (buildMode && okSpots.has(x + ',' + y)) {
-    site = {k: 'plot', id: newSpotId(), x, y, w: 1, temp: true}; rebuildObjs();
-    return useObj(site);
-  }
   if (buildMode && vland(x, y)) return toast('Hier ist kein Platz. Tippe auf ein helles Feld.');
   if (!vland(x, y)) return toast('Das ist das Meer.');
   const p = vpath(vbfs(), x, y);
@@ -115,7 +116,7 @@ function useObj(o) {
   if (o.k === 'tent' && builtAt(o) && !OPEN[builtAt(o)]) return toast('Dein Haus. Hier schläfst du jetzt.');
   const prev = vbfs();
   let best = null;
-  for (let i = 0; i < o.w; i++) for (const [a, b] of [[o.x + i, o.y + 1], [o.x + i + 1, o.y], [o.x + i - 1, o.y], [o.x + i, o.y - 1]]) {
+  for (const [a, b] of around(o)) {
     if (!vwalk(a, b)) continue;
     const p = vpath(prev, a, b);
     if (p && (!best || p.length < best.length)) best = p;
@@ -141,6 +142,7 @@ function startVAct(a) {
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();
+  if (a.type === 'plot' && o.want && !builtAt(o)) { buildFor = o; return startBuild(o.want); }
   if (a.type === 'tent' || a.type === 'plot') return OPEN[builtAt(o)] ? OPEN[builtAt(o)](o) : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }

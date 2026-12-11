@@ -95,9 +95,15 @@ function drawSpots() {
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(sx + 4, sy + 4, TS - 8, TS - 8);
   }
   g.setLineDash([]);
+  /* der ausgesuchte Platz: ganze Fläche des Gebäudes */
+  if (site && site.want) {
+    const h = site.h || 1, sx = site.x * TS - cam.ix, sy = (site.y - h + 1) * TS - cam.iy;
+    g.fillStyle = 'rgba(255,236,140,.45)'; g.fillRect(sx + 2, sy + 2, site.w * TS - 4, h * TS - 4);
+    g.lineWidth = 3; g.strokeStyle = '#ffd34d'; g.strokeRect(sx + 2, sy + 2, site.w * TS - 4, h * TS - 4);
+  }
 }
 function drawVObj(o) {
-  const [cx, cy] = objFoot(o), sc = TS / 64;
+  const [cx, cy] = objFoot(o), sc = osc(o);
   if (cx < -TS * 3 || cx > vw + TS * 3 || cy < -TS || cy > vh + TS * 4) return;
   if (o.k === 'tree') {
     const up = treeUp(o.x + ',' + o.y);
@@ -126,6 +132,7 @@ function drawVObj(o) {
       }
       return;
     }
+    if (o.want) { g.save(); g.globalAlpha = .6; bspr(BUILDINGS[o.want], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); g.restore(); return; }   /* hier soll es hin */
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
   }
   if (o.k === 'chest') { drawChest(cx, cy, sc); plank(cx, cy - TS * .98, 'Kiste', TS * .2); return; }
