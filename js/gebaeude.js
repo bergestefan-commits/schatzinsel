@@ -32,6 +32,9 @@ function footLine(x, c) {
   }
   let l = 0, r = W - 1; while (l < W && foot[l] < 0) l++; while (r > 0 && foot[r] < 0) r--;
   foot.l = l; foot.r = r; foot.bot = Math.max(...foot);
+  /* vordere Ecke = Mitte der Spalten, die am tiefsten reichen */
+  let c0 = -1, c1 = -1; for (let i = l; i <= r; i++) if (foot[i] >= foot.bot - 2) { if (c0 < 0) c0 = i; c1 = i; }
+  foot.c = (c0 + c1) >> 1;
   return l < r ? foot : null;
 }
 function gebShimmer(x, foot) {
@@ -78,10 +81,30 @@ function gebFrame(o, sc) {
   const [cx, cy] = objFoot(o), s = sc * a[1] / FR_K;
   return {f, s, ox: cx - FR_X * FR_K * s, oy: cy - FR_Y * FR_K * s};
 }
+/* Erdfleck als Raute unter der Grundfläche (Iso): linke, vordere und rechte Ecke aus der Fußlinie,
+   hintere Ecke ergänzt. Mehrere größer werdende Rauten mit wenig Deckkraft geben einen weichen Rand. */
+function footGround(f, seed) {
+  if (f.ground) return f.ground;
+  const q = 2, ft = f.foot, c = document.createElement('canvas'); c.width = Math.ceil(f.c.width / q); c.height = Math.ceil(f.c.height / q);
+  const x = c.getContext('2d'), r = rng(seed * 7919 + 11);
+  const L = [ft.l, ft[ft.l]], F = [ft.c, ft.bot], R = [ft.r, ft[ft.r]], B = [ft.l + ft.r - ft.c, ft[ft.l] + ft[ft.r] - ft.bot];
+  /* Raute um m Rahmenpixel nach außen vergrößert (Iso-Verhältnis: in y gut halb so viel) */
+  const dia = m => { x.beginPath(); [[L[0] - m, L[1]], [F[0], F[1] + m * .55], [R[0] + m, R[1]], [B[0], B[1] - m * .55]].forEach(([px, py], i) => i ? x.lineTo(px / q, py / q) : x.moveTo(px / q, py / q)); x.closePath(); };
+  for (let i = 0; i < 8; i++) { dia(70 - i * 5); x.fillStyle = 'rgba(196,186,104,.12)'; x.fill(); }      /* plattgetretenes Gras außen, weicher Rand */
+  for (let i = 0; i < 7; i++) { dia(40 - i * 4); x.fillStyle = 'rgba(126,92,50,.24)'; x.fill(); }       /* Erde nah an den Wänden */
+  x.save(); dia(40); x.clip();
+  for (let i = 0; i < 40; i++) {                                                                                     /* Steinchen und Krümel */
+    const u = r(), e = r() < .5, d = r() * 30, px = e ? L[0] + (F[0] - L[0]) * u : F[0] + (R[0] - F[0]) * u, py = (e ? L[1] + (F[1] - L[1]) * u : F[1] + (R[1] - F[1]) * u) + d * .5 - 4;
+    x.fillStyle = r() < .55 ? 'rgba(216,204,170,.8)' : 'rgba(107,81,52,.7)'; x.fillRect(px / q, py / q + 2, r() < .4 ? 2 : 1.5, 1.5);
+  }
+  x.restore();
+  return (f.ground = c);
+}
 function gebPatch(o, cx, cy, sc) {
   const r = gebFrame(o, sc); if (!r) return false;
-  const {f, s, ox, oy} = r, l = ox + f.foot.l * s, rr = ox + f.foot.r * s;
-  patch((l + rr) / 2, oy + f.foot.bot * s - 6 * sc, (rr - l) * .58, o.x * 5 + o.y);
+  const {f, s, ox, oy} = r, sm = g.imageSmoothingEnabled; g.imageSmoothingEnabled = true;
+  g.drawImage(footGround(f, o.x * 5 + o.y), ox, oy, f.c.width * s, f.c.height * s);
+  g.imageSmoothingEnabled = sm;
   return true;
 }
 function gebContact(o, cx, cy, sc) {
@@ -117,6 +140,10 @@ function gebTufts(o, cx, cy, sc, seed) {
     if (y < 0) continue;
     const k = sc * (.42 + hash(seed + 1, i) * .3), px = ox + col * s, py = oy + y * s + (1 + hash(i, seed) * 3) * sc;
     g.drawImage(fineTuft(Math.floor(hash(i + 7, seed) * 8)), px - 24 * k, py - 35 * k, 48 * k, 36 * k);
+  }
+  for (const [col, d] of [[f.foot.l, -1], [f.foot.r, 1]]) {                       /* um die Ecken herum: Büschel an den Seitenecken */
+    const k = sc * (.5 + hash(seed + col, 3) * .2), px = ox + col * s + d * 4 * sc, py = oy + f.foot[col] * s + 1 * sc;
+    g.drawImage(fineTuft(Math.floor(hash(col, seed) * 8)), px - 24 * k, py - 35 * k, 48 * k, 36 * k);
   }
   g.imageSmoothingEnabled = sm;
   return true;
