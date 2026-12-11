@@ -49,19 +49,22 @@ const BASEOBJ = [
 ];
 /* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
 const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
-let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set();
+/* buildMode: false oder die Gebäudeart, für die Moritz gerade einen Platz sucht. okSpots = helle Felder, ANCH = Plätze, an denen das Gebäude ganz passt */
+let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set(), ANCH = [];
+/* S.spots[id] = [x, y, w, h]: x = linke Spalte, y = unterste Reihe (dort steht das Gebäude), w x h Felder. Alte Spielstände ohne w, h: 1 x 1, damit nichts verrutscht. */
 function rebuildObjs() {
-  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => ({k: 'plot', id, x: S.spots[id][0], y: S.spots[id][1], w: 1})), ...(S.folk.length ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
+  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => { const s = S.spots[id]; return {k: 'plot', id, x: s[0], y: s[1], w: s[2] || 1, h: s[3] || 1}; }), ...(S.folk.length ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
 }
 const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2],
   ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11]];
-/* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2). */
+/* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2).
+   size = [Breite, Tiefe] in Feldern (1.18). Ohne size: 1 x 1. Ein Haus und sein Ausbau sind gleich groß, damit der Ausbau am selben Platz geht. */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
 const BUILDINGS = {
   haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', neu: 'haus', cost: {holz: 30, stein: 40, taler: 120}},
-  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', cost: {holz: 25, stein: 30, taler: 80}, once: true},
-  ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', cost: {holz: 40, stein: 40, taler: 100}, once: true},
-  schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
+  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', size: [2, 1], cost: {holz: 25, stein: 30, taler: 80}, once: true},
+  ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', size: [2, 1], cost: {holz: 40, stein: 40, taler: 100}, once: true},
+  schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', size: [2, 1], cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
   steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
@@ -146,43 +149,83 @@ const inMine = () => S.scene === 'mine';
 /* Insel = alte Ellipse plus drei neue (1.15). Die alte Ellipse bleibt genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
 const VBLOBS = [[8.5, 6.5, 7.4, 5.4], [21, 8, 8, 5.5], [19, 14.5, 7, 4.5], [26.5, 13, 4.5, 5]];
 const vland = (x, y) => x >= 1 && y >= 1 && x < VW - 1 && y < VH - 1 && VBLOBS.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y) - .5) * .14 < 1);
-const vobjAt = (x, y) => VOBJ.find(o => y === o.y && x >= o.x && x < o.x + o.w);
+const inObj = (o, x, y) => x >= o.x && x < o.x + o.w && y <= o.y && y > o.y - (o.h || 1);
+const vobjAt = (x, y) => VOBJ.find(o => inObj(o, x, y));
+/* die Felder rund um ein Objekt (oben, unten, links, rechts), von dort aus erreicht man es */
+function around(o) {
+  const h = o.h || 1, out = [];
+  for (let i = 0; i < o.w; i++) out.push([o.x + i, o.y + 1], [o.x + i, o.y - h]);
+  for (let j = 0; j < h; j++) out.push([o.x - 1, o.y - j], [o.x + o.w, o.y - j]);
+  return out;
+}
+/* Größe eines Gebäudes in Feldern, und wie groß es dann gezeichnet wird (1 x 1 = wie bisher) */
+const bsize = k => (BUILDINGS[k] && BUILDINGS[k].size) || [1, 1];
+const bscale = o => 1 + ((o.w || 1) - 1) * .45 + ((o.h || 1) - 1) * .15;
+const SIZENAME = {'1x1': 'Klein: 1 Feld', '2x1': 'Mittel: 2 Felder', '2x2': 'Groß: 4 Felder'};
 const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
 const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.iy) / TS)];
 /* Fußpunkt (Mitte unten) und Klickfläche eines Dorf-Objekts in Kacheln */
 const OBJBOX = {chest: [1.1, 1.3], trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
 const BUILTBOX = [1.8, 2.7];
+const builtBox = o => { const f = bscale(o); return [BUILTBOX[0] * f, BUILTBOX[1] * f]; };
 const builtAt = o => o.id ? S.build[o.id] : null;
-/* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, und alles bleibt erreichbar. */
-function findSpots() {
-  okSpots = new Set();
+/* Zeichen-Maßstab eines Objekts: große Gebäude werden größer gezeichnet */
+const osc = o => TS / 64 * (o.k === 'plot' ? bscale(o) : 1);
+/* Wo darf gebaut werden? Wiese, nicht am Strand, mit Abstand zu allem anderen, alles bleibt erreichbar, und das Gebäude passt ganz hin (w x h Felder). */
+function findSpots(w = 1, h = 1) {
+  okSpots = new Set(); ANCH = [];
   /* die Burg ist größer als ihr Platz: dort mehr Abstand lassen */
-  const near = (x, y) => VOBJ.some(o => o.k === 'castle' ? x >= o.x - 2 && x <= o.x + o.w + 1 && y >= o.y - 3 && y <= o.y + 1 : x >= o.x - 1 && x <= o.x + o.w && Math.abs(y - o.y) <= 1) ||
-    VDECO.some(([, dx, dy]) => Math.floor(dx) === x && Math.floor(dy) === y);
+  const near = (x, y) => VOBJ.some(o => o.k === 'castle' ? x >= o.x - 2 && x <= o.x + o.w + 1 && y >= o.y - 3 && y <= o.y + 1 : x >= o.x - 1 && x <= o.x + o.w && y >= o.y - (o.h || 1) && y <= o.y + 1) ||
+    VDECO.some(([, dx, dy]) => x >= Math.floor(dx - .5) && x <= Math.floor(dx + .45) && y >= Math.floor(dy - .75) && y <= Math.floor(dy + .2));   /* Schaf, Busch, Fels: so weit, wie man sie sieht */
+  const good = new Uint8Array(VW * VH);
   for (let y = 1; y < VH - 1; y++) for (let x = 1; x < VW - 1; x++) {
     let shore = false;
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (!vland(x + dx, y + dy)) shore = true;
-    if (shore || !seen(x, y) || near(x, y) || (x === VP.x && y === VP.y)) continue;
-    if (reachAll(x, y)) okSpots.add(x + ',' + y);
+    if (!shore && seen(x, y) && !near(x, y) && !(x === VP.x && y === VP.y)) good[y * VW + x] = 1;
+  }
+  for (let y = h; y < VH - 1; y++) for (let x = 1; x + w < VW; x++) {
+    let ok = true;
+    for (let j = 0; j < h && ok; j++) for (let i = 0; i < w && ok; i++) if (!good[(y - j) * VW + x + i]) ok = false;
+    if (!ok || !reachAll({x, y, w, h})) continue;
+    ANCH.push([x, y]);
+    for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) okSpots.add((x + i) + ',' + (y - j));
   }
 }
-function reachAll(bx, by) {
+/* Bleibt alles erreichbar, wenn hier das neue Gebäude b steht? */
+function reachAll(b) {
   const seen = new Uint8Array(VW * VH), q = [[VP.x, VP.y]]; seen[VP.y * VW + VP.x] = 1;
   while (q.length) {
     const [x, y] = q.pop();
-    for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
-      if ((a === bx && b === by) || !vwalk(a, b) || seen[b * VW + a]) continue;
-      seen[b * VW + a] = 1; q.push([a, b]);
+    for (const [a, c] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+      if (inObj(b, a, c) || !vwalk(a, c) || seen[c * VW + a]) continue;
+      seen[c * VW + a] = 1; q.push([a, c]);
     }
   }
-  const ok = (x, y) => seen[y * VW + x] && !(x === bx && y === by);
-  return [...VOBJ, {x: bx, y: by, w: 1}].every(o => { for (let i = 0; i < o.w; i++) if (ok(o.x + i, o.y + 1) || ok(o.x + i, o.y - 1) || ok(o.x + i - 1, o.y) || ok(o.x + i + 1, o.y)) return true; return false; });
+  const ok = ([x, y]) => x >= 0 && y >= 0 && x < VW && y < VH && seen[y * VW + x] && !inObj(b, x, y);
+  return [...VOBJ, b].every(o => around(o).some(ok));
 }
-function setBuildMode(on) {
-  buildMode = on; site = null; rebuildObjs();
-  if (on) { findSpots(); toast(okSpots.size ? 'Tippe auf ein helles Feld. Dort kannst du bauen.' : 'Auf der Insel ist kein Platz mehr frei.'); }
+/* Bau-Modus: k = Gebäudeart (dann leuchten die Plätze, an denen sie ganz passt), false = aus */
+function setBuildMode(k) {
+  buildMode = k || false; site = null; rebuildObjs();
+  if (buildMode) {
+    const [w, h] = bsize(k);
+    findSpots(w, h);
+    toast(ANCH.length ? 'Tippe auf ein helles Feld. Dort passt ' + einB(k) + ' hin.' : 'Kein Platz frei für: ' + BUILDINGS[k].n + '. Erforsche mehr von der Insel!');
+    if (!ANCH.length) buildMode = false;
+  }
   sceneUi();
+}
+/* Welcher Platz gehört zum angetippten Feld? Der, dessen Mitte am nächsten liegt. */
+function anchorAt(fx, fy) {
+  const [w, h] = bsize(buildMode);
+  let best = null, bd = 1e9;
+  for (const [x, y] of ANCH) {
+    if (!inObj({x, y, w, h}, Math.floor(fx), Math.floor(fy))) continue;
+    const d = (x + w / 2 - fx) ** 2 + (y + 1 - h / 2 - fy) ** 2;
+    if (d < bd) { bd = d; best = [x, y]; }
+  }
+  return best;
 }
 const newSpotId = () => { let i = 1; while (S.build['p' + i] || S.spots['p' + i]) i++; return 'p' + i; };
 function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }

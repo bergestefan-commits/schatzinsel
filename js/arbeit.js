@@ -184,7 +184,7 @@ function workAct(a) {
    Holzfäller: zum Baum, hacken, Holz zur Kiste. Bergmann: in die Mine, nach einer Weile mit Stein zur Kiste.
    Händlergehilfe: steht beim Händler. Die Wege sind nur zum Anschauen; der Ertrag kommt wie oben nach Zeit. */
 const TRADERSPOTS = [[6, 5], [4, 6], [5, 6], [3, 5]];
-const nearFree = (o, list) => (list || [[o.x, o.y + 1], [o.x + o.w, o.y], [o.x - 1, o.y], [o.x, o.y - 1]]).filter(([a, b]) => vwalk(a, b));
+const nearFree = (o, list) => (list || around(o)).filter(([a, b]) => vwalk(a, b));
 function go(w, spot, ph) {
   if (!spot) { w.t = 2; return; }
   const p = vpath(vbfs(w), spot[0], spot[1]);

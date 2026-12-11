@@ -3,7 +3,7 @@
    Meister schaffen doppelt so viel (in jedem Beruf) und bekommen die Hälfte mehr Gehalt. Ab Stufe 4 möchte jeder Bewohner einmal lernen (Bedürfnis).
    Gespeichert: f.skill (1 = Meister), f.learn (Sekunden, die noch fehlen). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const LEARN_COST = 20, LEARN_TIME = PREVIEW ? 20 : 120;
-BUILDINGS.schule = {n: 'Schule', d: 'Hier lernen deine Bewohner. Danach sind sie Meister und schaffen doppelt so viel.', spr: 'b_house2', tint: 'rgba(250,215,90,.38)', label: 'Schule', art: 'eine', stage: 4, once: true, cost: {holz: 40, stein: 40, ziegel: 30, taler: 150}};
+BUILDINGS.schule = {n: 'Schule', d: 'Hier lernen deine Bewohner. Danach sind sie Meister und schaffen doppelt so viel.', spr: 'b_house2', tint: 'rgba(250,215,90,.38)', label: 'Schule', art: 'eine', size: [2, 2], stage: 4, once: true, cost: {holz: 40, stein: 40, ziegel: 30, taler: 150}};
 OPEN.schule = () => openSchool();
 const hasSchule = () => Object.values(S.build).includes('schule');
 const skillPace = f => f.skill ? .5 : 1;

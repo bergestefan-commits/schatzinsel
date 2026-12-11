@@ -167,7 +167,9 @@ function drawGroundShade(items) {
 }
 function onScreen(cx, cy) { return !(cx < -TS * 4 || cx > vw + TS * 4 || cy < -TS || cy > vh + TS * 4); }
 const siteOf = o => VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null;
+const plotSc = (o, sc) => o.k === 'plot' ? sc * bscale(o) : sc;   /* große Gebäude (1.18) */
 function objPatch(o, sc) {
+  sc = plotSc(o, sc);
   const [cx, cy] = objFoot(o); if (!onScreen(cx, cy)) return;
   if (gebPatch(o, cx, cy, sc)) return;
   const v = o.x * 5 + o.y;
@@ -180,6 +182,7 @@ function objPatch(o, sc) {
   }
 }
 function objCast(o, sc) {
+  sc = plotSc(o, sc);
   const [cx, cy] = objFoot(o); if (!onScreen(cx, cy)) return;
   if (o.k === 'tree') {
     if (!treeUp(o.x + ',' + o.y)) return natStumpOk() ? natCast(stumpArt(o.v), cx, cy + 2 * sc, sc, cy, o.v) : castSpr(o.v ? 'stump3' : 'stump', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc, cy);
@@ -209,6 +212,7 @@ function objCast(o, sc) {
   }
 }
 function objContact(o, sc) {
+  sc = plotSc(o, sc);
   const [cx, cy] = objFoot(o); if (!onScreen(cx, cy)) return;
   if (gebContact(o, cx, cy, sc)) return;
   if (o.k === 'tree') return treeUp(o.x + ',' + o.y) ? contact(cx, cy - 3 * sc, 34 * sc, 9 * sc, .5) : contact(cx, cy - 18 * sc, 22 * sc, 6 * sc, .4);
@@ -239,7 +243,7 @@ function decoContact(it, sc) {
 /* ---------- Grasbüschel: nach dem Ding zeichnen, damit sie davor stehen ---------- */
 function objTufts(o) {
   if (!SCHATTEN) return;
-  const [cx, cy] = objFoot(o), sc = TS / 64; if (!onScreen(cx, cy)) return;
+  const [cx, cy] = objFoot(o), sc = osc(o); if (!onScreen(cx, cy)) return;
   const seed = o.x * 13 + o.y * 7;
   if (gebTufts(o, cx, cy, sc, seed)) return;
   if (o.k === 'tree') { if (treeUp(o.x + ',' + o.y)) tufts(cx, cy + 2 * sc, 30 * sc, 2, sc, seed, true); return; }
