@@ -76,11 +76,13 @@ function takeFund(i) {
 function drawFund(f, sc) {
   const [cx, cy] = vC(f.x, f.y), s = sc * (f.big ? 1.05 : .8), y = cy - TS * .18;
   const w = 22 * s, h = 16 * s;
+  if (!gebChest(f.big ? 'truhe' : 'kiste', cx, y, s)) {
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, y, w * 1.2, 5 * s, 0, 0, Math.PI * 2); g.fill(); }
   g.lineJoin = 'round'; g.lineWidth = 2.5 * s; g.strokeStyle = INK;
   g.fillStyle = '#7d4f2a'; g.fillRect(cx - w, y - h * 1.6, w * 2, h * 1.6); g.strokeRect(cx - w, y - h * 1.6, w * 2, h * 1.6);
   g.fillStyle = '#a0683a'; g.beginPath(); g.moveTo(cx - w, y - h * 1.6); g.quadraticCurveTo(cx, y - h * 2.6, cx + w, y - h * 1.6); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#f0c35a'; g.fillRect(cx - w, y - h * 1.05, w * 2, 4 * s); g.fillRect(cx - 4 * s, y - h * 1.75, 8 * s, 9 * s); g.strokeRect(cx - 4 * s, y - h * 1.75, 8 * s, 9 * s);
+  }
   /* Funkeln, damit man die Kiste sieht */
   for (let k = 0; k < 3; k++) {
     const t = (clock * .8 + k / 3 + f.x * .13) % 1, a = Math.sin(t * Math.PI);

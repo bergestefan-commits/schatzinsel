@@ -97,6 +97,7 @@ function drawScaffold(cx, cy, sc, hh) {
   for (let i = 1; i <= 3; i++) { const py = cy - hh * i / 3.2; g.fillRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); g.strokeRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); }
 }
 function drawCastle(o, cx, cy, sc) {
+  if (gebCastle(o, cx, cy, sc)) return;
   const a = VP.act && VP.act.castle ? VP.act : null, n = S.castle || 0;
   const k = CASTLE_K * sc, w = 320 * k, h = 256 * k, x = cx - w / 2, y = cy - 238 * k;
   if (!n && !a) { drawPlot(o, cx, cy, sc); plank(cx, cy - TS * 1.55, 'Burgplatz', TS * .24); return; }

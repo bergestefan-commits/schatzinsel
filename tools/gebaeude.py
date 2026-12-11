@@ -1,6 +1,7 @@
 """6.4 Neue Gebäude: bereitet die Scenario-Bögen (Seedream 5.5) fürs Spiel auf.
 Aufruf: python3 tools/gebaeude.py <Ordner mit den Bögen>
-Jeder Bogen (png oder jpg) zeigt mehrere Gebäude in Reihen auf schwarzem oder durchsichtigem Grund.
+Jeder Bogen (png oder jpg) zeigt mehrere Gebäude in Reihen auf schwarzem oder durchsichtigem Grund,
+schräg von oben über Eck (Iso-3D, Entscheidung Stefan 11.12.).
 Fehlt ein Bogen, wird er übersprungen. Die Teile werden nach Reihen (oben nach unten), dann von links nach rechts benannt.
 Freistellen: Schwarz, das vom Rand aus erreichbar ist, wird durchsichtig. Dunkle Umrisse und Fenster
 im Inneren bleiben deckend (anders als in natur.py, dort wurde der Rand aufgehellt).
@@ -12,6 +13,7 @@ SRC = sys.argv[1]
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'grafik', 'stil')
 os.makedirs(OUT, exist_ok=True)
 SHEETS = {
+    'haus-iso': [('haus', 230)],
     'haeuser': [('zelt', 170), ('home', 230), ('home2', 270), ('steinhaus', 230), ('haendler', 200), ('schule', 260)],
     'werkstaetten': [('lager', 220), ('ziegelei', 240), ('schmiede', 230), ('fischer', 220), ('baecker', 240), ('brunnen', 190)],
     'dinge': [('feld', 140), ('mine', 190), ('geruest', 240), ('kiste', 80), ('truhe', 90), ('boot', 170), ('bauplatz', 170)],
@@ -75,9 +77,14 @@ for sheet, names in SHEETS.items():
     if not p: print('übersprungen:', sheet); continue
     im = Image.open(p).convert('RGBA')
     a = alpha_of(im); im.putalpha(a)
-    for (name, h), m in zip(names, parts(a, len(names))):
+    cut = []
+    for m in parts(a, len(names)):
         one = im.copy(); one.putalpha(ImageChops.multiply(a, m))
-        q = one.crop(one.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox())
+        cut.append(one.crop(one.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()))
+    # Burg: alle Stufen im selben Maßstab (Höhe der letzten Stufe gibt ihn vor), damit sie genau übereinander passen
+    same = sheet == 'burg' and names[-1][1] / cut[-1].height
+    for (name, h), q in zip(names, cut):
+        if same: h = round(q.height * same)
         w = round(q.width * h / q.height)
         q = q.resize((w, h), Image.LANCZOS)
         q.save(os.path.join(OUT, name + '.png'), optimize=True)

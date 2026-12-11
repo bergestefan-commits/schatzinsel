@@ -4,7 +4,7 @@
 const NEU = !/[?&]stil=alt/.test(location.search);
 const STIL = {};
 for (const k of ['gras', 'baum', 'haus']) {
-  const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=2'; STIL[k] = im;
+  const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=3'; STIL[k] = im;
 }
 const stilOk = k => NEU && STIL[k].ok;
 /* Grasfläche der ganzen Insel einmal vorbereiten: Form (Ränder) wie bisher, Fläche mit neuem Gras */

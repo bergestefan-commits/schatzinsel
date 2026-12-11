@@ -56,6 +56,7 @@ function drawTent(cx, cy, sc) {
   g.fillStyle = '#c8412e'; g.beginPath(); g.moveTo(cx, cy - h - 10 * sc); g.lineTo(cx + 14 * sc, cy - h - 6 * sc); g.lineTo(cx, cy - h - 2 * sc); g.fill();
 }
 function drawMineDoor(cx, cy, sc) {
+  if (gebMine(cx, cy, sc)) return;
   if (stilOk('goldfels')) natDraw('goldfels', ...goldFelsAt(cx, cy, sc), sc);
   else spr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * sc * 1.05, 128 * sc * 1.05);
   const ew = 30 * sc, eh = 40 * sc, ex = cx + 14 * sc;
@@ -66,6 +67,7 @@ function drawMineDoor(cx, cy, sc) {
   for (const [x, y, w, h] of [[ex - ew * .7, cy - eh * .75, 6 * sc, eh * .75], [ex + ew * .7 - 6 * sc, cy - eh * .75, 6 * sc, eh * .75], [ex - ew * .8, cy - eh * .8, ew * 1.6, 6 * sc]]) { g.fillRect(x, y, w, h); g.strokeRect(x, y, w, h); }
 }
 function drawPlot(o, cx, cy, sc) {
+  if (gebPlot(o, cx, cy, sc)) return;
   const w = o.w * TS * .44, h = TS * .32;
   g.strokeStyle = '#7a4a26'; g.lineWidth = 2.5 * sc; g.setLineDash([7 * sc, 5 * sc]);
   g.strokeRect(cx - w, cy - h * 1.6, w * 2, h * 1.5); g.setLineDash([]);
@@ -75,6 +77,7 @@ function drawPlot(o, cx, cy, sc) {
 }
 /* Baustelle: das Haus wächst von unten nach oben, davor ein Holzgerüst */
 function drawSite(b, cx, cy, sc, f) {
+  if (gebSite(b, cx, cy, sc, f)) return;
   const x = cx - 64 * sc, y = cy - 172 * sc, w = 128 * sc, h = 192 * sc, top = cy - 150 * sc * f;
   g.save(); g.beginPath(); g.rect(x - 4, top, w + 8, h); g.clip(); bspr(b, x, y, w, h); g.restore();
   const hh = 150 * sc, l = cx - 50 * sc, r = cx + 50 * sc;
@@ -114,11 +117,11 @@ function drawVObj(o) {
     if (a) return drawSite(a.b, cx, cy, sc, a.t / a.dur);
     if (k) {
       bspr(bdef(k), cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
-      if (BUILDINGS[k] && BUILDINGS[k].label) plank(cx, cy - TS * 2.75, BUILDINGS[k].label, TS * .22);
-      if (k === 'lager') plank(cx, cy - TS * 2.75, 'Lager', TS * .22);
-      if (k === 'schmiede') { plank(cx, cy - TS * 2.75, 'Schmiede', TS * .22); if (Math.sin(clock * 5) > .6) { g.fillStyle = '#ffb347'; circle(cx - TS * .45 + Math.random() * 6, cy - TS * .5 - Math.random() * 10, 2.5 * sc); } }
+      if (BUILDINGS[k] && BUILDINGS[k].label) plank(cx, labelY(k, cy, sc), BUILDINGS[k].label, TS * .22);
+      if (k === 'lager') plank(cx, labelY(k, cy, sc), 'Lager', TS * .22);
+      if (k === 'schmiede') { plank(cx, labelY(k, cy, sc), 'Schmiede', TS * .22); if (Math.sin(clock * 5) > .6) { g.fillStyle = '#ffb347'; circle(cx - TS * .45 + Math.random() * 6, cy - TS * .5 - Math.random() * 10, 2.5 * sc); } }
       if (k === 'ziegelei') {
-        plank(cx, cy - TS * 2.75, 'Ziegelei', TS * .22);
+        plank(cx, labelY(k, cy, sc), 'Ziegelei', TS * .22);
         if (S.kiln.q) for (let i = 0; i < 4; i++) { const t = (clock * .5 + i / 4) % 1; g.fillStyle = `rgba(230,230,230,${(.6 * (1 - t)).toFixed(2)})`; circle(cx + TS * .55 + Math.sin(t * 6 + i) * 6 * sc, cy - TS * 2.2 - t * TS * 1.2, (5 + t * 10) * sc); }
       }
       return;

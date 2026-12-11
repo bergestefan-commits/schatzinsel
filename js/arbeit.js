@@ -114,11 +114,13 @@ function openChest() {
 }
 function drawChest(cx, cy, sc) {
   const w = 22 * sc, h = 16 * sc;
+  if (!gebChest('kiste', cx, cy, sc)) {
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * 1.2, 5 * sc, 0, 0, Math.PI * 2); g.fill(); }
   g.lineJoin = 'round'; g.lineWidth = 2.5 * sc; g.strokeStyle = INK;
   g.fillStyle = '#9b6a3c'; g.fillRect(cx - w, cy - h * 1.6, w * 2, h * 1.6); g.strokeRect(cx - w, cy - h * 1.6, w * 2, h * 1.6);
   g.fillStyle = '#b5824a'; g.beginPath(); g.moveTo(cx - w, cy - h * 1.6); g.quadraticCurveTo(cx, cy - h * 2.6, cx + w, cy - h * 1.6); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#f0c35a'; g.fillRect(cx - 4 * sc, cy - h * 1.75, 8 * sc, 9 * sc); g.strokeRect(cx - 4 * sc, cy - h * 1.75, 8 * sc, 9 * sc);
+  }
   const n = chestCount();
   if (n) {
     g.fillStyle = '#c8412e'; circle(cx + w, cy - h * 2.4, 11 * sc);
