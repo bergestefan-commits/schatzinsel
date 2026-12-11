@@ -45,6 +45,7 @@ function drawGround() {
   }
 }
 function drawTent(cx, cy, sc) {
+  if (stilOk('zelt')) return bspr(TENT, cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
   const w = 52 * sc, h = 50 * sc;
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(cx, cy, w * .65, 8 * sc, 0, 0, Math.PI * 2); g.fill(); }
   g.lineJoin = 'round'; g.lineWidth = 3 * sc; g.strokeStyle = '#161c2e';
@@ -102,7 +103,8 @@ function drawVObj(o) {
     return spr(o.v ? 'tree2' : 'tree1', Math.floor(clock * 7 + o.x * 3 + o.y), cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc);
   }
   if (o.k === 'trader') {
-    spr('y_house3', 0, cx - 64 * sc * 1.25, cy - 172 * sc * 1.25, 128 * sc * 1.25, 192 * sc * 1.25);
+    if (stilOk('haendler')) bspr(TRADER, cx - 80 * sc, cy - 215 * sc, 160 * sc, 240 * sc);
+    else spr('y_house3', 0, cx - 64 * sc * 1.25, cy - 172 * sc * 1.25, 128 * sc * 1.25, 192 * sc * 1.25);
     plank(cx, cy - TS * 3.4, 'Händler', TS * .26);
     drawPawn('trader', Math.floor(clock * 8), cx + TS * 1.05, cy + TS * .1, -1, sc);
     return;

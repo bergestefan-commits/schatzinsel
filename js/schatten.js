@@ -106,7 +106,7 @@ function tufts(cx, cy, hw, n, sc, seed, door) {
 /* ---------- Gebäude als Bild in festem Rahmen (für Umriss und grünen Schimmer unten) ---------- */
 /* Rahmen 192 x 240, Fuß bei (96, 216), doppelte Auflösung. Ein Gebäude steht sonst im Rahmen 128 x 192 mit Fuß bei (64, 172). */
 const FR_K = 2, FR_W = 192, FR_H = 240, FR_X = 96, FR_Y = 216;
-const liveDraw = b => b.draw && (b.draw === drawField || b.draw === drawWell);  /* bewegt sich, nicht zwischenspeichern */
+const liveDraw = b => b.draw && !(b.neu && stilOk(b.neu)) && (b.draw === drawField || b.draw === drawWell);  /* bewegt sich, nicht zwischenspeichern */
 const flatB = b => b.draw === drawField;
 const FRAMES = new Map();
 function bFrame(b) {
@@ -116,8 +116,8 @@ function bFrame(b) {
   const x = c.getContext('2d'), fx = FR_X * FR_K, fy = FR_Y * FR_K;
   x.imageSmoothingEnabled = false;
   const dx = fx - 64 * FR_K, dy = fy - 172 * FR_K, dw = 128 * FR_K, dh = 192 * FR_K;
-  if (b.draw) b.draw(x, fx, fy, FR_K);
-  else if (b.neu && stilOk(b.neu)) { x.imageSmoothingEnabled = true; stilHouse(x, dx, dy, dw, dh); }
+  if (b.neu && stilOk(b.neu)) { x.imageSmoothingEnabled = true; stilHouse(x, dx, dy, dw, dh, b.neu); }
+  else if (b.draw) b.draw(x, fx, fy, FR_K);
   else x.drawImage(b.tint ? sprCanvas(b.spr, b.tint) : sprCanvas(b.spr), dx, dy, dw, dh);
   const sil = silhouette('b:' + b.n, c, 0, 0, c.width, c.height);
   if (!liveDraw(b)) {                                           /* grüner Schimmer an den untersten Pixeln */
@@ -183,7 +183,7 @@ function objCast(o, sc) {
     if (stilOk('baum')) { const k = baumArt(o.x, o.y), im = STIL[k], h = BAUM_H[k] * sc, w = h * im.width / im.height; return castSil(silhouette(k, im, 0, 0, im.width, im.height), cx - w / 2, cy - h + 6 * sc, w, h, cy, o.v); }
     return castSpr(o.v ? 'tree2' : 'tree1', 0, cx - 96 * sc, cy - 236 * sc, 192 * sc, 256 * sc, cy);
   }
-  if (o.k === 'trader') return castSpr('y_house3', 0, cx - 80 * sc, cy - 215 * sc, 160 * sc, 240 * sc, cy);
+  if (o.k === 'trader') return stilOk('haendler') ? castB(TRADER, cx, cy, sc * 1.25) : castSpr('y_house3', 0, cx - 80 * sc, cy - 215 * sc, 160 * sc, 240 * sc, cy);
   if (o.k === 'mine') {
     if (stilOk('goldfels')) { const [gx, gy] = goldFelsAt(cx, cy, sc); natCast('goldfels', gx, gy, sc, cy - 6 * sc); }
     else { const s = sc * 1.05; castSpr('gold', 0, cx - 74 * sc, cy - 108 * sc, 128 * s, 128 * s, cy - 6 * sc); }
@@ -200,7 +200,7 @@ function objCast(o, sc) {
     if (siteOf(o)) return;
     const k = builtAt(o);
     if (k) return castB(bdef(k), cx, cy, sc);
-    if (o.k === 'tent') castPoly(cy, [[cx - 52 * sc, 0], [cx, 60 * sc], [cx + 52 * sc, 0]]);
+    if (o.k === 'tent') stilOk('zelt') ? castB(TENT, cx, cy, sc) : castPoly(cy, [[cx - 52 * sc, 0], [cx, 60 * sc], [cx + 52 * sc, 0]]);
   }
 }
 function objContact(o, sc) {
