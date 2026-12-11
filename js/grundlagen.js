@@ -106,8 +106,8 @@ function sprCanvas(k, tint) {
 }
 function bspr(b, dx, dy, dw, dh) {
   if (bsprLit(b, dx, dy, dw)) return;
+  if (b.neu && stilOk(b.neu)) return stilHouse(g, dx, dy, dw, dh, b.neu);
   if (b.draw) return b.draw(g, dx + dw / 2, dy + dh * 172 / 192, dw / 128);
-  if (b.neu && stilOk(b.neu)) return stilHouse(g, dx, dy, dw, dh);
   if (!artReady) return;
   if (!b.tint) return spr(b.spr, 0, dx, dy, dw, dh);
   g.drawImage(sprCanvas(b.spr, b.tint), dx, dy, dw, dh);

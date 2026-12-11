@@ -193,6 +193,7 @@ function drawBoat(sc) {
   const cx = BOAT.x * TS - cam.ix, cy = BOAT.y * TS - cam.iy + Math.sin(clock * 2.5) * 2 * sc;
   g.lineJoin = 'round'; g.lineWidth = 2.5 * sc; g.strokeStyle = INK;
   g.fillStyle = 'rgba(255,255,255,.35)'; g.beginPath(); g.ellipse(cx, cy + 2 * sc, 40 * sc, 7 * sc, 0, 0, Math.PI * 2); g.fill();
+  if (gebBoat(cx, cy, sc, BOAT.out ? null : () => drawPawnLook('p_idle', clock * 8, cx + 6 * sc, cy - 10 * sc, -1, sc * .62, S.folk.length % LOOKS.length))) return;
   if (!BOAT.out) drawPawnLook('p_idle', clock * 8, cx + 8 * sc, cy - 10 * sc, -1, sc * .8, S.folk.length % LOOKS.length);
   g.fillStyle = '#8a5a34'; g.beginPath(); g.moveTo(cx - 36 * sc, cy - 16 * sc); g.lineTo(cx + 36 * sc, cy - 16 * sc); g.lineTo(cx + 24 * sc, cy); g.lineTo(cx - 24 * sc, cy); g.closePath(); g.fill(); g.stroke();
   g.fillStyle = '#6e4426'; g.fillRect(cx - 30 * sc, cy - 12 * sc, 60 * sc, 3 * sc);

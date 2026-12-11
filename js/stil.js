@@ -4,7 +4,7 @@
 const NEU = !/[?&]stil=alt/.test(location.search);
 const STIL = {};
 for (const k of ['gras', 'baum', 'haus']) {
-  const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=2'; STIL[k] = im;
+  const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=3'; STIL[k] = im;
 }
 const stilOk = k => NEU && STIL[k].ok;
 /* Grasfläche der ganzen Insel einmal vorbereiten: Form (Ränder) wie bisher, Fläche mit neuem Gras */
@@ -34,8 +34,8 @@ function stilTree(cx, cy, sc, seed, flip, k = 'baum') {
   if (flip) g.scale(-1, 1);
   g.drawImage(im, -w / 2, -h + 6 * sc, w, h); g.restore();
 }
-/* Haus im neuen Stil in den Rahmen der alten Gebäude (128x192, Fuß bei y=172) */
-function stilHouse(x, dx, dy, dw, dh) {
-  const im = STIL.haus, s = dw / 128, h = 150 * s, w = h * im.width / im.height, fx = dx + dw / 2, fy = dy + dh * 172 / 192;
+/* Haus im neuen Stil in den Rahmen der alten Gebäude (128x192, Fuß bei y=172). k = Bild, Höhe aus GEB_H (6.4, gebaeude.js) */
+function stilHouse(x, dx, dy, dw, dh, k = 'haus') {
+  const im = STIL[k], s = dw / 128, h = ((typeof GEB_H !== 'undefined' && GEB_H[k]) || 150) * s, w = h * im.width / im.height, fx = dx + dw / 2, fy = dy + dh * 172 / 192;
   x.drawImage(im, fx - w / 2, fy - h + 4 * s, w, h);
 }
