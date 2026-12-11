@@ -15,12 +15,12 @@ Der Spielstand wird immer im Browser gespeichert. Über „Für Eltern“ (beim 
 ## Cloud-Sicherung mit Supabase einrichten
 
 1. Auf https://supabase.com ein Projekt anlegen, Region **Central EU (Frankfurt)**.
-2. Im Dashboard unter **SQL Editor** den Inhalt von `supabase/schema.sql` ausführen (Tabelle `spieler` mit Row Level Security).
+2. Im Dashboard unter **SQL Editor** den Inhalt von `supabase/schema.sql` ausführen (Tabellen `spieler` und `statistik` mit Row Level Security). Die Datei darf jederzeit komplett noch einmal ausgeführt werden, z. B. nach einem Update, das eine neue Tabelle braucht.
 3. Unter **Authentication → Users → Add user** das Eltern-Konto anlegen (E-Mail + Passwort, „Auto Confirm“). Danach unter **Authentication → Sign In / Providers** „Allow new users to sign up“ ausschalten.
 4. Projekt-URL und **Publishable key** (Project Settings → API Keys) in `js/wolke-config.js` eintragen. Den Secret-Key nie ins Repo.
 5. Im Spiel: „Für Eltern“ → Eltern-PIN festlegen (dafür einmal das Passwort des Eltern-Kontos eingeben) → anmelden. Die PIN liegt nur als Hash auf dem Gerät; „PIN vergessen?“ setzt sie mit dem Passwort neu. Ab dann wird jede Minute und beim Weglegen gesichert; ohne Internet läuft alles weiter und wird später nachgeholt.
 
-Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand und die heutige Spielzeit. Kinder haben kein Konto.
+Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand, die heutige Spielzeit und die Statistik pro Tag (Tabelle `statistik`: Taler und Dinge, jeder Tag bleibt erhalten, im Spiel sichtbar sind die letzten 7). Kinder haben kein Konto.
 
 ## Aufbau
 
