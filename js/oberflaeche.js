@@ -64,13 +64,13 @@ function openShop() {
 function sell(code) {
   const [k, m] = code.split(':');
   let got = 0;
-  if (k === 'all') { for (const key in ITEMS) got += own(key) * ITEMS[key].p; S.inv = {}; S.store = {}; }
-  else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; }
-  else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; }
-  else if (k === 'lehm') { const n = Math.min(+m || S.clay, S.clay); got = n * CLAY_SELL; S.clay -= n; }
-  else if (k === 'ziegel') { const n = Math.min(+m || S.brick, S.brick); got = n * BRICK_SELL; S.brick -= n; }
+  if (k === 'all') { for (const key in ITEMS) { got += own(key) * ITEMS[key].p; zaehle(key, 'h', own(key)); } S.inv = {}; S.store = {}; }
+  else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; zaehle('stein', 'h', n); }
+  else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; zaehle('holz', 'h', n); }
+  else if (k === 'lehm') { const n = Math.min(+m || S.clay, S.clay); got = n * CLAY_SELL; S.clay -= n; zaehle('lehm', 'h', n); }
+  else if (k === 'ziegel') { const n = Math.min(+m || S.brick, S.brick); got = n * BRICK_SELL; S.brick -= n; zaehle('ziegel', 'h', n); }
   else if (own(k)) {
-    let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p;
+    let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p; zaehle(k, 'h', n);
     for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; }
   }
   if (!got) return openShop();
@@ -82,7 +82,7 @@ function buy(code) {
   if (MATBUY[k]) {
     const n = +m, mt = MATBUY[k];
     if (!n || S.money < n * mt.p || (!mt.nocap && mt.get() + n > matCap()) || stageOf() < (mt.from || 0)) return;
-    S.money -= n * mt.p; buche(k === 'essen' ? 'essen' : 'material', n * mt.p); mt.add(n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
+    S.money -= n * mt.p; buche(k === 'essen' ? 'essen' : 'material', n * mt.p); mt.add(n); zaehle(k, 'k', n); if (k === 'ziegel') S.stats.bought = (S.stats.bought || 0) + n;
     toast('+' + n + ' ' + mt.n); dirty = true; checkTasks(); hud(); return openShop();
   }
   if (k === 'repair' && repairCost() && S.money >= repairCost()) repairPick(repairCost());
@@ -96,7 +96,8 @@ function buy(code) {
 const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
 const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold); }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold);
+  for (const k of ['holz', 'stein', 'ziegel', 'gold']) zaehle(k, 'v', c[k]); }
 /* Schätze nehmen: erst aus dem Rucksack, dann aus dem Lager */
 function takeOwn(k, n) { for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
 const sprUrls = {};
@@ -159,13 +160,14 @@ function openKiln() {
 function fillKiln(n) {
   n = Math.min(n, kilnMax()); if (!n) return;
   for (let i = 0; i < n; i++) { S.clay -= 2; takeCoal(); }
+  zaehle('lehm', 'v', 2 * n); zaehle('kohle', 'v', n);
   S.kiln.q += n; dirty = true; toast('Der Ofen brennt!'); hud(); openKiln();
 }
 function stepKiln(dt) {
   const k = S.kiln; if (!k.q) return;
   k.t += dt;
   if (k.t < KILN_TIME) return;
-  k.t = 0; k.q--; S.brick += 2; S.stats.fired = (S.stats.fired || 0) + 2; dirty = true;
+  k.t = 0; k.q--; S.brick += 2; zaehle('ziegel', 'g', 2); S.stats.fired = (S.stats.fired || 0) + 2; dirty = true;
   if (!inMine()) { const o = VOBJ.find(v => builtAt(v) === 'ziegelei'); if (o) { const [cx, cy] = objFoot(o); ipop(cx, cy - TS * 2.4, '+2 Ziegel', '#e8835e'); } }
   checkTasks(); hud();
 }
@@ -186,7 +188,9 @@ function openForge() {
 function forge() {
   const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
   for (const k in r) {
-    if (k === 'taler') { S.money -= r[k]; buche('werkzeug', r[k]); } else if (k === 'stein') S.stone -= r[k];
+    if (k === 'taler') { S.money -= r[k]; buche('werkzeug', r[k]); continue; }
+    zaehle(k, 'v', r[k]);
+    if (k === 'stein') S.stone -= r[k];
     else { let n = r[k]; for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
   }
   S.pick++; S.wear = 0; S.stats.forged = (S.stats.forged || 0) + 1; dirty = true; confetti();
@@ -240,7 +244,7 @@ function openTasks() {
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
   openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
-    <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button> <button class="btn small" data-act="tafel:0">Taler-Tafel</button>
+    <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button> <button class="btn small" data-act="tafel:0">Statistik</button>
     <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
     <button class="btn small" data-act="copy">Spielstand kopieren</button>
     <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
@@ -286,6 +290,7 @@ $('#pbody').addEventListener('click', e => {
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
   if (a === 'stage') openStage();
   if (a && a.startsWith('tafel:')) openTafel(+a.slice(6));
+  if (a && a.startsWith('dinge:')) openDinge(a === 'dinge:w' ? 'w' : +a.slice(6));
   if (a === 'donetasks') { showDone = !showDone; openTasks(); }
   if (a === 'castle') buildCastle();
   if (a === 'fest') startFest();

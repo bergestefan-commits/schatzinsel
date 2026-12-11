@@ -148,7 +148,7 @@ function finishVAct() {
   const a = VP.act; VP.act = null;
   if (a.type === 'build') return finishBuild(a);
   const got = Math.max(0, Math.min(3, matCap() - S.wood));
-  S.wood += got; S.stats.wood += got; S.chopped[a.o.x + ',' + a.o.y] = S.time;
+  S.wood += got; S.stats.wood += got; zaehle('holz', 'g', got); S.chopped[a.o.x + ',' + a.o.y] = S.time;
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 1.4, '+' + got + ' Holz', '#e0b07a');
   if (S.wood >= matCap()) toast(fullMsg('Holz'));
@@ -158,16 +158,16 @@ function finishAct() {
   const a = P.act; P.act = null;
   const i = idx(a.x, a.y), o = ore[i];
   if (o === 'lehm') {
-    if (S.clay < matCap()) { S.clay++; S.stats.clay = (S.stats.clay || 0) + 1; pop(a.x, a.y, '+1 Lehm', MATORE.lehm.c); }
+    if (S.clay < matCap()) { S.clay++; S.stats.clay = (S.stats.clay || 0) + 1; zaehle('lehm', 'g', 1); pop(a.x, a.y, '+1 Lehm', MATORE.lehm.c); }
     else { toast(fullMsg('Lehm')); return; }
   } else if (o) {
     if (bagCount() >= cap()) { toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.')); return; }
-    S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1;
+    S.inv[o] = (S.inv[o] || 0) + 1; S.found[o] = (S.found[o] || 0) + 1; zaehle(o, 'g', 1);
     pop(a.x, a.y, '+1 ' + ITEMS[o].n, ITEMS[o].c);
     if (!S.firstFind) { S.firstFind = true; toast('Ein Schatz! Er ist jetzt in deinem Rucksack.'); }
   }
   if (tile[i] === STONE) {
-    if (S.stone < matCap()) { S.stone++; S.stats.stone++; pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
+    if (S.stone < matCap()) { S.stone++; S.stats.stone++; zaehle('stein', 'g', 1); pop(a.x, a.y + (o ? .5 : 0), '+1 Stein', '#e4ddd2'); }
     else if (!S.fullNote || S.time - S.fullNote > 20) { S.fullNote = S.time; toast(fullMsg('Steine')); }
   }
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);

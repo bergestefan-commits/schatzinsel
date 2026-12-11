@@ -35,7 +35,7 @@ Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand und die heutige Spie
   - `dorf.js` und `mine.js` – Zeichnen von Dorf und Mine
   - `nebel.js` – Nebel über dem unerforschten Teil der Insel und kleine Kisten zum Finden (1.15)
   - `ausbau.js` – Häuser ausbauen: Holzhaus wird Steinhaus, dein Haus bekommt ein Gästezimmer (1.17)
-  - `statistik.js` – Taler-Tafel: Einnahmen und Ausgaben nach Sorte, heute und die letzten 7 Tage als Balken (2.13)
+  - `statistik.js` – Statistik: Taler-Tafel (Einnahmen und Ausgaben nach Sorte, 2.13) und Dinge-Tafel (gesammelt, gekauft, verbraucht, verkauft pro Ding, 2.16), je heute und die letzten 7 Tage
   - `wolke-config.js` – Supabase-Adresse und Publishable key (leer = nur lokal)
   - `wolke.js` – Anmeldung des Eltern-Kontos und Abgleich der Spielstände mit Supabase (direkt per fetch, ohne Zusatz-Paket)
   - `spieler.js` – Spielerauswahl, Spielstand pro Spieler, Übernahme des alten Spielstands (wird „Moritz“), Eltern-Bereich

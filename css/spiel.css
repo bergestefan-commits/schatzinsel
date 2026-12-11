@@ -99,4 +99,10 @@ i.raus{background:#e0533d}
 .wt.an{border-color:var(--wood);background:#f5e7c6}
 .wt small{font-size:14px}
 .wb{height:110px;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:2px solid var(--line)}
+/* 2.16 Dinge-Tafel: Umschalter Taler/Dinge und Liste pro Ding */
+.tkopf{display:flex;gap:8px;margin-bottom:6px}
+.btn.an{outline:3px solid var(--wood);outline-offset:1px}
+.dt{display:grid;grid-template-columns:32px minmax(90px,1fr) repeat(4,minmax(64px,auto));align-items:center;gap:4px 10px;font-size:18px;margin:4px 0 10px}
+.dt small{font-size:13px;color:#6e5a44;text-align:right}
+.dt b,.dt .leer{text-align:right}
 .wb i{display:block;width:38%;max-width:20px;border-radius:5px 5px 0 0;min-height:0}
