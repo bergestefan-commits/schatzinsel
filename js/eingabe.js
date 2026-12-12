@@ -21,13 +21,16 @@ function snapCam() {
 let down = null;
 cv.addEventListener('pointerdown', e => { if (down) return; down = {id: e.pointerId, x: e.clientX, y: e.clientY, cx: inMine() ? cam.x : cam.ix, cy: inMine() ? cam.y : cam.iy, pan: false}; cv.setPointerCapture(e.pointerId); });
 cv.addEventListener('pointermove', e => {
-  if (!down || e.pointerId !== down.id) return;
+  /* 1.20: mit Maus oder Stift ohne Drücken: Umriss folgt dem Zeiger, grün oder rot */
+  if (!down) { if (e.pointerType !== 'touch' && buildMode && !inMine() && !site) ghost = {...footAt((e.clientX + cam.ix) / TS, (e.clientY + cam.iy) / TS), until: Infinity}; return; }
+  if (e.pointerId !== down.id) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (!down.pan && Math.hypot(dx, dy) > 12) { down.pan = true; cam.follow = false; }
   if (down.pan) { if (inMine()) { cam.x = down.cx - dx; cam.y = down.cy - dy; } else { cam.ix = down.cx - dx; cam.iy = down.cy - dy; } clampCam(); }
 });
 cv.addEventListener('pointerup', e => { if (down && e.pointerId === down.id) { if (!down.pan && !asleep()) (inMine() ? tapMine : tapVillage)(e.clientX, e.clientY); down = null; } });
 cv.addEventListener('pointercancel', () => { down = null; });
+cv.addEventListener('pointerleave', () => { if (ghost && ghost.until === Infinity) ghost = null; });
 
 function resize() {
   dpr = window.devicePixelRatio || 1; vw = innerWidth; vh = innerHeight;

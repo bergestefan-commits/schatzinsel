@@ -51,6 +51,8 @@ const BASEOBJ = [
 const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
 /* buildMode: false oder die Gebäudeart, für die Moritz gerade einen Platz sucht. okSpots = helle Felder, ANCH = Plätze, an denen das Gebäude ganz passt */
 let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set(), ANCH = [];
+/* 1.20: Umriss, wie viel Platz das Gebäude braucht: {x, y, w, h, ok, until}. ok = grün (passt), sonst rot (etwas im Weg). until = bis wann er steht (Infinity = folgt der Maus) */
+let ghost = null;
 /* S.spots[id] = [x, y, w, h]: x = linke Spalte, y = unterste Reihe (dort steht das Gebäude), w x h Felder. Alte Spielstände ohne w, h: 1 x 1, damit nichts verrutscht. */
 function rebuildObjs() {
   VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => { const s = S.spots[id]; return {k: 'plot', id, x: s[0], y: s[1], w: s[2] || 1, h: s[3] || 1}; }), ...(S.folk.length ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
@@ -161,7 +163,7 @@ function around(o) {
 /* Größe eines Gebäudes in Feldern, und wie groß es dann gezeichnet wird (1 x 1 = wie bisher) */
 const bsize = k => (BUILDINGS[k] && BUILDINGS[k].size) || [1, 1];
 const bscale = o => 1 + ((o.w || 1) - 1) * .45 + ((o.h || 1) - 1) * .15;
-const SIZENAME = {'1x1': 'Klein: 1 Feld', '2x1': 'Mittel: 2 Felder', '2x2': 'Groß: 4 Felder'};
+const SIZENAME = {'1x1': 'Klein: 1 Feld', '2x1': 'Mittel: 2×1 Felder', '2x2': 'Groß: 2×2 Felder'};
 const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
 const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.iy) / TS)];
@@ -207,7 +209,7 @@ function reachAll(b) {
 }
 /* Bau-Modus: k = Gebäudeart (dann leuchten die Plätze, an denen sie ganz passt), false = aus */
 function setBuildMode(k) {
-  buildMode = k || false; site = null; rebuildObjs();
+  buildMode = k || false; site = null; ghost = null; rebuildObjs();
   if (buildMode) {
     const [w, h] = bsize(k);
     findSpots(w, h);
@@ -226,6 +228,12 @@ function anchorAt(fx, fy) {
     if (d < bd) { bd = d; best = [x, y]; }
   }
   return best;
+}
+/* Umriss für das Feld unter dem Finger: passt das Gebäude, dann am passenden Platz (grün), sonst rund um das Feld (rot) */
+function footAt(fx, fy) {
+  const [w, h] = bsize(buildMode), at = okSpots.has(Math.floor(fx) + ',' + Math.floor(fy)) && anchorAt(fx, fy);
+  if (at) return {x: at[0], y: at[1], w, h, ok: true};
+  return {x: Math.round(fx - w / 2), y: Math.round(fy + h / 2) - 1, w, h, ok: false};
 }
 const newSpotId = () => { let i = 1; while (S.build['p' + i] || S.spots['p' + i]) i++; return 'p' + i; };
 function objFoot(o) { return [(o.x + o.w / 2) * TS - cam.ix, (o.y + 1) * TS - cam.iy - TS * .12]; }

@@ -86,6 +86,7 @@ function tapVillage(sx, sy) {
   /* Bau-Modus: helle Felder gehen vor (Dächer davor verdecken sie sonst). Das Gebäude kommt ganz an den Platz, der zum Feld passt; Moritz läuft hin und baut dort. */
   if (buildMode) {
     const fx = (sx + cam.ix) / TS, fy = (sy + cam.iy) / TS, at = okSpots.has(Math.floor(fx) + ',' + Math.floor(fy)) && anchorAt(fx, fy), [w, h] = bsize(buildMode);
+    ghost = null;
     if (at) { site = {k: 'plot', id: newSpotId(), x: at[0], y: at[1], w, h, temp: true, want: buildMode}; rebuildObjs(); return useObj(site); }
   }
   const list = VOBJ.filter(o => seen(o.x, o.y)).sort((a, b) => b.y - a.y);
@@ -94,7 +95,8 @@ function tapVillage(sx, sy) {
     if (sx > fx - bw * TS / 2 && sx < fx + bw * TS / 2 && sy > fy - bh * TS && sy < fy + TS * .2) return useObj(o);
   }
   const [x, y] = vInv(sx, sy);
-  if (buildMode && vland(x, y)) return toast('Hier ist kein Platz. Tippe auf ein helles Feld.');
+  /* 1.20: roter Umriss zeigt, wie viel Platz das Gebäude bräuchte, und dass hier etwas im Weg ist */
+  if (buildMode && vland(x, y)) { ghost = {...footAt((sx + cam.ix) / TS, (sy + cam.iy) / TS), until: clock + 1.6}; return toast('Hier ist etwas im Weg. Tippe auf ein helles Feld.'); }
   if (!vland(x, y)) return toast('Das ist das Meer.');
   const p = vpath(vbfs(), x, y);
   if (!p) return toast('Da kommst du nicht hin.');

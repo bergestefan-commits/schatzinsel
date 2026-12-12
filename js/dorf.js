@@ -96,11 +96,19 @@ function drawSpots() {
     g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(sx + 4, sy + 4, TS - 8, TS - 8);
   }
   g.setLineDash([]);
-  /* der ausgesuchte Platz: ganze Fläche des Gebäudes */
-  if (site && site.want) {
-    const h = site.h || 1, sx = site.x * TS - cam.ix, sy = (site.y - h + 1) * TS - cam.iy;
-    g.fillStyle = 'rgba(255,236,140,.45)'; g.fillRect(sx + 2, sy + 2, site.w * TS - 4, h * TS - 4);
-    g.lineWidth = 3; g.strokeStyle = '#ffd34d'; g.strokeRect(sx + 2, sy + 2, site.w * TS - 4, h * TS - 4);
+  /* 1.20: Umriss mit der ganzen Fläche des Gebäudes. Grün = passt (der ausgesuchte Platz, oder unter der Maus), rot = etwas im Weg */
+  const u = site && site.want ? {x: site.x, y: site.y, w: site.w, h: site.h || 1, ok: true} : ghost && clock < ghost.until ? ghost : null;
+  if (u) {
+    const sx = u.x * TS - cam.ix, sy = (u.y - u.h + 1) * TS - cam.iy, W = u.w * TS - 4, H = u.h * TS - 4;
+    const fade = u.until && u.until !== Infinity ? Math.min(1, (u.until - clock) / .4) : 1;
+    g.globalAlpha = fade;
+    g.fillStyle = u.ok ? 'rgba(110,220,110,.42)' : 'rgba(235,70,60,.38)'; g.fillRect(sx + 2, sy + 2, W, H);
+    g.lineWidth = 4; g.strokeStyle = u.ok ? '#2fae3c' : '#d8342a'; g.strokeRect(sx + 2, sy + 2, W, H);
+    if (!u.ok) {   /* rotes Kreuz in der Mitte */
+      const mx = sx + 2 + W / 2, my = sy + 2 + H / 2, r = TS * .18;
+      g.beginPath(); g.moveTo(mx - r, my - r); g.lineTo(mx + r, my + r); g.moveTo(mx + r, my - r); g.lineTo(mx - r, my + r); g.stroke();
+    }
+    g.globalAlpha = 1;
   }
 }
 function drawVObj(o) {
