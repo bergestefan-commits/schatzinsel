@@ -86,30 +86,42 @@ function drawSite(b, cx, cy, sc, f) {
   for (const px of [l, cx, r]) { g.fillRect(px - 3 * sc, cy - hh, 6 * sc, hh); g.strokeRect(px - 3 * sc, cy - hh, 6 * sc, hh); }
   for (let i = 1; i <= 3; i++) { const py = cy - hh * i / 3.2; g.fillRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); g.strokeRect(l - 6 * sc, py, r - l + 12 * sc, 5 * sc); }
 }
+/* 1.20: Bauplätze als Raute (Iso), passend zu den Gebäuden und ihrem Erdfleck. Fläche sx, sy, W, H auf dem Bildschirm;
+   vordere Ecke unten in der Mitte (dort steht das Gebäude), Höhe gut halb so groß wie die Breite. */
+function isoDia(sx, sy, W, H, m = 0) {
+  const cx = sx + W / 2, fy = sy + H - TS * .06, dw = W / 2 - m, dh = Math.min(W * .55, H * .95) - m * 1.1, my = fy - m * .55 - dh / 2;
+  g.beginPath(); g.moveTo(cx - dw, my); g.lineTo(cx, my + dh / 2); g.lineTo(cx + dw, my); g.lineTo(cx, my - dh / 2); g.closePath();
+  return [cx, my];
+}
 function drawSpots() {
   if (!buildMode) return;
   const p = .5 + .25 * Math.sin(clock * 4);
   g.lineWidth = 2; g.setLineDash([6, 4]);
   for (const k of okSpots) {
-    const [x, y] = k.split(',').map(Number), sx = x * TS - cam.ix, sy = y * TS - cam.iy;
-    g.fillStyle = `rgba(255,255,230,${(p * .45).toFixed(3)})`; g.fillRect(sx + 4, sy + 4, TS - 8, TS - 8);
-    g.strokeStyle = 'rgba(255,255,255,.9)'; g.strokeRect(sx + 4, sy + 4, TS - 8, TS - 8);
+    const [x, y] = k.split(',').map(Number);
+    isoDia(x * TS - cam.ix, y * TS - cam.iy, TS, TS, 3);
+    g.fillStyle = `rgba(255,255,230,${(p * .45).toFixed(3)})`; g.fill();
+    g.strokeStyle = 'rgba(255,255,255,.9)'; g.stroke();
   }
   g.setLineDash([]);
   /* 1.20: Umriss mit der ganzen Fläche des Gebäudes. Grün = passt (der ausgesuchte Platz, oder unter der Maus), rot = etwas im Weg */
-  const u = site && site.want ? {x: site.x, y: site.y, w: site.w, h: site.h || 1, ok: true} : ghost && clock < ghost.until ? ghost : null;
-  if (u) {
-    const sx = u.x * TS - cam.ix, sy = (u.y - u.h + 1) * TS - cam.iy, W = u.w * TS - 4, H = u.h * TS - 4;
-    const fade = u.until && u.until !== Infinity ? Math.min(1, (u.until - clock) / .4) : 1;
-    g.globalAlpha = fade;
-    g.fillStyle = u.ok ? 'rgba(110,220,110,.42)' : 'rgba(235,70,60,.38)'; g.fillRect(sx + 2, sy + 2, W, H);
-    g.lineWidth = 4; g.strokeStyle = u.ok ? '#2fae3c' : '#d8342a'; g.strokeRect(sx + 2, sy + 2, W, H);
-    if (!u.ok) {   /* rotes Kreuz in der Mitte */
-      const mx = sx + 2 + W / 2, my = sy + 2 + H / 2, r = TS * .18;
-      g.beginPath(); g.moveTo(mx - r, my - r); g.lineTo(mx + r, my + r); g.moveTo(mx + r, my - r); g.lineTo(mx - r, my + r); g.stroke();
-    }
-    g.globalAlpha = 1;
+  const u = curGhost();
+  if (u) drawGhost(u, true);
+}
+const curGhost = () => !buildMode ? null : site && site.want ? {x: site.x, y: site.y, w: site.w, h: site.h || 1, ok: true} : ghost && clock < ghost.until ? ghost : null;
+/* fill = auf dem Boden mit Fläche; sonst nur Umriss und Kreuz gestrichelt über Bäumen und Häusern, damit man auch sieht, was im Weg ist */
+function drawGhost(u, fill) {
+  const fade = u.until && u.until !== Infinity ? Math.min(1, (u.until - clock) / .4) : 1;
+  g.globalAlpha = fade * (fill ? 1 : .8);
+  const [mx, my] = isoDia(u.x * TS - cam.ix, (u.y - u.h + 1) * TS - cam.iy, u.w * TS, u.h * TS, 1);
+  if (fill) { g.fillStyle = u.ok ? 'rgba(110,220,110,.42)' : 'rgba(235,70,60,.38)'; g.fill(); }
+  else g.setLineDash([8, 6]);
+  g.lineWidth = 4; g.lineJoin = 'round'; g.strokeStyle = u.ok ? '#2fae3c' : '#d8342a'; g.stroke();
+  if (!u.ok) {   /* rotes Kreuz in der Mitte */
+    const r = TS * .16;
+    g.beginPath(); g.moveTo(mx - r, my - r * .55); g.lineTo(mx + r, my + r * .55); g.moveTo(mx + r, my - r * .55); g.lineTo(mx - r, my + r * .55); g.stroke();
   }
+  g.setLineDash([]); g.globalAlpha = 1;
 }
 function drawVObj(o) {
   const [cx, cy] = objFoot(o), sc = osc(o);
@@ -177,5 +189,6 @@ function drawVillage() {
     if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
     else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
+  { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
   drawFog();
 }
