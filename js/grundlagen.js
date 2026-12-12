@@ -21,7 +21,7 @@ const ORETAB = {
   5: [['diamant', .035], ['rubin', .015], ['saphir', .015], ['smaragd', .015]]
 };
 const PICKS = ['Holz-Spitzhacke', 'Stein-Spitzhacke', 'Eisen-Spitzhacke', 'Gold-Spitzhacke', 'Diamant-Spitzhacke'];
-const PICKPRICE = [0, 30, 120, 400, 1000];
+const PICKPRICE = [0, 30, 150, 500, 1200];   /* 4.20: teurer, damit tiefe Ebenen ein Ziel bleiben */
 /* Schmiede: nächste Spitzhacke aus eigenen Funden plus ein paar Taler */
 const FORGE = [null, {stein: 10, taler: 10}, {eisen: 5, kohle: 3, taler: 40}, {gold: 3, kohle: 5, taler: 150}, {rubin: 1, saphir: 1, smaragd: 1, eisen: 5, taler: 300}];
 const hasSchmiede = () => Object.values(S.build).includes('schmiede');
@@ -35,7 +35,7 @@ const REPAIRPRICE = [0, 10, 40, 120, 300];
 const pickLeft = () => S.pick ? Math.max(0, PICKDUR[S.pick] - S.wear) : Infinity;
 const pickDull = () => S.pick > 0 && pickLeft() <= PICKDUR[S.pick] / 4;
 const repairCost = smith => S.pick && S.wear ? Math.max(1, Math.ceil(REPAIRPRICE[S.pick] * S.wear / PICKDUR[S.pick] / (smith ? 2 : 1))) : 0;
-const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 25}, {n: 'Schubkarre', cap: 25, p: 80}];
+const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 40}, {n: 'Schubkarre', cap: 25, p: 150}];
 const HUT = {x0: 15, x1: 16}, MINEX = 18;
 const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];
 const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
@@ -59,13 +59,13 @@ const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush
   ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11]];
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2).
    size = [Breite, Tiefe] in Feldern (1.18). Ohne size: 1 x 1. Ein Haus und sein Ausbau sind gleich groß, damit der Ausbau am selben Platz geht. */
-const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 20, stein: 30, taler: 60}};
+const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 30, stein: 30, taler: 100}};
 const BUILDINGS = {
-  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', neu: 'haus', cost: {holz: 30, stein: 40, taler: 120}},
-  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', size: [2, 1], cost: {holz: 25, stein: 30, taler: 80}, once: true},
+  haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', neu: 'haus', cost: {holz: 40, stein: 50, taler: 250}},
+  lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', size: [2, 1], cost: {holz: 25, stein: 30, taler: 120}, once: true},
   ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', size: [2, 1], cost: {holz: 40, stein: 40, taler: 100}, once: true},
   schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', size: [2, 1], cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
-  steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 100}}
+  steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 200}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
 const BRICK_PRICE = 6, BRICK_SELL = 3, CLAY_SELL = 1, KILN_TIME = 30;

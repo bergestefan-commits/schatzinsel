@@ -5,7 +5,7 @@ const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
 const JOBS = {
   holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
   berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz. Du kannst ihn in eine Ebene schicken.', pay: 8, every: 30},
-  handel: {n: 'Händlergehilfe', d: 'Hilft beim Händler. Verdient jeden Zahltag 15 Taler für dich.', pay: 5, earn: 15}
+  handel: {n: 'Händlergehilfe', d: 'Hilft beim Händler. Verdient jeden Zahltag 12 Taler für dich.', pay: 5, earn: 12}
 };
 const CHEST = {x: 13, y: 5};
 const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478'], lehm: ['Lehm', MATORE.lehm.c]};
@@ -26,9 +26,13 @@ function dugBands() {
 const bergLvl = f => f.lvl && dugBands().includes(f.lvl) ? f.lvl : 0;
 /* In Ebene 1 findet ein Bergmann, der nur dort gräbt, auch Lehm (so oft wie Salz) */
 const FOCUSTAB = {1: [...ORETAB[1], ['lehm', .07]]};
-/* Bergmann: Stein und mit 40 % ein Schatz aus seiner Ebene, sonst aus allen Ebenen, die die Spitzhacke schafft */
-function mineFind(lvl) {
-  const bands = [1, 2, 3, 4, 5].filter(b => b <= S.pick + 1), b = lvl || bands[(Math.random() * bands.length) | 0], tab = (lvl && FOCUSTAB[b]) || ORETAB[b];
+/* 4.20: Bergmann findet tiefer seltener einen Schatz (BERGCHANCE je Ebene) und braucht tiefer länger (BERGSLOW pro Ebene mehr Zeit) */
+const BERGCHANCE = [0, .4, .35, .3, .25, .2], BERGSLOW = .15;
+/* Ebene für den nächsten Fund: die eingestellte Ebene, sonst zufällig eine, die die Spitzhacke schafft */
+function bergBand(lvl) { const bands = [1, 2, 3, 4, 5].filter(b => b <= S.pick + 1); return lvl || bands[(Math.random() * bands.length) | 0]; }
+/* Bergmann: ein Schatz aus Ebene b (in Ebene 1 mit eigener Ebene auch Lehm) */
+function mineFind(b, lvl) {
+  const tab = (lvl && FOCUSTAB[b]) || ORETAB[b];
   let v = Math.random() * tab.reduce((a, t) => a + t[1], 0);
   for (const [k, p] of tab) { if ((v -= p) <= 0) return k; }
   return tab[0][0];
@@ -41,9 +45,9 @@ function stepWork(dt) {
     WT[f.id] = (WT[f.id] == null ? j.every * pace(f) : WT[f.id]) - dt;
     if (WT[f.id] > 0) continue;
     WT[f.id] = j.every * pace(f);
+    if (f.job === 'berg') { const lv = bergLvl(f), b = bergBand(lv); WT[f.id] *= 1 + BERGSLOW * (b - 1); put('stein', 1); if (Math.random() < BERGCHANCE[b]) put(mineFind(b, lv), 1); }
     if (j.food) { S.food += j.food; zaehle('essen', 'g', j.food); S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
-    if (f.job === 'berg') { put('stein', 1); if (Math.random() < .4) put(mineFind(bergLvl(f)), 1); }
     workPop(f); dirty = true;
   }
   S.payT += dt;

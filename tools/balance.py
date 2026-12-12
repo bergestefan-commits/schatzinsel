@@ -1,0 +1,161 @@
+# Schatzinsel – grobe Wirtschafts-Rechnung (4.20): ein fleißiger Spieler spielt 15 Minuten pro Tag, Erwartungswerte statt Zufall.
+# Zeigt, an welchem Spieltag Haus, Siedlung, Dorf, Diamant-Spitzhacke und Burg erreicht werden – mit den alten Werten (ALT)
+# und den Werten im Spiel (NEU). Aufruf: python3 tools/balance.py
+# Werte hier von Hand mit dem Spiel abgleichen, wenn sich Preise ändern. Moritz ist real etwa 1,5- bis 2-mal langsamer.
+import json, sys, copy
+ALT = dict(
+  price=dict(salz=3,kohle=4,eisen=6,gold=20,rubin=40,saphir=40,smaragd=40,diamant=100),
+  oretab={1:[('salz',.07)],2:[('kohle',.06),('eisen',.05),('salz',.02)],3:[('gold',.045),('eisen',.035),('kohle',.03)],
+          4:[('rubin',.02),('saphir',.02),('smaragd',.02),('gold',.03)],5:[('diamant',.035),('rubin',.015),('saphir',.015),('smaragd',.015)]},
+  pickprice=[0,30,120,400,1000], bags=[5,10,25], bagprice=[0,25,80],
+  home=dict(holz=20,stein=30,taler=60), haus=dict(holz=30,stein=40,taler=120), lager=dict(holz=25,stein=30,taler=80),
+  steinhaus_up=dict(stein=10,ziegel=20,taler=60), feld=dict(holz=20,stein=10,taler=40), baecker=dict(holz=20,stein=30,ziegel=20,taler=120),
+  brunnen=dict(stein=40,ziegel=10,taler=80), schule=dict(holz=40,stein=40,ziegel=30,taler=150), ziegelei=dict(holz=40,stein=40,taler=100),
+  castle=[dict(stein=60,holz=30,taler=150),dict(stein=80,ziegel=40,taler=250),dict(stein=60,ziegel=40,holz=40,taler=350),dict(holz=40,gold=5,taler=500)],
+  brick=6, wood_buy=3, stone_buy=3, bread=2,
+  jobs=dict(holz=dict(pay=4,every=20), berg=dict(pay=8,every=30,treasure=.4), handel=dict(pay=5,earn=15), bauer=dict(pay=4,every=25)),
+  payday=180, eat=2, learn=20, meister_pay=1.5, meister_speed=2, happy=.8,
+  depth_slow=0,  # Bergmann: Zeit pro Fund wächst je Ebene um diesen Anteil
+  treasure_by_band=None,  # Bergmann-Schatzchance je Ebene (überschreibt treasure)
+)
+W=82; ROWS={1:8,2:6,3:6,4:6,5:7}; CLUSTER=1.8
+OVERHEAD=.8   # Sekunden pro Block für Tippen/Schauen (Kind)
+def band_ev(c,b):
+  t=c['oretab'][b]; s=sum(p for _,p in t); return sum(p*c['price'][k] for k,p in t)/s, s*CLUSTER
+def run(c, verbose=False):
+  T=0; money=0; wood=0; stone=0; bag=[]; pick=0; bagl=0; lager=False
+  left={b:W*ROWS[b] for b in ROWS}; folk=[]; houses=0; home=False; up=0; stage=1; castle=0; gold=0
+  feld=False; schule=False; brunnen=False; baecker=False; ev=[]; payT=0; income=dict(dig=0,folk=0,handel=0); spend=dict(gehalt=0,essen=0,bau=0,werkzeug=0)
+  beds=lambda: houses+up  # Holzhaus 1, Steinhaus +1
+  def mark(n):
+    ev.append((n, T/900)); 
+  def can(cost):
+    for k,v in cost.items():
+      have={'taler':money,'holz':wood,'stein':stone,'gold':gold}.get(k)
+      if k=='ziegel': continue  # Ziegel werden gekauft
+      if have is None or have<v: return False
+    return money>=cost.get('taler',0)+cost.get('ziegel',0)*c['brick']
+  def pay(cost,cat='bau'):
+    nonlocal money,wood,stone,gold
+    m=cost.get('taler',0)+cost.get('ziegel',0)*c['brick']; money-=m; spend[cat]+=m
+    wood-=cost.get('holz',0); stone-=cost.get('stein',0); gold-=cost.get('gold',0)
+  cap=lambda: 10**9 if lager else 30
+  goals=[]
+  def need_mat():
+    # welche Materialien braucht das nächste Ziel noch?
+    g=next_goal()
+    if not g: return {}
+    cost=g[1]; return {k:v for k,v in cost.items()}
+  def next_goal():
+    if pick<1: return ('pick1',dict(taler=c['pickprice'][1]),'werkzeug')
+    if not home: return ('home',c['home'],'bau')
+    if pick<2: return ('pick2',dict(taler=c['pickprice'][2]),'werkzeug')
+    if bagl<1: return ('bag1',dict(taler=c['bagprice'][1]),'werkzeug')
+    if not lager: return ('lager',c['lager'],'bau')
+    if houses<2: return ('haus',c['haus'],'bau')
+    if pick<3: return ('pick3',dict(taler=c['pickprice'][3]),'werkzeug')
+    if not feld: return ('feld',c['feld'],'bau')
+    if houses<3: return ('haus',c['haus'],'bau')
+    if up<2: return ('up',c['steinhaus_up'],'bau')
+    if bagl<2: return ('bag2',dict(taler=c['bagprice'][2]),'werkzeug')
+    if pick<4: return ('pick4',dict(taler=c['pickprice'][4]),'werkzeug')
+    if not schule: return ('schule',c['schule'],'bau')
+    if not brunnen: return ('brunnen',c['brunnen'],'bau')
+    if not baecker: return ('baecker',c['baecker'],'bau')
+    if castle<4: return ('castle',c['castle'][castle],'bau')
+    return None
+  MAXT=900*60
+  while T<MAXT:
+    g=next_goal()
+    if g is None: break
+    if can(g[1]):
+      pay(g[1],g[2]); n=g[0]
+      if n.startswith('pick'): pick+=1; mark(n)
+      elif n.startswith('bag'): bagl+=1
+      elif n=='home': home=True; mark('Haus (Stufe 2)')
+      elif n=='lager': lager=True
+      elif n=='haus': houses+=1
+      elif n=='up': up+=1
+      elif n=='feld': feld=True
+      elif n=='schule': schule=True; [f.__setitem__('learn',120) for f in folk]; spend['bau']+=0
+      elif n=='brunnen': brunnen=True
+      elif n=='baecker': baecker=True
+      elif n=='castle':
+        castle+=1
+        if castle==4: mark('Burg fertig (Stufe 5)'); break
+      continue
+    # Bewohner einziehen
+    while len(folk)<beds() and len(folk)<8:
+      jobs=['berg','holz','bauer','handel','berg','berg','handel','berg']
+      folk.append(dict(job=jobs[len(folk)],skill=0,learn=0))
+      if len(folk)==2 and stage<3: stage=3; mark('Siedlung (Stufe 3)')
+      if len(folk)==5 and stage<4: stage=4; mark('Dorf (Stufe 4)')
+    if schule:
+      for f in folk:
+        if not f['skill'] and not f['learn'] and money>=c['learn']: money-=c['learn']; f['learn']=120
+    # Spieler-Aktivität: Holz, Stein oder graben
+    need=need_mat(); dt=0
+    if wood<need.get('holz',0) and wood<cap():
+      dt=7.5; wood+=3   # 1,1 s fällen + Laufen
+    else:
+      b=min(pick+1,5)
+      while b>1 and left[b]<=0: b-=1
+      ev_,dens=band_ev(c,b)
+      dur=max(.25,.85-.15*(pick+1-b))+OVERHEAD
+      if b>=2 or True: dt=dur; left[b]-=1
+      st = b>1 or True
+      if stone<cap(): stone+=1
+      if left[b]>0:
+        bag.append(dens)
+        if sum(bag)>=c['bags'][bagl]:
+          dt+=20+5*b; val=sum(bag)*ev_
+          # Gold für Burg behalten
+          gs={3:.41,4:.33}.get(b,0)
+          if gs and gold<10: g_=sum(bag)*gs; gold+=g_; val-=g_*c['price']['gold']
+          money+=val; income['dig']+=val; bag=[]
+    T+=dt; payT+=dt
+    # Bewohner arbeiten (Erwartungswert)
+    food_ok = True
+    for f in folk:
+      if f.get('learn',0)>0: f['learn']-=dt; 
+      if f.get('learn',0)<=0 and f.get('learn',0)!=0: f['learn']=0; f['skill']=1
+      if f.get('learn',0)>0: continue
+      j=c['jobs'][f['job']]; sp=(c['meister_speed'] if f['skill'] else 1)/ (c['happy'] if (feld and (brunnen or stage<4)) else 1)
+      if 'every' in j:
+        r=dt/j['every']*sp
+        if f['job']=='holz': wood=min(cap(),wood+r)
+        elif f['job']=='bauer': pass
+        elif f['job']=='berg':
+          bb=min(pick+1,5)
+          r/= (1+c['depth_slow']*(bb-1))
+          stone=min(cap(),stone+r)
+          val=0
+          for b2 in range(1,bb+1):
+            tb=c['treasure_by_band'][b2] if c['treasure_by_band'] else j['treasure']
+            ev_,_=band_ev(c,b2); val+=r*tb*ev_/bb/(1+c['depth_slow']*(b2-1))*(1+c['depth_slow']*(bb-1))
+          money+=val; income['folk']+=val
+    if payT>=c['payday']:
+      payT-=c['payday']
+      for f in folk:
+        j=c['jobs'][f['job']]
+        if 'earn' in j and not f.get('learn'): e=j['earn']*(c['meister_speed'] if f['skill'] else 1); money+=e; income['handel']+=e
+        if not f.get('learn'):
+          p=round(j['pay']*(c['meister_pay'] if f['skill'] else 1)); money-=p; spend['gehalt']+=p
+      foodneed=len(folk)*c['eat']; prod=sum(c['payday']/c['jobs']['bauer']['every'] for f in folk if f['job']=='bauer' and stage>=3)
+      if stage>=3 and foodneed>prod: x=(foodneed-prod)*c['bread']; money-=x; spend['essen']+=x
+  return ev, T/900, income, spend
+def show(c,name):
+  ev,days,inc,sp=run(c)
+  print('==',name)
+  for n,d in ev: print(f'  {n:24s} Tag {d:5.1f}')
+  print('  Einnahmen', {k:round(v) for k,v in inc.items()}, 'Ausgaben', {k:round(v) for k,v in sp.items()})
+NEU=copy.deepcopy(ALT)
+NEU.update(pickprice=[0,30,150,500,1200], bagprice=[0,40,150],
+  home=dict(holz=30,stein=30,taler=100), haus=dict(holz=40,stein=50,taler=250), lager=dict(holz=25,stein=30,taler=120),
+  steinhaus_up=dict(stein=20,ziegel=20,taler=150), feld=dict(holz=20,stein=10,taler=60), schule=dict(holz=40,stein=60,ziegel=30,taler=400),
+  brunnen=dict(stein=40,ziegel=10,taler=150), baecker=dict(holz=20,stein=30,ziegel=20,taler=200),
+  castle=[dict(stein=100,holz=50,taler=700),dict(stein=150,ziegel=60,taler=1200),dict(stein=100,ziegel=60,holz=80,taler=1750),dict(holz=60,gold=10,taler=2600)],
+  treasure_by_band={1:.4,2:.35,3:.3,4:.25,5:.2}, depth_slow=.15, meister_speed=1.5)
+NEU['jobs']=copy.deepcopy(ALT['jobs']); NEU['jobs']['handel']=dict(pay=5,earn=12)
+if __name__=='__main__':
+  show(ALT,'alt'); show(NEU,'neu')

@@ -2,10 +2,10 @@
    Mit fertiger Burg wohnen bis zu FOLK_MAX_BURG Bewohner auf der Insel, CASTLE_BEDS davon in der Burg (Stufe 5).
    Gespeichert: S.castle (0 bis 4 fertige Abschnitte). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const CASTLE_PARTS = [
-  {n: 'Fundament', d: 'Ein fester Boden aus Stein.', cost: {stein: 60, holz: 30, taler: 150}},
-  {n: 'Mauern', d: 'Dicke Mauern aus Stein und Ziegeln.', cost: {stein: 80, ziegel: 40, taler: 250}},
-  {n: 'Türme', d: 'Hohe Türme mit Dächern.', cost: {stein: 60, ziegel: 40, holz: 40, taler: 350}},
-  {n: 'Tor und Fahnen', d: 'Ein goldenes Tor und bunte Fahnen. Dann ist Fest!', cost: {holz: 40, gold: 5, taler: 500}}
+  {n: 'Fundament', d: 'Ein fester Boden aus Stein.', cost: {stein: 100, holz: 50, taler: 700}},
+  {n: 'Mauern', d: 'Dicke Mauern aus Stein und Ziegeln.', cost: {stein: 150, ziegel: 60, taler: 1200}},
+  {n: 'Türme', d: 'Hohe Türme mit Dächern.', cost: {stein: 100, ziegel: 60, holz: 80, taler: 1750}},
+  {n: 'Tor und Fahnen', d: 'Ein goldenes Tor und bunte Fahnen. Dann ist Fest!', cost: {holz: 60, gold: 10, taler: 2600}}
 ];
 const CASTLE_BEDS = 4, FOLK_MAX_BURG = 12, CASTLE_K = .72, FEST_TIME = 30;
 const castleDone = () => (S.castle || 0) >= CASTLE_PARTS.length;
