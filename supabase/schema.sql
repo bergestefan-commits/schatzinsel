@@ -107,3 +107,11 @@ create policy "Eltern ändern eigene Spiele" on public.spielstaende
   for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 create policy "Eltern löschen eigene Spiele" on public.spielstaende
   for delete to authenticated using (owner = (select auth.uid()));
+
+-- 4.22: Statistik pro Spiel. Seit 4.21 kann ein Spieler mehrere Spiele haben; jede Zeile gehört jetzt zu einem Spiel.
+-- Vorhandene Zeilen gehören zum ersten Spiel des Spielers, dessen Id gleich der Spieler-Id ist.
+alter table public.statistik add column if not exists spiel uuid;
+update public.statistik set spiel = spieler where spiel is null;
+alter table public.statistik alter column spiel set not null;
+alter table public.statistik drop constraint if exists statistik_pkey;
+alter table public.statistik add constraint statistik_pkey primary key (spieler, spiel, tag);
