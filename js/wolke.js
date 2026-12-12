@@ -70,7 +70,7 @@ async function hochladen(p, keepalive) {
   await statHoch(p, keepalive);
 }
 
-/* 2.15: Statistik in eigener Tabelle "statistik", eine Zeile pro Spieler und Tag. Im Spiel stehen nur die letzten 7 Tage (S.konto, S.waren),
+/* 2.15: Statistik in eigener Tabelle "statistik", eine Zeile pro Spieler, Spiel (4.22) und Tag. Im Spiel stehen nur die letzten 7 Tage (S.konto, S.waren),
    in der Cloud bleibt jeder Tag. Hochgeladen werden die Tage, die das Gerät kennt. Beim Abgleich werden die Zahlen von anderen Geräten
    dazugenommen: pro Tag und Sorte gilt die größere Zahl, damit nichts verloren geht, wenn der Spielstand eines anderen Geräts gewinnt.
    Fehlt die Tabelle noch (supabase/schema.sql nicht neu ausgeführt), läuft der Rest der Sicherung trotzdem. */
@@ -81,11 +81,11 @@ const statStand = id => aktiv(id) && S ? S : lesen(KEY + ':' + id);
 function statZeilen(p) {
   const st = statStand(p.id); if (!st) return [];
   const tage = new Set([...Object.keys(st.konto || {}), ...Object.keys(st.waren || {})]);
-  return [...tage].map(d => ({spieler: p.id, tag: isoTag(d), taler: (st.konto || {})[d] || {}, dinge: (st.waren || {})[d] || {}, updated_at: new Date().toISOString()}));
+  return [...tage].map(d => ({spieler: p.id, spiel: spielId(st, p.id), tag: isoTag(d), taler: (st.konto || {})[d] || {}, dinge: (st.waren || {})[d] || {}, updated_at: new Date().toISOString()}));
 }
 async function statHoch(p, keepalive) {
   const rows = statZeilen(p); if (!rows.length) return;
-  try { await api('/rest/v1/statistik?on_conflict=spieler,tag', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: rows}); statFehler = ''; }
+  try { await api('/rest/v1/statistik?on_conflict=spieler,spiel,tag', {method: 'POST', keepalive, headers: {Prefer: 'resolution=merge-duplicates,return=minimal'}, body: rows}); statFehler = ''; }
   catch (e) { statFehler = 'Statistik: ' + (e.message || 'Fehler') + (e.status === 404 ? ' (supabase/schema.sql noch einmal ausführen)' : ''); }
 }
 /* Größere Zahl gewinnt, je Tag und Sorte (Dinge: je Ding und Art). Gibt true zurück, wenn sich lokal etwas geändert hat. */
@@ -99,12 +99,15 @@ function statMischen(st, r) {
 async function statRunter() {
   const ab = new Date(); ab.setDate(ab.getDate() - 6);
   let rows;
-  try { rows = await api('/rest/v1/statistik?select=spieler,tag,taler,dinge&tag=gte.' + isoTag(ab.getFullYear() + '-' + (ab.getMonth() + 1) + '-' + ab.getDate())); }
+  try { rows = await api('/rest/v1/statistik?select=spieler,spiel,tag,taler,dinge&tag=gte.' + isoTag(ab.getFullYear() + '-' + (ab.getMonth() + 1) + '-' + ab.getDate())); }
   catch (e) { statFehler = 'Statistik: ' + (e.message || 'Fehler') + (e.status === 404 ? ' (supabase/schema.sql noch einmal ausführen)' : ''); return; }
+  /* 4.22: Statistik gehört zu einem Spiel (r.spiel). Gemischt wird nur in genau dieses Spiel, laufend oder im Regal. */
   for (const r of rows || []) {
-    if (aktiv(r.spieler)) { if (statMischen(S, r)) dirty = true; continue; }
+    if (aktiv(r.spieler) && spielId(S, r.spieler) === r.spiel) { if (statMischen(S, r)) dirty = true; continue; }
     const st = lesen(KEY + ':' + r.spieler);
-    if (st && statMischen(st, r)) schreiben(KEY + ':' + r.spieler, st);
+    if (st && !aktiv(r.spieler) && spielId(st, r.spieler) === r.spiel) { if (statMischen(st, r)) schreiben(KEY + ':' + r.spieler, st); continue; }
+    const ab = regal(r.spieler).some(e => e.id === r.spiel) && lesen(spielKey(r.spiel));
+    if (ab && statMischen(ab, r)) schreiben(spielKey(r.spiel), ab);
   }
 }
 
