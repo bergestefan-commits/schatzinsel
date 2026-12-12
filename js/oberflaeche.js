@@ -246,13 +246,10 @@ function openTasks() {
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
-  openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann nicht automatisch gespeichert werden. Kopiere deinen Spielstand, bevor du aufhörst.'}</p>
+  openPanel(`<h2>Menü</h2><p>${esc(ME.name)} hat heute ${mins} von ${DAY_LIMIT / 60} Minuten gespielt.</p><p>${canSave ? 'Dein Spiel wird automatisch gespeichert' + (SESSION ? ' und in der Cloud gesichert.' : '.') : 'Hier kann gerade nicht gespeichert werden. Ist der Speicher des iPads voll?'}</p>
     <button class="btn small" data-act="who">Abmelden / Spieler wechseln</button> <button class="btn small soft" data-act="elternmenu">Für Eltern</button> <button class="btn small" data-act="tafel:0">Statistik</button>
-    <h3>Spielstand sichern</h3><p>Kopiert einen Code, mit dem du später weiterspielen kannst.</p>
-    <button class="btn small" data-act="copy">Spielstand kopieren</button>
-    <h3>Spielstand laden</h3><textarea id="code" placeholder="Code hier einfügen"></textarea>
-    <button class="btn small" data-act="load">Laden</button>
-    <h3>Neu anfangen</h3><button class="btn small soft" data-act="reset">Neues Spiel</button>
+    <h3>Meine Spiele</h3><p>Du spielst gerade: <b>${esc(spielName(S))}</b>.</p>
+    <button class="btn small" data-act="spiele">Meine Spiele</button>
     ${PREVIEW ? '<h3>Nur in der Vorschau</h3><button class="btn small soft" data-act="cheat">+30 Holz, +40 Stein, +200 Taler</button> <button class="btn small soft" data-act="cheatpay">Zahltag jetzt</button> <button class="btn small soft" data-act="cheatbig">Großer Vorrat</button> <button class="btn small soft" data-act="cheatwear">Hacke fast kaputt</button>' : ''}
     <p style="margin-top:16px;font-size:14px;color:#6e5a44">Version ${VERSION}. Grafik: Tiny Swords von Pixel Frog (pixelfrog-assets.itch.io). Mine: eigene Zeichnung.</p>`);
 }
@@ -302,20 +299,4 @@ $('#pbody').addEventListener('click', e => {
   if (a === 'cheatbig' && PREVIEW) { S.wood += 200; S.stone += 200; S.brick += 80; S.money += 2000; S.food += 30; S.store.gold = (S.store.gold || 0) + 5; dirty = true; checkTasks(); hud(); toast('Großer Vorrat!'); }
   if (a === 'cheatwear' && PREVIEW) { if (!S.pick) S.pick = 2; S.wear = PICKDUR[S.pick] - 12; dirty = true; hud(); toast(PICKS[S.pick] + ' hält nur noch 12 Mal.'); }
   if (a === 'cheat' && PREVIEW) { S.wood += 30; S.stone += 40; S.money += 200; dirty = true; checkTasks(); hud(); toast('Material dazu!'); }
-  if (a === 'copy') {
-    const code = exportCode();
-    const show = () => { $('#code').value = code; toast('Markiere den Code und kopiere ihn.'); };
-    try { navigator.clipboard.writeText(code).then(() => toast('Spielstand kopiert!'), show); } catch (err) { show(); }
-  }
-  if (a === 'load') {
-    try {
-      const s = migrate(JSON.parse(decodeURIComponent(escape(atob($('#code').value.trim())))));
-      if (!s) throw 0;
-      S = s; applyState(); save(); hud(); closePanel(); toast('Spielstand geladen!');
-    } catch (err) { toast('Der Code passt nicht. Prüfe, ob er vollständig ist.'); }
-  }
-  if (a === 'reset') {
-    if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich? Dann ist alles weg.'; return; }
-    S = newState(); applyState(); save(); hud(); closePanel(); openIntro();
-  }
 });

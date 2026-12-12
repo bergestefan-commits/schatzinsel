@@ -233,6 +233,7 @@ $('#pbody').addEventListener('click', async e => {
     if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Wirklich? Alles weg.'; return; }
     PLAYERS = PLAYERS.filter(x => x !== p); savePlayers(); wolkeVergessen(p.id);
     try { localStorage.removeItem(KEY + ':' + p.id); localStorage.removeItem(DAYKEY + ':' + p.id); } catch (err) {}
+    regalWeg(p.id);
     if (ME && ME.id === p.id) { ME = null; S = null; }
     wolkeAbgleich(); openParents(p.name + ' wurde gelöscht.');
   }

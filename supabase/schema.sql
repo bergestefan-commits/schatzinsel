@@ -74,3 +74,36 @@ create policy "Eltern ändern eigene Statistik" on public.statistik
   for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
 create policy "Eltern löschen eigene Statistik" on public.statistik
   for delete to authenticated using (owner = (select auth.uid()));
+
+-- 4.21: Meine Spiele. Jeder Spieler kann mehrere Spiele mit Namen haben. Das laufende Spiel steht weiter in spieler.stand,
+-- die anderen hier (eine Zeile pro Spiel). Wird ein Spieler gelöscht, verschwinden seine Spiele mit.
+create table if not exists public.spielstaende (
+  id          uuid primary key,
+  spieler     uuid not null references public.spieler (id) on delete cascade,
+  owner       uuid not null default auth.uid() references auth.users (id) on delete cascade,
+  name        text not null check (char_length(name) between 1 and 20),
+  stand       jsonb not null,
+  updated_at  timestamptz not null default now()
+);
+
+create index if not exists spielstaende_owner_idx on public.spielstaende (owner);
+create index if not exists spielstaende_spieler_idx on public.spielstaende (spieler);
+
+alter table public.spielstaende enable row level security;
+
+revoke all on public.spielstaende from anon;
+grant select, insert, update, delete on public.spielstaende to authenticated;
+
+drop policy if exists "Eltern lesen eigene Spiele" on public.spielstaende;
+drop policy if exists "Eltern schreiben eigene Spiele" on public.spielstaende;
+drop policy if exists "Eltern ändern eigene Spiele" on public.spielstaende;
+drop policy if exists "Eltern löschen eigene Spiele" on public.spielstaende;
+
+create policy "Eltern lesen eigene Spiele" on public.spielstaende
+  for select to authenticated using (owner = (select auth.uid()));
+create policy "Eltern schreiben eigene Spiele" on public.spielstaende
+  for insert to authenticated with check (owner = (select auth.uid()));
+create policy "Eltern ändern eigene Spiele" on public.spielstaende
+  for update to authenticated using (owner = (select auth.uid())) with check (owner = (select auth.uid()));
+create policy "Eltern löschen eigene Spiele" on public.spielstaende
+  for delete to authenticated using (owner = (select auth.uid()));

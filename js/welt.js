@@ -68,6 +68,7 @@ function load() {
   S = null;
   try { const j = localStorage.getItem(KEY + ':' + ME.id); if (j) S = migrate(JSON.parse(j)); } catch (e) { canSave = false; S = null; }
   if (!S) S = newState();
+  spielMarke(S, ME.id);   /* 4.21: Id und Name des Spiels */
   applyState();
 }
 function keepPos() { S.px = P.x; S.py = P.y; S.vx = VP.x; S.vy = VP.y; }
@@ -77,5 +78,4 @@ function save() {
   try { localStorage.setItem(KEY + ':' + ME.id, JSON.stringify(S)); canSave = true; } catch (e) { canSave = false; }
   saveDay(); wolkeMerken(ME.id);
 }
-const exportCode = () => { keepPos(); return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); };
 const treeUp = k => { const c = S.chopped[k]; if (c == null) return true; if (S.time - c > 180) { delete S.chopped[k]; return true; } return false; };

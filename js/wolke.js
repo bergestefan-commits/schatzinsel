@@ -130,9 +130,9 @@ async function wolkeAbgleich() {
       const cz = r.tag ? (r.tag.pinT || (r.tag.pin && r.tag.pin.hash ? 1 : 0)) : 0, lz = pinZeit(p);
       if (cz > lz) { if (r.tag.pin && r.tag.pin.hash) p.pin = r.tag.pin; else delete p.pin; p.pinT = cz; }
       else if (lz > cz || (p.pin && !(r.tag && r.tag.pin))) wolkeMerken(r.id);
-      if (aktiv(r.id)) { DAY_LIMIT = p.min * 60; if (r.tag && r.tag.date === DAY.date && r.tag.played > DAY.played) DAY.played = r.tag.played; continue; }
-      const st = lesen(KEY + ':' + r.id);
-      if (r.stand && (!st || (r.stand.time || 0) > (st.time || 0) + 1)) schreiben(KEY + ':' + r.id, r.stand);
+      if (aktiv(r.id)) { DAY_LIMIT = p.min * 60; if (r.tag && r.tag.date === DAY.date && r.tag.played > DAY.played) DAY.played = r.tag.played; laufendMischen(r.id, r.stand, S); continue; }
+      const st = lesen(KEY + ':' + r.id), lm = laufendMischen(r.id, r.stand, st);   /* 4.21: anderes Spiel in der Cloud? siehe spiele.js */
+      if (r.stand && (lm === 'neu' || (lm && (!st || (r.stand.time || 0) > (st.time || 0) + 1)))) schreiben(KEY + ':' + r.id, r.stand);
       const tg = lesen(DAYKEY + ':' + r.id);
       if (r.tag && r.tag.date === today() && (!tg || tg.date !== r.tag.date || r.tag.played > tg.played)) schreiben(DAYKEY + ':' + r.id, r.tag);
     }
@@ -143,7 +143,8 @@ async function wolkeAbgleich() {
       const p = PLAYERS.find(x => x.id === id); if (!p) continue;
       try { await hochladen(p); } catch (e) { wolkeMerken(id); throw e; }
     }
-    wolkeZeit = Date.now(); wolkeFehler = statFehler;
+    await spieleAbgleich();
+    wolkeZeit = Date.now(); wolkeFehler = statFehler || spFehler;
     return true;
   } catch (e) {
     wolkeFehler = SESSION ? (e.message || 'Keine Verbindung') : 'Bitte neu anmelden.';
@@ -155,5 +156,5 @@ function wolkeSchnell() {
   if (!wolkeAn() || !SESSION || !ME || SESSION.exp - 60 < Date.now() / 1000 || !navigator.onLine) return;
   hochladen(ME, true).then(() => { WQ.offen = WQ.offen.filter(x => x !== ME.id); wqSave(); wolkeZeit = Date.now(); }, () => {});
 }
-setInterval(() => { if (WQ.offen.length || WQ.weg.length) wolkeAbgleich(); }, 60000);
+setInterval(() => { if (WQ.offen.length || WQ.weg.length || WQ.spOffen.length || WQ.spWeg.length) wolkeAbgleich(); }, 60000);
 addEventListener('online', () => wolkeAbgleich());
