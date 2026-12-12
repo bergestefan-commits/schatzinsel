@@ -35,10 +35,10 @@ function drawWell(x, cx, cy, sc) {
   for (let i = 0; i < 6; i++) { const t = (clock * 1.3 + i / 6) % 1, a = i / 6 * Math.PI * 2; x.beginPath(); x.arc(cx + Math.cos(a) * 22 * sc * t, cy - 58 * sc + 40 * sc * t * t - 14 * sc * t, 2.5 * sc, 0, Math.PI * 2); x.fill(); }
 }
 Object.assign(BUILDINGS, {
-  feld: {n: 'Feld', d: 'Hier wächst Korn. Ein Bauer macht daraus Essen.', draw: drawField, size: [2, 2], stage: 3, cost: {holz: 20, stein: 10, taler: 40}},
+  feld: {n: 'Feld', d: 'Hier wächst Korn. Ein Bauer macht daraus Essen.', draw: drawField, size: [2, 2], stage: 3, cost: {holz: 20, stein: 10, taler: 60}},
   fischer: {n: 'Fischerhütte', d: 'Ein Fischer fängt hier Fische fürs Dorf.', spr: 'b_house1', tint: 'rgba(40,120,210,.35)', label: 'Fischer', art: 'eine', stage: 3, cost: {holz: 30, stein: 10, taler: 60}},
-  baecker: {n: 'Bäckerei', d: 'Ein Bäcker backt hier viel Brot. Das macht am meisten satt.', spr: 'b_house3', tint: 'rgba(235,165,40,.4)', label: 'Bäckerei', art: 'eine', size: [2, 1], stage: 4, cost: {holz: 20, stein: 30, ziegel: 20, taler: 120}},
-  brunnen: {n: 'Brunnen', d: 'Hier spielen deine Bewohner. Das macht allen Spaß!', draw: drawWell, stage: 4, once: true, cost: {stein: 40, ziegel: 10, taler: 80}}
+  baecker: {n: 'Bäckerei', d: 'Ein Bäcker backt hier viel Brot. Das macht am meisten satt.', spr: 'b_house3', tint: 'rgba(235,165,40,.4)', label: 'Bäckerei', art: 'eine', size: [2, 1], stage: 4, cost: {holz: 20, stein: 30, ziegel: 20, taler: 200}},
+  brunnen: {n: 'Brunnen', d: 'Hier spielen deine Bewohner. Das macht allen Spaß!', draw: drawWell, stage: 4, once: true, cost: {stein: 40, ziegel: 10, taler: 150}}
 });
 Object.assign(JOBS, {
   bauer: {n: 'Bauer', d: 'Arbeitet auf dem Feld. Bringt alle 25 Sekunden 1 Essen.', pay: 4, every: 25, food: 1, at: 'feld'},

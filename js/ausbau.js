@@ -22,7 +22,7 @@ const HOME2 = {n: 'Dein großes Haus', d: 'Mit Gästezimmer: Hier wohnt 1 Bewohn
 BEDS.home2 = 1;
 /* Was aus welchem Haus werden kann */
 const UPGRADES = {
-  haus: {to: 'steinhaus', d: 'Aus Holz wird Stein. Dann wohnen hier 2 Bewohner.', cost: {stein: 10, ziegel: 20, taler: 60}},
+  haus: {to: 'steinhaus', d: 'Aus Holz wird Stein. Dann wohnen hier 2 Bewohner.', cost: {stein: 20, ziegel: 20, taler: 150}},
   home: {to: 'home2', d: 'Dein Haus wird größer und bekommt ein Gästezimmer. Dann wohnt 1 Bewohner bei dir.', cost: {holz: 20, stein: 20, ziegel: 20, taler: 120}}
 };
 const bdef = k => k === 'home' ? HOME : k === 'home2' ? HOME2 : BUILDINGS[k];

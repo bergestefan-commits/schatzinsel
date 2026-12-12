@@ -203,9 +203,9 @@ const TASKS = [
   {id: 'pick', t: 'Kaufe die Stein-Spitzhacke', d: 'Sie kostet 30 Taler. Damit kommst du in Ebene 2.', ok: () => S.pick >= 1, n: () => S.money + ' von 30 Taler', stage: 'Du bist jetzt ein echter Schatzsucher!'},
   {id: 'tree', t: 'Fälle einen Baum', d: 'Im Dorf stehen Bäume. Holz brauchst du zum Bauen.', ok: () => S.stats.wood >= 1},
   {id: 'nebel', t: 'Finde 3 Kisten im Nebel', d: 'Lauf in den Nebel. Dort liegen kleine Kisten mit Schätzen.', ok: () => S.funde.length >= 3, n: () => Math.min(3, S.funde.length) + ' von 3'},
-  {id: 'holz', t: 'Sammle 20 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 20 || !!S.build.home, n: () => Math.min(20, S.wood) + ' von 20'},
+  {id: 'holz', t: 'Sammle 30 Holz', d: 'Fälle Bäume im Dorf. Holz brauchst du für dein Haus.', ok: () => S.wood >= 30 || !!S.build.home, n: () => Math.min(30, S.wood) + ' von 30'},
   {id: 'stein30', t: 'Sammle 30 Steine', d: 'Grabe in der Mine. Behalte die Steine für dein Haus!', ok: () => S.stone >= 30 || !!S.build.home, n: () => Math.min(30, S.stone) + ' von 30'},
-  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 20 Holz, 30 Steine und 60 Taler.', ok: () => !!S.build.home},
+  {id: 'haus', t: 'Baue dein Haus', d: 'Tippe auf dein Zelt. Du brauchst 30 Holz, 30 Steine und 100 Taler.', ok: () => !!S.build.home},
   {id: 'lager', t: 'Baue ein Lager', d: 'Tippe auf „Bauen“ und dann auf ein helles Feld. Im Lager ist Platz für Holz, Stein und Schätze.', ok: () => hasLager()},
   {id: 'insel', t: 'Erforsche die ganze Insel', d: 'Lauf überall hin, bis kein Nebel mehr da ist.', ok: () => fogClear, n: () => Math.min(99, Math.floor(explored() * 100)) + ' %'},
   {id: 'gold', t: 'Finde Gold', d: 'Gold liegt in Ebene 3. Dafür brauchst du die Eisen-Spitzhacke.', ok: () => (S.found.gold || 0) >= 1},
@@ -229,7 +229,7 @@ const TASKS = [
   {id: 'lernen', t: 'Ein Bewohner wird Meister', d: 'Tippe auf die Schule und schicke jemanden zum Lernen.', ok: () => S.folk.some(f => f.skill)},
   {id: 'burg1', t: 'Baue das Fundament der Burg', d: 'Tippe auf den Burgplatz. Die Burg hat 4 Abschnitte.', ok: () => S.castle >= 1},
   {id: 'diamant', t: 'Finde einen Diamanten', d: 'Ganz unten, in Ebene 5.', ok: () => (S.found.diamant || 0) >= 1},
-  {id: 'burg', t: 'Baue die Burg fertig', d: 'Für Tor und Fahnen brauchst du auch 5 Gold. Dann gibt es ein Fest!', ok: () => castleDone(), n: () => S.castle + ' von 4 Abschnitten'}
+  {id: 'burg', t: 'Baue die Burg fertig', d: 'Für Tor und Fahnen brauchst du auch 10 Gold. Dann gibt es ein Fest!', ok: () => castleDone(), n: () => S.castle + ' von 4 Abschnitten'}
 ];
 function checkTasks() {
   TASKS.forEach(t => {
