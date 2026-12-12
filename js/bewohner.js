@@ -157,6 +157,7 @@ function lookCanvas(look) {
   return (LOOKCV[look] = c);
 }
 function drawPawnLook(k, f, x, y, dir, sc, look) {
+  if (figPawnLook(k, f, x, y, dir, sc, look)) return;   /* 6.5: neue Figuren (figuren.js) */
   if (!artReady) return;
   const a = ATLAS[k], w = 128 * sc, h = 104 * sc, sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
   const dx = Math.round(x - w / 2), dy = Math.round(y - 95 * sc);
@@ -167,6 +168,7 @@ function drawPawnLook(k, f, x, y, dir, sc, look) {
 }
 const folkUrls = {};
 function folkImg(look, w) {
+  const neu = figFolkImg(look, w); if (neu) return neu;   /* 6.5 */
   if (!artReady) return '';
   if (!folkUrls[look]) {
     const a = ATLAS.p_idle, c = document.createElement('canvas'); c.width = 80; c.height = 80;

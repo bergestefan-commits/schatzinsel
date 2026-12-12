@@ -2,6 +2,7 @@
 /* ---------- Figuren (Pawn aus Tiny Swords) ---------- */
 /* Ein Pawn-Bild ist 128x104 groß, die Füße stehen bei y=95. */
 function drawPawn(k, f, x, y, dir, sc) {
+  if (figPawn(k, f, x, y, dir, sc)) return;   /* 6.5: neue Figuren (figuren.js) */
   const w = 128 * sc, h = 104 * sc;
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill(); }
   spr(k, f, Math.round(x - w / 2), Math.round(y - 95 * sc), Math.round(w), Math.round(h), dir < 0);
