@@ -42,6 +42,7 @@ function tex(t, x, y) { const a = TEX[t]; return a[(hash(x * 7 + 3, y * 13 + 5) 
 function blit(c, px, py) { g.drawImage(c, Math.floor(px), Math.floor(py), Math.ceil(T) + 1, Math.ceil(T) + 1); }
 
 function drawSky() {
+  if (mineSky()) return;   /* 6.6: neuer Himmel (minestil.js) */
   const hz = SURF * T - cam.y;
   const sky = g.createLinearGradient(0, hz - vh, 0, hz);
   sky.addColorStop(0, '#78c8e1'); sky.addColorStop(1, '#bee8e6');
@@ -71,6 +72,7 @@ function drawSurface() {
 function drawTile(x, y) {
   const t = tile[idx(x, y)], px = x * T - cam.x, py = y * T - cam.y, b = band(y), d = y - SURF;
   if (t === AIR) return;
+  if (t !== WATER && NEU && mineTile(x, y, t, px, py)) { mineTileOre(x, y, px, py); return; }   /* 6.6: neue Mine (minestil.js) */
   if (t === WATER) {
     g.fillStyle = y === SURF ? '#5cbfbd' : '#47aba9'; g.fillRect(px, py, T + 1, T + 1);
     if (y === SURF) { g.fillStyle = 'rgba(255,255,255,.65)'; for (let i = 0; i < 3; i++) g.fillRect(px + ((i * T / 3 + clock * 12) % T), py + 4 + Math.sin(clock * 2 + x + i) * 2, T / 6, 3); }
@@ -101,6 +103,9 @@ function drawTile(x, y) {
     if (!sand) { g.fillStyle = '#9bb94e'; for (let i = 0; i < 3; i++) g.fillRect(px + T * (.12 + i * .3 + hash(x, i) * .1), py - T * .07, T * .06, T * .08); }
   }
   if (t === STONE && b > S.pick + 1) { g.fillStyle = 'rgba(10,12,30,.28)'; g.fillRect(px, py, T + 1, T + 1); }
+  mineTileOre(x, y, px, py);
+}
+function mineTileOre(x, y, px, py) {
   const o = ore[idx(x, y)];
   if (o) {
     const exposed = !solid(tl(x - 1, y)) || !solid(tl(x + 1, y)) || !solid(tl(x, y - 1)) || !solid(tl(x, y + 1));
@@ -110,7 +115,7 @@ function drawTile(x, y) {
 }
 function drawOre(px, py, k, x, y, hint) {
   if (hint) g.globalAlpha = .6;
-  blit(tex('o_' + k, x, y), px, py);
+  if (!(NEU && mineOre(px, py, k, x, y))) blit(tex('o_' + k, x, y), px, py);
   g.globalAlpha = 1;
   if (hint || k === 'diamant' || k === 'gold') {
     const a = Math.abs(Math.sin(clock * 3 + x * 1.7 + y)), sx = px + T * (.3 + hash(x, y + 9) * .4), sy = py + T * (.3 + hash(x + 9, y) * .4), r = T * .2 * a;
@@ -120,6 +125,7 @@ function drawOre(px, py, k, x, y, hint) {
 }
 /* Förderturm: hier geht es zurück ins Dorf */
 function drawHut() {
+  if (mineHut()) return;   /* 6.6: Hütte mit Förderturm (minestil.js) */
   const base = SURF * T - cam.y, x0 = HUT.x0 * T - cam.x, w = (HUT.x1 - HUT.x0 + 1) * T, cx = x0 + w / 2, h = T * 2.9, lw = T * .14;
   const beam = (ax, ay, bx, by, wd) => { g.lineCap = 'round'; g.strokeStyle = INK; g.lineWidth = wd + T * .09; g.beginPath(); g.moveTo(ax, ay); g.lineTo(bx, by); g.stroke(); g.strokeStyle = '#9b6a3c'; g.lineWidth = wd; g.stroke(); };
   beam(x0 + T * .1, base, cx - T * .18, base - h, lw); beam(x0 + w - T * .1, base, cx + T * .18, base - h, lw);
