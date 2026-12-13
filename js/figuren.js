@@ -194,7 +194,8 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     const t = STIL[tl], w2 = th * t.width / t.height;
     g.save(); g.globalAlpha = al; g.translate(hx, hy); g.rotate(an * RAD); g.drawImage(t, -w2 * GRIFF[0], -th * GRIFF[1], w2, th); g.restore();
   };
-  const behind = ang < (parts ? -15 : -45);   /* mit Armen früher hinter den Kopf, damit der Stiel nicht übers Gesicht geht */
+  /* mit Armen bleibt das Werkzeug beim Schwingen immer vor dem Kopf (Stefans Wunsch), nur geschultert liegt es hinten */
+  const behind = parts ? (mode !== 'swing' && ang < -45) : ang < -45;
   let toolAt = null;
   if (parts) {
     const [n, f] = set.A;
