@@ -6,7 +6,7 @@ const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
 const JOBS = {
   holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
   berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz. Du kannst ihn in eine Ebene schicken.', pay: 8, every: 30},
-  handel: {n: 'Händlergehilfe', d: 'Verkauft am Zahltag Sachen aus Kiste und Lager. Er bekommt 30 % mehr Taler dafür als du. Was er verkaufen darf, stellst du im Auftrag ein.', pay: 5, sell: 10}
+  handel: {n: 'Händlergehilfe', d: 'Verkauft am Zahltag Sachen aus der Kiste oder dem Lager. Er bekommt 30 % mehr Taler dafür als du. Was er verkaufen darf, stellst du im Auftrag ein.', pay: 5, sell: 10}
 };
 const CHEST = {x: 13, y: 5};
 const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478'], lehm: ['Lehm', MATORE.lehm.c]};
@@ -245,7 +245,7 @@ function openAuftrag() {
       <button class="btn small${o.an ? '' : ' soft'}" data-act="auf:${w}:an">${o.an ? '✓ Verkaufen' : 'Nicht verkaufen'}</button></span></div>`;
   }).join('');
   const liste = zumVerkauf();
-  openPanel(`<h2>Auftrag für den Händlergehilfen</h2><p>Am Zahltag verkauft er, was in ${hasLager() ? 'Kiste und Lager' : 'der Kiste'} liegt. Er bekommt 30 % mehr Taler als du beim Händler. Mit „Behalte“ bleibt immer etwas übrig.</p>
+  openPanel(`<h2>Auftrag für den Händlergehilfen</h2><p>Am Zahltag verkauft er, was ${hasLager() ? 'im Lager' : 'in der Kiste'} liegt. Er bekommt 30 % mehr Taler als du beim Händler. Mit „Behalte“ bleibt immer etwas übrig.</p>
     ${rows}<p>${liste.length ? 'Zum Verkauf bereit: ' + liste.reduce((s, x) => s + x[1], 0) + ' Sachen.' : 'Gerade gibt es nichts zu verkaufen. Dann wartet er.'}</p>
     <button class="btn wide" data-act="folklist">Zurück zu den Bewohnern</button>`);
 }
