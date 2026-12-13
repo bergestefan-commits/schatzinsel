@@ -210,8 +210,10 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     if (tool && mode === 'swing') {
       /* Beim Schwingen halten beide Hände den Stiel unten zusammen. Die Hände wandern auf einem Kreis um die Brust:
          ausgeholt hinten auf Schulterhöhe (nicht vor dem Gesicht), getroffen vorne unten. */
-      const C = [n[0] + (f[0] - n[0]) * .2, (n[1] + f[1]) / 2], R = (len(n) + len(f)) / 2 * .95;   /* Mitte nah an der nahen Schulter: oben am Kopf vorbei, nicht übers Gesicht */
-      const be = (50 + (ang - 65) * 220 / 175) * RAD, u = (-45 + ang) * RAD;
+      const be = (50 + (ang - 65) * 220 / 175) * RAD, u = (-45 + ang) * RAD, R = (len(n) + len(f)) / 2 * .95;
+      /* Mitte des Kreises: hinten/oben nah an der nahen Schulter (am Kopf vorbei, nicht übers Gesicht),
+         vorne an der fernen Schulter, damit die Hände vor dem Körper sind und auch der ferne Arm zu sehen ist */
+      const fw = Math.max(0, Math.cos(be)), cx = n[0] + (f[0] - n[0]) * (.2 + .8 * fw), C = [cx, (n[1] + f[1]) / 2];
       const Rb = R * (1 - .4 * Math.max(0, -Math.sin(be))), P = [C[0] + Math.cos(be) * Rb, C[1] + Math.sin(be) * Rb], Q = [P[0] + Math.cos(u) * th * .12, P[1] + Math.sin(u) * th * .12];
       a2 = aim(f, P[0], P[1]); s2 = reach(f, P);
       a1 = aim(n, Q[0], Q[1]); s1 = reach(n, Q);
@@ -228,12 +230,16 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
       g.save(); g.translate(A[0], A[1]); g.rotate(deg * RAD + r); g.scale(st, 1); g.rotate(-r); g.drawImage(img, -A[0], -A[1]); g.restore(); };
     const swap = from && k < 1 && from.tool !== tool;
     if (swap && from.tool && from.toolAt) drawTool(from.tool, from.ang, from.toolAt[0], from.toolAt[1], 1 - k);
-    /* Reihenfolge: Werkzeug (wenn hinten), ferner Arm, Rumpf, Werkzeug (wenn vorn), naher Arm immer ganz vorn */
+    /* Reihenfolge: Werkzeug (wenn hinten), ferner Arm (beim Schwingen erst nach dem Werkzeug), Rumpf, Werkzeug (wenn vorn), naher Arm immer ganz vorn */
     if (tool && behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
-    arm(set.arm2, f, a2, s2);
+    /* Beim Schwingen liegt auch der ferne Arm vor dem Körper, sonst verschwindet er hinter dem Rumpf */
+    const farFront = tool && mode === 'swing';
+    if (!farFront) arm(set.arm2, f, a2, s2);
     g.drawImage(src, -lm, 0);
     if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -old.lm, 0); g.globalAlpha = 1; }
+    /* Werkzeug vorn: erst der Stiel, dann beide Hände darüber */
     if (tool && !behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
+    if (farFront) arm(set.arm2, f, a2, s2);
     arm(set.arm1, n, a1, s1);
   } else {
     /* ohne Arm-Teile wie in 6.5: Werkzeug an fester Hand, wandert beim Ausholen zur Schulter */
