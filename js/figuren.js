@@ -140,7 +140,7 @@ const RAD = Math.PI / 180;
 function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
   const im = set.im, parts = !!set.A, body = parts ? set.rumpf : im;
   const W = im.width, H = im.height, h = FIG_H * sc * H / FIG_PX, s = h / H;
-  let bob = 0, tilt = 0, sx = 1, sy = 1, ang = 0, src = body, lm = 0, a1 = 0, a2 = 0;
+  let bob = 0, tilt = 0, sx = 1, sy = 1, ang = 0, src = body, lm = 0, a1 = 0, a2 = 0, s1 = 1, s2 = 1;
   const a = ph * Math.PI * 2;
   if (mode === 'run') {
     const wk = figWalk(body);
@@ -194,7 +194,7 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     const t = STIL[tl], w2 = th * t.width / t.height;
     g.save(); g.globalAlpha = al; g.translate(hx, hy); g.rotate(an * RAD); g.drawImage(t, -w2 * GRIFF[0], -th * GRIFF[1], w2, th); g.restore();
   };
-  const behind = ang < -45;
+  const behind = ang < (parts ? -15 : -45);   /* mit Armen früher hinter den Kopf, damit der Stiel nicht übers Gesicht geht */
   let toolAt = null;
   if (parts) {
     const [n, f] = set.A;
@@ -203,29 +203,37 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
       return ((d + 120) % 360 + 360) % 360 - 120; };   /* -120..240: vorn ist negativ, hoch über den Kopf um 180 */
     const handAt = (arm, deg) => { const c = Math.cos(deg * RAD), sn = Math.sin(deg * RAD), dx = arm[2] - arm[0], dy = arm[3] - arm[1];
       return [arm[0] + dx * c - dy * sn, arm[1] + dx * sn + dy * c]; };
-    if (tool) {
-      /* ferner Arm zeigt etwas steiler als der Stiel (Handgelenk knickt), Stiel-Richtung im Bild: -45° + ang */
+    const len = A => Math.hypot(A[2] - A[0], A[3] - A[1]);
+    /* Streckung, damit die Hand den Punkt P erreicht (Cartoon-Arme dürfen sich etwas dehnen) */
+    const reach = (A, P) => Math.min(1.3, Math.max(.8, Math.hypot(P[0] - A[0], P[1] - A[1]) / len(A)));
+    if (tool && mode === 'swing') {
+      /* Beim Schwingen halten beide Hände den Stiel unten zusammen. Die Hände wandern auf einem Kreis um die Brust:
+         ausgeholt hinten auf Schulterhöhe (nicht vor dem Gesicht), getroffen vorne unten. */
+      const C = [n[0] + (f[0] - n[0]) * .2, (n[1] + f[1]) / 2], R = (len(n) + len(f)) / 2 * .95;   /* Mitte nah an der nahen Schulter: oben am Kopf vorbei, nicht übers Gesicht */
+      const be = (50 + (ang - 65) * 220 / 175) * RAD, u = (-45 + ang) * RAD;
+      const Rb = R * (1 - .4 * Math.max(0, -Math.sin(be))), P = [C[0] + Math.cos(be) * Rb, C[1] + Math.sin(be) * Rb], Q = [P[0] + Math.cos(u) * th * .12, P[1] + Math.sin(u) * th * .12];
+      a2 = aim(f, P[0], P[1]); s2 = reach(f, P);
+      a1 = aim(n, Q[0], Q[1]); s1 = reach(n, Q);
+    } else if (tool) {
+      /* Geschultert (stehen und laufen): ferner Arm hält den Stiel an der Schulter, der nahe hängt bzw. pendelt vorn */
       const dirArm = (-45 + ang + 60) * RAD;
       a2 = aim(f, f[0] + Math.cos(dirArm), f[1] + Math.sin(dirArm));
-      const [hx, hy] = handAt(f, a2), u = (-45 + ang) * RAD;
-      toolAt = [hx, hy];
-      /* naher Arm greift ein Stück weiter oben an den Stiel; beim Laufen pendelt er frei */
-      if (mode !== 'run') a1 = aim(n, hx + Math.cos(u) * th * .16, hy + Math.sin(u) * th * .16);
     }
     /* Arme gleiten beim Wechsel; das Werkzeug bleibt dabei in der Hand */
-    if (from && k < 1) { a1 = from.a1 + (a1 - from.a1) * k; a2 = from.a2 + (a2 - from.a2) * k; if (tool) toolAt = handAt(f, a2); }
-    const arm = (img, A, deg) => { g.save(); g.translate(A[0], A[1]); g.rotate(deg * RAD); g.drawImage(img, -A[0], -A[1]); g.restore(); };
+    if (from && k < 1) { const m = (p, q) => p + (q - p) * k; a1 = m(from.a1, a1); a2 = m(from.a2, a2); s1 = m(from.s1 || 1, s1); s2 = m(from.s2 || 1, s2); }
+    if (tool) { const [hx, hy] = handAt(f, a2); toolAt = [f[0] + (hx - f[0]) * s2, f[1] + (hy - f[1]) * s2]; }
+    /* Arm drehen und entlang seiner Richtung strecken */
+    const arm = (img, A, deg, st) => { const r = Math.atan2(A[3] - A[1], A[2] - A[0]);
+      g.save(); g.translate(A[0], A[1]); g.rotate(deg * RAD + r); g.scale(st, 1); g.rotate(-r); g.drawImage(img, -A[0], -A[1]); g.restore(); };
     const swap = from && k < 1 && from.tool !== tool;
     if (swap && from.tool && from.toolAt) drawTool(from.tool, from.ang, from.toolAt[0], from.toolAt[1], 1 - k);
-    /* Werkzeug hinten (ausgeholt oder geschultert): beide Arme greifen hinter dem Kopf, sonst der nahe vor dem Körper */
-    const nearBehind = tool && behind && mode !== 'run';
+    /* Reihenfolge: Werkzeug (wenn hinten), ferner Arm, Rumpf, Werkzeug (wenn vorn), naher Arm immer ganz vorn */
     if (tool && behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
-    arm(set.arm2, f, a2);
-    if (nearBehind) arm(set.arm1, n, a1);
+    arm(set.arm2, f, a2, s2);
     g.drawImage(src, -lm, 0);
     if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -old.lm, 0); g.globalAlpha = 1; }
     if (tool && !behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
-    if (!nearBehind) arm(set.arm1, n, a1);
+    arm(set.arm1, n, a1, s1);
   } else {
     /* ohne Arm-Teile wie in 6.5: Werkzeug an fester Hand, wandert beim Ausholen zur Schulter */
     const kk = Math.min(1, Math.max(0, -ang / 110));
@@ -235,7 +243,7 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -old.lm, 0); g.globalAlpha = 1; }
     if (tool && !behind) drawTool(tool, ang, toolAt[0], toolAt[1], 1);
   }
-  if (who && typeof who === 'object') FIGST.get(who).last = {bob, tilt, sx, sy, ang, tool, src, lm, a1, a2, toolAt};
+  if (who && typeof who === 'object') FIGST.get(who).last = {bob, tilt, sx, sy, ang, tool, src, lm, a1, a2, s1, s2, toolAt};
   g.imageSmoothingEnabled = false;
   g.restore();
 }
