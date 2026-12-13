@@ -214,7 +214,7 @@ const TASKS = [
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
   {id: 'bewohner', t: 'Ein Bewohner zieht ein', d: 'Wenn ein Haus fertig ist, kommt jemand mit dem Boot. Warte im Dorf.', ok: () => S.folk.length >= 1, stage: 'Jetzt bist du nicht mehr allein auf der Insel!'},
   {id: 'arbeit', t: 'Gib einem Bewohner Arbeit', d: 'Tippe auf „Bewohner“ und such einen Beruf aus.', ok: () => S.folk.some(f => JOBS[f.job])},
-  {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1},
+  {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1 || hasLager()},
   {id: 'zahltag', t: 'Zahle deinen Bewohnern Gehalt', d: 'Alle 3 Minuten ist Zahltag. Dann bekommen deine Bewohner Taler. Spare genug!', ok: () => (S.stats.paid || 0) >= 1},
   {id: 'siedlung', t: 'Erreiche Stufe 3: Siedlung', d: 'Dafür brauchst du 2 Bewohner. Baue noch ein Haus!', ok: () => stageOf() >= 3, n: () => Math.min(2, S.folk.length) + ' von 2 Bewohnern'},
   {id: 'feld', t: 'Baue ein Feld oder eine Fischerhütte', d: 'Deine Bewohner brauchen Essen. Tippe auf „Bauen“.', ok: () => Object.values(S.build).some(k => k === 'feld' || k === 'fischer')},

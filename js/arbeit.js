@@ -1,10 +1,11 @@
 /* Schatzinsel – Arbeit der Bewohner: Berufe, Ertragskiste an der Mine, Zahltag alle 3 Spielminuten, Pause ohne Gehalt, Bewohner-Übersicht.
-   Gespeichert: f.job / f.pause pro Bewohner, S.chest (Inhalt der Kiste), S.payT (Sekunden seit dem letzten Zahltag),
+   2.22: Steht ein Lager, gibt es keine Ertragskiste mehr. Die Bewohner bringen alles direkt ins Lager, der Rest aus der Kiste wird umgefüllt.
+   Gespeichert: f.job / f.pause pro Bewohner, S.chest (Inhalt der Kiste, mit Lager leer), S.payT (Sekunden seit dem letzten Zahltag),
    S.auftrag (2.10: was die Händlergehilfen verkaufen und wie viel übrig bleibt).
    Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
 const JOBS = {
-  holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
+  holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste oder ins Lager.', pay: 4, every: 20},
   berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz. Du kannst ihn in eine Ebene schicken.', pay: 8, every: 30},
   handel: {n: 'Händlergehilfe', d: 'Verkauft am Zahltag Sachen aus der Kiste oder dem Lager. Er bekommt 30 % mehr Taler dafür als du. Was er verkaufen darf, stellst du im Auftrag ein.', pay: 5, sell: 10}
 };
@@ -38,8 +39,25 @@ function mineFind(b, lvl) {
   for (const [k, p] of tab) { if ((v -= p) <= 0) return k; }
   return tab[0][0];
 }
-function put(k, n) { S.chest[k] = (S.chest[k] || 0) + n; }
+/* Ertrag ablegen: ohne Lager in die Kiste, mit Lager direkt ins Lager (2.22) */
+function put(k, n) { if (hasLager()) toLager(k, n); else S.chest[k] = (S.chest[k] || 0) + n; }
+function toLager(k, n) {
+  if (k === 'holz') S.wood += n; else if (k === 'stein') S.stone += n; else if (k === 'lehm') S.clay += n; else S.store[k] = (S.store[k] || 0) + n;
+  zaehle(k, 'g', n); if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n;
+}
+/* Wurde gerade ein Lager gebaut: Kiste ins Lager umfüllen */
+function chestToLager() {
+  if (!hasLager() || !chestCount()) return;
+  const n = chestCount();
+  for (const k of Object.keys(S.chest)) toLager(k, S.chest[k]);
+  S.chest = {}; S.stats.chest = (S.stats.chest || 0) + n; dirty = true;
+  toast('Was in der Ertragskiste lag, ist jetzt im Lager. Deine Bewohner bringen alles direkt dorthin.');
+  hud();
+}
+/* Wohin die Bewohner ihren Ertrag bringen: zum Lager, sonst zur Kiste */
+const dropObj = () => hasLager() ? VOBJ.find(o => o.k === 'plot' && S.build[o.id] === 'lager') : VOBJ.find(o => o.k === 'chest');
 function stepWork(dt) {
+  chestToLager();
   if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
@@ -54,11 +72,12 @@ function stepWork(dt) {
   S.payT += dt;
   if (S.payT >= PAYDAY) { S.payT = 0; payday(); }
 }
-/* Kleine Anzeige über der Kiste, wenn etwas hineinkommt */
+/* Kleine Anzeige über der Kiste (oder dem Lager), wenn etwas hineinkommt */
 function workPop(f) {
-  if (inMine()) return;
-  const [px, py] = objFoot({x: CHEST.x, y: CHEST.y, w: 1});
-  ipop(px, py - TS * 1.2, f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
+  const o = dropObj();
+  if (inMine() || !o) return;
+  const [px, py] = objFoot(o);
+  ipop(px, py - TS * (hasLager() ? 2 : 1.2), f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
 }
 /* ---------- 2.10 Händlergehilfe verkauft echte Ware ----------
    Am Zahltag verkauft jeder arbeitende Gehilfe bis zu JOBS.handel.sell Sachen (Meister und fröhliche mehr), erst aus der Kiste,
@@ -174,7 +193,7 @@ function openChest() {
     const m = CHESTMAT[k], it = ITEMS[k];
     return `<div class="row">${m ? blobSvg(m[1]) : gemSvg(it.c)}<span class="nm">${S.chest[k]} × ${m ? m[0] : it.n}</span></div>`;
   }).join('');
-  openPanel(`<h2>Ertragskiste</h2><p>Hier legen deine Bewohner ab, was sie geschafft haben.${hasLager() ? ' Schätze kommen direkt ins Lager.' : ''}</p>
+  openPanel(`<h2>Ertragskiste</h2><p>Hier legen deine Bewohner ab, was sie geschafft haben. Baust du ein Lager, bringen sie alles direkt dorthin.</p>
     ${rows || '<p>Die Kiste ist leer.</p>'}${rows ? '<button class="btn wide" data-act="chest">Alles nehmen</button>' : ''}`);
 }
 function drawChest(cx, cy, sc) {
@@ -270,7 +289,7 @@ function workAct(a) {
 }
 
 /* ---------- Sichtbare Arbeit (2.8) ----------
-   Holzfäller: zum Baum, hacken, Holz zur Kiste. Bergmann: in die Mine, nach einer Weile mit Stein zur Kiste.
+   Holzfäller: zum Baum, hacken, Holz zur Kiste (mit Lager zum Lager). Bergmann: in die Mine, nach einer Weile mit Stein zur Kiste (oder zum Lager).
    Händlergehilfe: steht beim Händler. Die Wege sind nur zum Anschauen; verkauft wird am Zahltag (2.10). */
 const TRADERSPOTS = [[6, 5], [4, 6], [5, 6], [3, 5]];
 const nearFree = (o, list) => (list || around(o)).filter(([a, b]) => vwalk(a, b));
@@ -285,11 +304,11 @@ function pickTree(w) {
     .sort((a, b) => Math.hypot(a.x - w.x, a.y - w.y) - Math.hypot(b.x - w.x, b.y - w.y));
   return trees[(Math.random() * Math.min(3, trees.length)) | 0];
 }
-const chestSpot = () => nearFree({x: CHEST.x, y: CHEST.y, w: 1})[0];
+const chestSpot = () => { const o = dropObj(); return o && nearFree(o)[0]; };
 /* Gibt true zurück, wenn der Bewohner gerade arbeitet (sonst läuft er wie gewohnt herum) */
 function doWork(f, w, dt) {
   if (f.learn) return schoolWalk(f, w);
-  if (!working(f) || !VOBJ.some(o => o.k === 'chest')) { if (w.job) { w.job = null; w.ph = null; w.hidden = false; w.t = 0; } return false; }
+  if (!working(f) || !dropObj()) { if (w.job) { w.job = null; w.ph = null; w.hidden = false; w.t = 0; } return false; }
   if (w.job !== f.job) { w.job = f.job; w.ph = 'start'; w.hidden = false; w.t = 0; w.path = []; }
   if (w.path.length) return true;
   if (w.t > 0) { w.t -= dt; return true; }
