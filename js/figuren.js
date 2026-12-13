@@ -1,26 +1,31 @@
 /* Schatzinsel – 6.5 Neue Figuren im Scenario-Stil: Spieler, Händler und vier Bewohner als Standbilder,
    dazu Spitzhacke und Axt als eigene Bilder. Bewegt wird alles im Code: atmen, laufen, Werkzeug schwingen.
-   6.13: Laufbilder mit schwingenden Beinen (aus dem Standbild erzeugt, figWalk) und weiche Übergänge zwischen den Bewegungen.
+   6.13: Laufbilder mit schwingenden Beinen (aus dem Standbild erzeugt, figWalk), Arme als eigene Teile (tools/arme.py), die beim Laufen
+   pendeln und das Werkzeug in der Hand halten, und weiche Übergänge zwischen den Bewegungen.
    Bilder in grafik/stil/fig_*.png (aufbereitet mit tools/figuren.py), alle schauen nach rechts.
    Fehlt ein Bild, bleibt der alte Tiny-Swords-Pawn. Vergleich mit dem alten Stil: ?stil=alt.
    Wird als normales Skript geladen (nach natur.js); alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const FIG = ['fig_spieler', 'fig_haendler', 'fig_bew1', 'fig_bew2', 'fig_bew3', 'fig_bew4', 'fig_hacke', 'fig_axt'];
-for (const k of FIG) {
+/* 6.13: jede Figur zusätzlich ohne Arme (_rumpf) und die beiden Arme einzeln (_arm1 nah, _arm2 fern), aus tools/arme.py */
+const FIG_TEILE = ['spieler', 'haendler', 'bew1', 'bew2', 'bew3', 'bew4'].flatMap(n => ['_rumpf', '_arm1', '_arm2'].map(t => 'fig_' + n + t));
+for (const k of FIG.concat(FIG_TEILE)) {
   const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=1'; STIL[k] = im;
 }
 const figOk = () => NEU && FIG.every(k => STIL[k].ok);
+const figTeileOk = () => FIG_TEILE.every(k => STIL[k].ok);
+/* Arme je Figur (Bildpixel, aus tools/arme.py): [Schulter x, y, Hand x, y] für den nahen (im Bild links) und den fernen Arm */
+const ARME = {"spieler":[[36,90,28,124],[82,91,87,118]],"haendler":[[24,90,14,120],[103,90,108,113]],"bew1":[[20,88,14,118],[72,88,76,115]],"bew2":[[40,90,37,116],[81,91,84,112]],"bew3":[[18,86,12,112],[78,86,82,112]],"bew4":[[30,84,28,110],[74,85,78,106]]};
 /* Größe in Spielpixeln (bei sc = 1): die größte Figur (170 px im Bild) wird FIG_H hoch, die anderen im gleichen Maßstab */
 const FIG_H = 72, FIG_PX = 170, TOOL_H = .46;
 /* Hand vorne (Figur schaut nach rechts), Anteil von Breite und Höhe des Bildes; Griff im Werkzeugbild (Stiel unten links) */
 const HAND = [.74, .63], GRIFF = [.16, .82];
 
 /* Bewohner: Bild nach Aussehen (4 Personen), ab look 4 dieselben Personen mit anders gefärbter Kleidung (wie LOOKS) */
-const FIGCV = {};
-function figBew(look) {
-  look = ((look | 0) % LOOKS.length + LOOKS.length) % LOOKS.length;
-  if (FIGCV[look]) return FIGCV[look];
-  const im = STIL['fig_bew' + (look % 4 + 1)];
-  if (look < 4) return (FIGCV[look] = im);
+const FIGCV = new Map();
+const lookOf = look => ((look | 0) % LOOKS.length + LOOKS.length) % LOOKS.length;
+function figRecolor(im, look) {
+  const key = im.src + '|' + look;
+  if (FIGCV.has(key)) return FIGCV.get(key);
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   try {
@@ -37,8 +42,24 @@ function figBew(look) {
       p[i] = (a1 + m) * 255; p[i + 1] = (a2 + m) * 255; p[i + 2] = (a3 + m) * 255;
     }
     x.putImageData(d, 0, 0);
-  } catch (e) { return im; }
-  return (FIGCV[look] = c);
+  } catch (e) { FIGCV.set(key, im); return im; }
+  FIGCV.set(key, c); return c;
+}
+function figBew(look) {
+  look = lookOf(look);
+  const im = STIL['fig_bew' + (look % 4 + 1)];
+  return look < 4 ? im : figRecolor(im, look);
+}
+/* Ganze Figur mit Teilen: {im, rumpf, arm1, arm2, A} – ohne Teile nur {im} */
+const FIGSET = new Map();
+function figSet(name, look) {
+  const key = name + '|' + look;
+  if (FIGSET.has(key)) return FIGSET.get(key);
+  const col = im => look >= 4 ? figRecolor(im, look) : im;
+  const set = {im: col(STIL['fig_' + name])};
+  if (figTeileOk()) Object.assign(set, {rumpf: col(STIL['fig_' + name + '_rumpf']), arm1: col(STIL['fig_' + name + '_arm1']), arm2: col(STIL['fig_' + name + '_arm2']), A: ARME[name]});
+  if (set.A || !FIG_TEILE.length) FIGSET.set(key, set);   /* ohne Teile nicht merken: kommen vielleicht noch */
+  return set;
 }
 
 /* Schwung eines Werkzeugs über eine Phase 0..1: langsam ausholen, schnell zuschlagen, kurz halten, zurück.
@@ -110,24 +131,32 @@ function figWalk(im) {
 const FIG_BLEND = .18, FIGST = new WeakMap();
 const smooth = t => t * t * (3 - 2 * t);
 
-/* Eine Figur zeichnen. im = Bild, Fuß bei (x, y), dir < 0 schaut nach links.
+/* Eine Figur zeichnen. set = figSet(...) (Bild und, wenn da, Rumpf und Arme), Fuß bei (x, y), dir < 0 schaut nach links.
    mode: 'idle' (atmen), 'run' (laufen mit Laufbildern), 'swing' (Werkzeug schwingen), 'hold' (Werkzeug auf der Schulter). ph = Phase 0..1
-   who: Objekt der Figur (z.B. VP, P, Weg eines Bewohners), nur für die Übergänge */
-function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
-  const h = FIG_H * sc * im.height / FIG_PX, w = h * im.width / im.height, s = h / im.height;
-  let bob = 0, tilt = 0, sx = 1, sy = 1, ang = 0, src = im, lm = 0;
+   who: Objekt der Figur (z.B. VP, P, Weg eines Bewohners), nur für die Übergänge.
+   Mit Armen (6.13): der ferne Arm (im Bild rechts) hält das Werkzeug, der nahe greift mit an den Stiel; ohne Werkzeug pendeln beide
+   beim Laufen gegen die Beine. Gezeichnet wird in Bildpixeln: ferner Arm, Rumpf, Werkzeug, naher Arm. */
+const RAD = Math.PI / 180;
+function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
+  const im = set.im, parts = !!set.A, body = parts ? set.rumpf : im;
+  const W = im.width, H = im.height, h = FIG_H * sc * H / FIG_PX, s = h / H;
+  let bob = 0, tilt = 0, sx = 1, sy = 1, ang = 0, src = body, lm = 0, a1 = 0, a2 = 0;
+  const a = ph * Math.PI * 2;
   if (mode === 'run') {
-    const wk = figWalk(im), a = ph * Math.PI * 2;
+    const wk = figWalk(body);
     if (wk) {
       /* zwei Schritte pro Bild-Runde: oben beim Durchschwingen, unten beim Aufsetzen */
       src = wk.frames[Math.floor(ph * WALK_N) % WALK_N]; lm = wk.LM;
       bob = Math.abs(Math.cos(a)) * h * .035; tilt = .045 + Math.sin(a * 2) * .012;
       const land = 1 - Math.abs(Math.cos(a)); sy = 1 - land * .025; sx = 1 + land * .02;
-      if (tool) ang = Math.sin(a) * 8;   /* Werkzeug wippt im Schritt mit */
+      /* Arme gegen die Beine: nah (links) nach vorn, wenn das linke Bein hinten ist */
+      a1 = -Math.sin(a) * 28; a2 = Math.sin(a) * 24;
+      if (tool) { ang = -70 + Math.sin(a * 2) * 4; a2 = 0; }   /* Werkzeug auf der Schulter, wippt im Schritt mit */
     } else {
       const sn = Math.sin(a);
       bob = Math.abs(sn) * h * .07; tilt = sn * .07 + .05;
       const land = 1 - Math.abs(sn); sy = 1 - land * .05; sx = 1 + land * .04;
+      if (tool) ang = 0;
     }
   } else if (mode === 'swing') {
     ang = figSwing(ph);
@@ -135,11 +164,11 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     const hit = ph > .66 && ph < .76 ? 1 : 0; sy = 1 - hit * .04; sx = 1 + hit * .03;
   } else {
     const b = Math.sin(clock * 2.6 + seed * 1.7);
-    sy = 1 + b * .018; sx = 1 - b * .012;
+    sy = 1 + b * .018; sx = 1 - b * .012; a1 = b * 2; a2 = -b * 2;
     if (mode === 'hold') { ang = -70; tilt = -.02; }
   }
   /* Übergang von der vorigen Bewegung */
-  let old = null, k = 1;
+  let old = null, k = 1, from = null;
   if (who && typeof who === 'object') {
     let st = FIGST.get(who);
     const key = mode + (tool || '');
@@ -147,33 +176,66 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
     else if (st.key !== key) { st.key = key; st.t0 = clock; st.from = st.last; }
     k = st.from ? smooth(Math.min(1, Math.max(0, (clock - st.t0) / FIG_BLEND))) : 1;
     if (k < 1) {
-      const f = st.from, m = (a, b) => a + (b - a) * k;
-      bob = m(f.bob, bob); tilt = m(f.tilt, tilt); sx = m(f.sx, sx); sy = m(f.sy, sy);
-      if (tool && f.tool === tool) ang = m(f.ang, ang);
-      if (f.src !== src) old = f;
+      from = st.from; const m = (p, q) => p + (q - p) * k;
+      bob = m(from.bob, bob); tilt = m(from.tilt, tilt); sx = m(from.sx, sx); sy = m(from.sy, sy);
+      if (tool && from.tool === tool) ang = m(from.ang, ang);
+      if (from.src !== src) old = from;
     }
-    st.last = {bob, tilt, sx, sy, ang, tool, src, lm};
   }
   g.save();
   g.translate(Math.round(x), Math.round(y - bob));
   if (dir < 0) g.scale(-1, 1);
   g.rotate(tilt); g.scale(sx, sy);
   g.imageSmoothingEnabled = true;
-  /* Werkzeug weit hinten (ausgeholt oder geschultert) liegt hinter der Figur, sonst davor */
-  const behind = ang < -45, drawTool = (tl, an, al) => {
-    const t = STIL[tl], th = h * TOOL_H, tw = th * t.width / t.height;
-    const kk = Math.min(1, Math.max(0, -an / 110));   /* beim Ausholen wandert die Hand nach oben zur Schulter */
-    g.save(); g.globalAlpha = al; g.translate(-w / 2 + w * (HAND[0] - kk * .4), -h + h * (HAND[1] - kk * .32)); g.rotate(an * Math.PI / 180);
-    g.drawImage(t, -tw * GRIFF[0], -th * GRIFF[1], tw, th); g.restore();
+  g.scale(s, s); g.translate(-W / 2, -H);   /* ab hier Bildpixel */
+  const T = tool ? STIL[tool] : null, th = TOOL_H * FIG_PX, tw = T ? th * T.width / T.height : 0;
+  /* Werkzeug sitzt mit dem Griff in Punkt (hx, hy), gedreht um an Grad */
+  const drawTool = (tl, an, hx, hy, al) => {
+    const t = STIL[tl], w2 = th * t.width / t.height;
+    g.save(); g.globalAlpha = al; g.translate(hx, hy); g.rotate(an * RAD); g.drawImage(t, -w2 * GRIFF[0], -th * GRIFF[1], w2, th); g.restore();
   };
-  /* Werkzeug, das beim Wechsel weggesteckt wird, blendet aus; ein neues blendet ein */
-  const oldTool = old || k < 1 ? FIGST.get(who).from : null, swap = oldTool && oldTool.tool !== tool;
-  if (swap && oldTool.tool && oldTool.ang < -45) drawTool(oldTool.tool, oldTool.ang, 1 - k);
-  if (tool && behind) drawTool(tool, ang, swap ? k : 1);
-  g.drawImage(src, -w / 2 - lm * s, -h, src.width * s, h);
-  if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -w / 2 - old.lm * s, -h, old.src.width * s, h); g.globalAlpha = 1; }
-  if (swap && oldTool.tool && oldTool.ang >= -45) drawTool(oldTool.tool, oldTool.ang, 1 - k);
-  if (tool && !behind) drawTool(tool, ang, swap ? k : 1);
+  const behind = ang < -45;
+  let toolAt = null;
+  if (parts) {
+    const [n, f] = set.A;
+    /* Winkel, um den ein Arm gedreht werden muss, damit seine Hand in Richtung (tx, ty) zeigt */
+    const aim = (arm, tx, ty) => { const d = (Math.atan2(ty - arm[1], tx - arm[0]) - Math.atan2(arm[3] - arm[1], arm[2] - arm[0])) / RAD;
+      return ((d + 120) % 360 + 360) % 360 - 120; };   /* -120..240: vorn ist negativ, hoch über den Kopf um 180 */
+    const handAt = (arm, deg) => { const c = Math.cos(deg * RAD), sn = Math.sin(deg * RAD), dx = arm[2] - arm[0], dy = arm[3] - arm[1];
+      return [arm[0] + dx * c - dy * sn, arm[1] + dx * sn + dy * c]; };
+    if (tool) {
+      /* ferner Arm zeigt etwas steiler als der Stiel (Handgelenk knickt), Stiel-Richtung im Bild: -45° + ang */
+      const dirArm = (-45 + ang + 60) * RAD;
+      a2 = aim(f, f[0] + Math.cos(dirArm), f[1] + Math.sin(dirArm));
+      const [hx, hy] = handAt(f, a2), u = (-45 + ang) * RAD;
+      toolAt = [hx, hy];
+      /* naher Arm greift ein Stück weiter oben an den Stiel; beim Laufen pendelt er frei */
+      if (mode !== 'run') a1 = aim(n, hx + Math.cos(u) * th * .16, hy + Math.sin(u) * th * .16);
+    }
+    /* Arme gleiten beim Wechsel; das Werkzeug bleibt dabei in der Hand */
+    if (from && k < 1) { a1 = from.a1 + (a1 - from.a1) * k; a2 = from.a2 + (a2 - from.a2) * k; if (tool) toolAt = handAt(f, a2); }
+    const arm = (img, A, deg) => { g.save(); g.translate(A[0], A[1]); g.rotate(deg * RAD); g.drawImage(img, -A[0], -A[1]); g.restore(); };
+    const swap = from && k < 1 && from.tool !== tool;
+    if (swap && from.tool && from.toolAt) drawTool(from.tool, from.ang, from.toolAt[0], from.toolAt[1], 1 - k);
+    /* Werkzeug hinten (ausgeholt oder geschultert): beide Arme greifen hinter dem Kopf, sonst der nahe vor dem Körper */
+    const nearBehind = tool && behind && mode !== 'run';
+    if (tool && behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
+    arm(set.arm2, f, a2);
+    if (nearBehind) arm(set.arm1, n, a1);
+    g.drawImage(src, -lm, 0);
+    if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -old.lm, 0); g.globalAlpha = 1; }
+    if (tool && !behind) drawTool(tool, ang, toolAt[0], toolAt[1], swap ? k : 1);
+    if (!nearBehind) arm(set.arm1, n, a1);
+  } else {
+    /* ohne Arm-Teile wie in 6.5: Werkzeug an fester Hand, wandert beim Ausholen zur Schulter */
+    const kk = Math.min(1, Math.max(0, -ang / 110));
+    if (tool) toolAt = [W * (HAND[0] - kk * .4), H * (HAND[1] - kk * .32)];
+    if (tool && behind) drawTool(tool, ang, toolAt[0], toolAt[1], 1);
+    g.drawImage(src, -lm, 0);
+    if (old) { g.globalAlpha = 1 - k; g.drawImage(old.src, -old.lm, 0); g.globalAlpha = 1; }
+    if (tool && !behind) drawTool(tool, ang, toolAt[0], toolAt[1], 1);
+  }
+  if (who && typeof who === 'object') FIGST.get(who).last = {bob, tilt, sx, sy, ang, tool, src, lm, a1, a2, toolAt};
   g.imageSmoothingEnabled = false;
   g.restore();
 }
@@ -190,7 +252,7 @@ function figPawn(k, f, x, y, dir, sc, who) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
-  figDraw(STIL[k === 'trader' ? 'fig_haendler' : 'fig_spieler'], x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
+  figDraw(figSet(k === 'trader' ? 'haendler' : 'spieler', 0), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
   return true;
 }
 /* Haken für drawPawnLook (bewohner.js): Bewohner mit Aussehen look */
@@ -199,7 +261,7 @@ function figPawnLook(k, f, x, y, dir, sc, look, who) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
-  figDraw(figBew(look), x, y, dir, sc, m[0], ph, m[2], look | 0, who);
+  figDraw(figSet('bew' + (lookOf(look) % 4 + 1), lookOf(look)), x, y, dir, sc, m[0], ph, m[2], look | 0, who);
   return true;
 }
 /* Haken für folkImg (bewohner.js): Kopf und Schultern als kleines Bild für Tafeln */
