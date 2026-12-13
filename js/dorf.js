@@ -1,8 +1,8 @@
 /* Schatzinsel – Zeichnen: Figuren und das Dorf (Insel von oben). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 /* ---------- Figuren (Pawn aus Tiny Swords) ---------- */
 /* Ein Pawn-Bild ist 128x104 groß, die Füße stehen bei y=95. */
-function drawPawn(k, f, x, y, dir, sc) {
-  if (figPawn(k, f, x, y, dir, sc)) return;   /* 6.5: neue Figuren (figuren.js) */
+function drawPawn(k, f, x, y, dir, sc, who) {
+  if (figPawn(k, f, x, y, dir, sc, who)) return;   /* 6.5: neue Figuren (figuren.js) */
   const w = 128 * sc, h = 104 * sc;
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill(); }
   spr(k, f, Math.round(x - w / 2), Math.round(y - 95 * sc), Math.round(w), Math.round(h), dir < 0);
@@ -186,8 +186,8 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
-    else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
+    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc, VP);
+    else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc, VP);
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
   drawFog();

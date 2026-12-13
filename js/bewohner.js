@@ -156,8 +156,8 @@ function lookCanvas(look) {
   } catch (e) {}
   return (LOOKCV[look] = c);
 }
-function drawPawnLook(k, f, x, y, dir, sc, look) {
-  if (figPawnLook(k, f, x, y, dir, sc, look)) return;   /* 6.5: neue Figuren (figuren.js) */
+function drawPawnLook(k, f, x, y, dir, sc, look, who) {
+  if (figPawnLook(k, f, x, y, dir, sc, look, who)) return;   /* 6.5: neue Figuren (figuren.js) */
   if (!artReady) return;
   const a = ATLAS[k], w = 128 * sc, h = 104 * sc, sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
   const dx = Math.round(x - w / 2), dy = Math.round(y - 95 * sc);
@@ -179,9 +179,9 @@ function folkImg(look, w) {
 }
 function drawFolk(f, w, sc) {
   const [px, py] = vC(w.fx, w.fy), walking = w.path.length > 0, s = sc * .9;
-  if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
-  else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook('p_pick', clock * 6 + f.look, px, py - TS * .08, w.dir, s, f.look);
-  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
+  else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook('p_pick', clock * 6 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
+  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
   drawCarry(f, w, px, py, s);
   if (f.pause) { g.font = `600 ${Math.round(TS * .17)}px Fredoka, system-ui`; g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.strokeStyle = 'rgba(30,18,8,.7)'; g.lineWidth = 3; g.strokeText('Pause', px, py - TS * 1.27); g.fillText('Pause', px, py - TS * 1.27); }
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
