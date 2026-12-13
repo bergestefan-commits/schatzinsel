@@ -25,7 +25,7 @@ def band_ev(c,b):
 def run(c, verbose=False):
   T=0; money=0; wood=0; stone=0; bag=[]; pick=0; bagl=0; lager=False
   left={b:W*ROWS[b] for b in ROWS}; folk=[]; houses=0; home=False; up=0; stage=1; castle=0; gold=0
-  feld=False; schule=False; brunnen=False; baecker=False; ev=[]; payT=0; income=dict(dig=0,folk=0,handel=0); spend=dict(gehalt=0,essen=0,bau=0,werkzeug=0)
+  feld=False; schule=False; brunnen=False; baecker=False; ev=[]; payT=0; st_n=0.0; st_v=0.0; ware=c.get('handel_ware'); income=dict(dig=0,folk=0,handel=0); spend=dict(gehalt=0,essen=0,bau=0,werkzeug=0)
   beds=lambda: houses+up  # Holzhaus 1, Steinhaus +1
   def mark(n):
     ev.append((n, T/900)); 
@@ -112,7 +112,15 @@ def run(c, verbose=False):
           # Gold für Burg behalten
           gs={3:.41,4:.33}.get(b,0)
           if gs and gold<10: g_=sum(bag)*gs; gold+=g_; val-=g_*c['price']['gold']
-          money+=val; income['dig']+=val; bag=[]
+          if ware:
+            # 2.10: Funde kommen ins Lager (st_n Stück, st_v Wert zum Händlerpreis); der Gehilfe verkauft sie am Zahltag
+            st_n+=sum(bag); st_v+=val
+            g2=next_goal(); geld=g2[1].get('taler',0)+g2[1].get('ziegel',0)*c['brick'] if g2 else 0
+            # Ohne Gehilfen (oder ohne Lager) verkauft der Spieler selbst. Mit Gehilfen nur, wenn das Geld fürs nächste Ziel fehlt und der Vorrat reicht (ungeduldig).
+            if ware.get('own_direct') or not lager or not any(f['job']=='handel' for f in folk) or (ware.get('impatient',True) and money<geld<=money+st_v):
+              money+=st_v; income['dig']+=st_v; st_n=0; st_v=0
+          else: money+=val; income['dig']+=val
+          bag=[]
     T+=dt; payT+=dt
     # Bewohner arbeiten (Erwartungswert)
     food_ok = True
@@ -133,12 +141,17 @@ def run(c, verbose=False):
           for b2 in range(1,bb+1):
             tb=c['treasure_by_band'][b2] if c['treasure_by_band'] else j['treasure']
             ev_,_=band_ev(c,b2); val+=r*tb*ev_/bb/(1+c['depth_slow']*(b2-1))*(1+c['depth_slow']*(bb-1))
-          money+=val; income['folk']+=val
+          if ware:
+            avg=sum(band_ev(c,b2)[0] for b2 in range(1,bb+1))/bb; st_v+=val; st_n+=val/avg
+          else: money+=val; income['folk']+=val
     if payT>=c['payday']:
       payT-=c['payday']
       for f in folk:
         j=c['jobs'][f['job']]
-        if 'earn' in j and not f.get('learn'): e=j['earn']*(c['meister_speed'] if f['skill'] else 1); money+=e; income['handel']+=e
+        if 'earn' in j and not f.get('learn') and not ware: e=j['earn']*(c['meister_speed'] if f['skill'] else 1); money+=e; income['handel']+=e
+        if f['job']=='handel' and ware and not f.get('learn') and st_n>0:
+          k=min(st_n, ware['cap']*(c['meister_speed'] if f['skill'] else 1)); v=st_v*k/st_n
+          st_n-=k; st_v-=v; e=v*ware['markup']; money+=e; income['handel']+=e
         if not f.get('learn'):
           p=round(j['pay']*(c['meister_pay'] if f['skill'] else 1)); money-=p; spend['gehalt']+=p
       foodneed=len(folk)*c['eat']; prod=sum(c['payday']/c['jobs']['bauer']['every'] for f in folk if f['job']=='bauer' and stage>=3)
@@ -157,5 +170,14 @@ NEU.update(pickprice=[0,30,150,500,1200], bagprice=[0,40,150],
   castle=[dict(stein=100,holz=50,taler=700),dict(stein=150,ziegel=60,taler=1200),dict(stein=100,ziegel=60,holz=80,taler=1750),dict(holz=60,gold=10,taler=2600)],
   treasure_by_band={1:.4,2:.35,3:.3,4:.25,5:.2}, depth_slow=.15, meister_speed=1.5)
 NEU['jobs']=copy.deepcopy(ALT['jobs']); NEU['jobs']['handel']=dict(pay=5,earn=12)
+# 2.10: Händlergehilfe verkauft nur echte Ware aus Kiste/Lager (bis cap Sachen pro Zahltag, Meister mehr) mit Aufschlag markup.
+# Funde der Bergleute gehen ins Lager. own_direct=True: der Spieler verkauft seine eigenen Funde selbst beim Händler,
+# False: er lagert sie ein und der Gehilfe verkauft (der Spieler verkauft nur selbst, wenn Geld fürs nächste Ziel fehlt).
+W210=copy.deepcopy(NEU); W210['jobs']['handel']=dict(pay=5)
+W210_SELBST=copy.deepcopy(W210); W210_SELBST['handel_ware']=dict(cap=10,markup=1.3,own_direct=True)
+W210_LAGER=copy.deepcopy(W210); W210_LAGER['handel_ware']=dict(cap=10,markup=1.3,own_direct=False)
+W210_OHNE=copy.deepcopy(W210); W210_OHNE['handel_ware']=dict(cap=10,markup=1.0,own_direct=True)
 if __name__=='__main__':
-  show(ALT,'alt'); show(NEU,'neu')
+  show(ALT,'alt (vor 4.20)'); show(NEU,'4.20 (Gehilfe 12 Taler pauschal)')
+  show(W210_SELBST,'2.10 +30 %, eigene Funde selbst verkauft'); show(W210_LAGER,'2.10 +30 %, alles über den Gehilfen')
+  show(W210_OHNE,'2.10 ohne Aufschlag')
