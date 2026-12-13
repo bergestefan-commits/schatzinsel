@@ -254,6 +254,20 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
   g.imageSmoothingEnabled = false;
   g.restore();
 }
+/* 6.13 Scenario-Probe: fertig gemalte Bewegungsbögen für den Spieler (tools/sprites.py), 8 Bilder je Streifen.
+   n Bilder, w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H). */
+const SPRITES = {fig_spieler_lauf: {n: 8, w: 106, h: 180, fx: 54, fy: 176}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=1'; STIL[k] = im; }
+function figSprite(k, x, y, dir, sc, ph) {
+  const im = STIL[k], m = SPRITES[k];
+  if (!im || !im.ok) return false;
+  const s = FIG_H * sc / FIG_PX, i = Math.min(m.n - 1, Math.floor((((ph % 1) + 1) % 1) * m.n));
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(im, i * m.w, 0, m.w, m.h, -m.fx * s, -m.fy * s, m.w * s, m.h * s);
+  g.imageSmoothingEnabled = false; g.restore();
+  return true;
+}
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
   p_pick: ['swing', 6, 'fig_hacke'], p_axe: ['swing', 6, 'fig_axt'], trader: ['idle', 8]};
@@ -267,6 +281,9 @@ function figPawn(k, f, x, y, dir, sc, who) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
+  /* Probe: Spieler läuft (ohne Werkzeug) und hackt mit den Scenario-Bildern; Axt, Stehen und Laufen mit Hacke wie bisher */
+  if (k === 'p_run' && figSprite('fig_spieler_lauf', x, y, dir, sc, ph)) return true;
+  if (k === 'p_pick' && figSprite('fig_spieler_hacke', x, y, dir, sc, ph)) return true;
   figDraw(figSet(k === 'trader' ? 'haendler' : 'spieler', 0), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
   return true;
 }
