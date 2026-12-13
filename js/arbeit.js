@@ -1,11 +1,12 @@
 /* Schatzinsel – Arbeit der Bewohner: Berufe, Ertragskiste an der Mine, Zahltag alle 3 Spielminuten, Pause ohne Gehalt, Bewohner-Übersicht.
-   Gespeichert: f.job / f.pause pro Bewohner, S.chest (Inhalt der Kiste), S.payT (Sekunden seit dem letzten Zahltag).
+   Gespeichert: f.job / f.pause pro Bewohner, S.chest (Inhalt der Kiste), S.payT (Sekunden seit dem letzten Zahltag),
+   S.auftrag (2.10: was die Händlergehilfen verkaufen und wie viel übrig bleibt).
    Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const PAYDAY = 180;   /* Sekunden Spielzeit bis zum Zahltag */
 const JOBS = {
   holz: {n: 'Holzfäller', d: 'Fällt Bäume. Bringt alle 20 Sekunden 1 Holz in die Kiste.', pay: 4, every: 20},
   berg: {n: 'Bergmann', d: 'Gräbt in der Mine. Bringt alle 30 Sekunden 1 Stein, oft auch einen Schatz. Du kannst ihn in eine Ebene schicken.', pay: 8, every: 30},
-  handel: {n: 'Händlergehilfe', d: 'Hilft beim Händler. Verdient jeden Zahltag 12 Taler für dich.', pay: 5, earn: 12}
+  handel: {n: 'Händlergehilfe', d: 'Verkauft am Zahltag Sachen aus Kiste und Lager. Er bekommt 30 % mehr Taler dafür als du. Was er verkaufen darf, stellst du im Auftrag ein.', pay: 5, sell: 10}
 };
 const CHEST = {x: 13, y: 5};
 const CHESTMAT = {holz: ['Holz', '#a8743f'], stein: ['Stein', '#8d8478'], lehm: ['Lehm', MATORE.lehm.c]};
@@ -59,10 +60,70 @@ function workPop(f) {
   const [px, py] = objFoot({x: CHEST.x, y: CHEST.y, w: 1});
   ipop(px, py - TS * 1.2, f.job === 'holz' ? '+1 Holz' : '+1 Stein', '#e0b07a');
 }
+/* ---------- 2.10 Händlergehilfe verkauft echte Ware ----------
+   Am Zahltag verkauft jeder arbeitende Gehilfe bis zu JOBS.handel.sell Sachen (Meister und fröhliche mehr), erst aus der Kiste,
+   dann aus dem Lager. Nur Waren mit Haken im Auftrag, und von jeder Sorte bleibt die eingestellte Menge liegen.
+   Er bekommt HANDELPLUS mehr als der Händlerpreis. Ist nichts da, verkauft er nichts und kostet trotzdem Gehalt. */
+const HANDELPLUS = 1.3;
+const WAREN = {
+  salz: {n: 'Salz', k: ['salz'], an: true, keep: 0},
+  erz: {n: 'Kohle, Eisen und Gold', k: ['kohle', 'eisen', 'gold'], an: true, keep: 10},
+  edel: {n: 'Edelsteine', k: ['rubin', 'saphir', 'smaragd', 'diamant'], an: true, keep: 1},
+  holz: {n: 'Holz', k: ['holz'], an: false, keep: 20},
+  stein: {n: 'Stein', k: ['stein'], an: false, keep: 20}
+};
+const KEEPSTEPS = [0, 1, 2, 5, 10, 20, 30, 50, 100];
+function auftrag() {
+  S.auftrag = S.auftrag || {};
+  for (const w in WAREN) if (!S.auftrag[w]) S.auftrag[w] = {an: WAREN[w].an, keep: WAREN[w].keep};
+  return S.auftrag;
+}
+const wareName = k => ITEMS[k] ? ITEMS[k].n : CHESTMAT[k] ? CHESTMAT[k][0] : k;
+const warePrice = k => ITEMS[k] ? ITEMS[k].p : 1;
+/* Wie viel liegt in Lager (ohne Rucksack und ohne Kiste)? Holz und Stein zählen nur mit Lager, sonst trägt sie der Spieler. */
+const lagerHas = k => !hasLager() ? 0 : k === 'holz' ? S.wood : k === 'stein' ? S.stone : ITEMS[k] ? S.store[k] || 0 : 0;
+const haendlerCap = f => Math.max(1, Math.round(JOBS.handel.sell / pace(f)));
+/* Was die Gehilfen zusammen verkaufen dürfen: [[ding, Anzahl]], teuerste zuerst */
+function zumVerkauf() {
+  const a = auftrag(), out = [];
+  for (const w in WAREN) {
+    if (!a[w].an) continue;
+    for (const k of WAREN[w].k) { const n = (S.chest[k] || 0) + lagerHas(k) - a[w].keep; if (n > 0) out.push([k, n]); }
+  }
+  return out.sort((x, y) => warePrice(y[0]) - warePrice(x[0]));
+}
+/* Nimmt n Stück aus der Kiste, dann aus dem Lager */
+function nimmWare(k, n) {
+  const c = Math.min(n, S.chest[k] || 0);
+  if (c) { S.chest[k] -= c; if (!S.chest[k]) delete S.chest[k]; n -= c; }
+  if (!n) return;
+  if (k === 'holz') S.wood -= n; else if (k === 'stein') S.stone -= n;
+  else { S.store[k] -= n; if (!S.store[k]) delete S.store[k]; }
+}
+/* Verkauft für alle arbeitenden Gehilfen; gibt {taler, sachen: {ding: n}, helfer} zurück */
+function gehilfenVerkauf() {
+  const helfer = S.folk.filter(f => f.job === 'handel' && working(f));
+  let platz = helfer.reduce((a, f) => a + haendlerCap(f), 0), wert = 0;
+  const sachen = {};
+  for (const [k, n0] of zumVerkauf()) {
+    if (platz <= 0) break;
+    const n = Math.min(n0, platz);
+    nimmWare(k, n); platz -= n; wert += n * warePrice(k); sachen[k] = n; zaehle(k, 'h', n);
+  }
+  const taler = Math.round(wert * HANDELPLUS);
+  if (taler) { S.money += taler; buche('handel', taler); S.stats.helper = (S.stats.helper || 0) + taler; }
+  return {taler, sachen, helfer: helfer.length};
+}
+function verkaufText(v) {
+  if (!v.helfer) return '';
+  const teile = Object.keys(v.sachen).map(k => v.sachen[k] + ' ' + wareName(k));
+  const wer = v.helfer > 1 ? 'Deine Händlergehilfen' : 'Dein Händlergehilfe';
+  if (!teile.length) return wer + (v.helfer > 1 ? ' haben' : ' hat') + ' nichts zu verkaufen. ';
+  return wer + (v.helfer > 1 ? ' verkaufen ' : ' verkauft ') + (teile.length > 1 ? teile.slice(0, -1).join(', ') + ' und ' + teile[teile.length - 1] : teile[0]) + ' für ' + v.taler + ' Taler. ';
+}
 function payday() {
-  let earned = 0, paid = 0; const sad = [];
-  for (const f of S.folk) if (f.job === 'handel' && !f.pause) earned += Math.round(JOBS.handel.earn / pace(f));
-  S.money += earned; buche('handel', earned);
+  let paid = 0; const sad = [];
+  const v = gehilfenVerkauf(), earned = v.taler;
   const food = feed();
   for (const f of S.folk) {
     const j = JOBS[f.job], p = payOf(f); if (!j || !p) continue;
@@ -70,7 +131,7 @@ function payday() {
     else { f.pause = true; sad.push(f.n); }
   }
   S.stats.paid = (S.stats.paid || 0) + paid;
-  let msg = 'Zahltag! ' + food + (earned ? 'Deine Händlergehilfen bringen ' + earned + ' Taler. ' : '') + (paid ? 'Du zahlst ' + paid + ' Taler Gehalt.' : '');
+  let msg = 'Zahltag! ' + food + verkaufText(v) + (paid ? 'Du zahlst ' + paid + ' Taler Gehalt.' : '');
   if (sad.length) msg += ' Kein Geld für ' + sad.join(' und ') + '. ' + (sad.length > 1 ? 'Sie machen' : sad[0] + ' macht') + ' Pause.';
   toast(msg.trim());
   if (!inMine() && earned - paid) { const [px, py] = vC(VP.fx, VP.fy); ipop(px, py - TS * 1.4, (earned - paid > 0 ? '+' : '') + (earned - paid) + ' Taler', '#ffcc33'); }
@@ -148,7 +209,7 @@ function openFolkList() {
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
       <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
       ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
-      <span class="jobs">${jobs}</span>${f.job === 'berg' ? lvlButtons(f) : ''}</div>`;
+      <span class="jobs">${jobs}</span>${f.job === 'berg' ? lvlButtons(f) : ''}${f.job === 'handel' ? `<span class="jobs lvls"><small>Verkauft bis zu ${haendlerCap(f)} Sachen pro Zahltag.</small><button class="btn small" data-act="auftrag">Auftrag</button></span>` : ''}</div>`;
   }).join('');
   const w = wages();
   openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
@@ -172,8 +233,32 @@ function setLvl(f, b) {
   MW[f.id] = null; dirty = true;
   toast(b ? f.n + ' gräbt jetzt in Ebene ' + b + '.' + (b === 1 ? ' Dort gibt es auch Lehm.' : '') : f.n + ' gräbt jetzt überall.');
 }
+/* Auftrag für die Händlergehilfen: Haken pro Ware und wie viel immer übrig bleibt */
+function openAuftrag() {
+  const a = auftrag();
+  const rows = Object.keys(WAREN).map(w => {
+    const ware = WAREN[w], o = a[w];
+    const da = ware.k.reduce((s, k) => s + (S.chest[k] || 0) + lagerHas(k), 0);
+    const icon = ware.k.length > 1 ? gemSvg(ITEMS[ware.k[ware.k.length - 1]].c) : ITEMS[ware.k[0]] ? gemSvg(ITEMS[ware.k[0]].c) : blobSvg(CHESTMAT[ware.k[0]][1]);
+    return `<div class="row">${icon}<span class="nm"><b>${ware.n}</b><small>Da: ${da}${ware.k.length > 1 ? ' · Behalte von jeder Sorte' : ' · Behalte'} <b>${o.keep}</b></small></span>
+      <span class="sb"><button class="btn small soft" data-act="auf:${w}:-" ${o.keep ? '' : 'disabled'}>−</button><button class="btn small soft" data-act="auf:${w}:+" ${o.keep >= KEEPSTEPS[KEEPSTEPS.length - 1] ? 'disabled' : ''}>+</button>
+      <button class="btn small${o.an ? '' : ' soft'}" data-act="auf:${w}:an">${o.an ? '✓ Verkaufen' : 'Nicht verkaufen'}</button></span></div>`;
+  }).join('');
+  const liste = zumVerkauf();
+  openPanel(`<h2>Auftrag für den Händlergehilfen</h2><p>Am Zahltag verkauft er, was in ${hasLager() ? 'Kiste und Lager' : 'der Kiste'} liegt. Er bekommt 30 % mehr Taler als du beim Händler. Mit „Behalte“ bleibt immer etwas übrig.</p>
+    ${rows}<p>${liste.length ? 'Zum Verkauf bereit: ' + liste.reduce((s, x) => s + x[1], 0) + ' Sachen.' : 'Gerade gibt es nichts zu verkaufen. Dann wartet er.'}</p>
+    <button class="btn wide" data-act="folklist">Zurück zu den Bewohnern</button>`);
+}
+function auftragAct(w, k) {
+  const o = auftrag()[w]; if (!o) return;
+  if (k === 'an') o.an = !o.an;
+  else { const i = KEEPSTEPS.findIndex(x => x >= o.keep); const j = k === '+' ? (KEEPSTEPS[i] > o.keep ? i : i + 1) : i - 1; o.keep = KEEPSTEPS[Math.max(0, Math.min(KEEPSTEPS.length - 1, j))]; }
+  dirty = true; openAuftrag();
+}
 function workAct(a) {
   if (a === 'chest') { takeChest(); return true; }
+  if (a === 'auftrag') { openAuftrag(); return true; }
+  if (a.startsWith('auf:')) { const [, w, k] = a.split(':'); auftragAct(w, k); return true; }
   if (a === 'folklist') { openFolkList(); return true; }
   const [c, id, k] = a.split(':'), f = S.folk.find(x => x.id === id);
   if (c === 'job' && f) { setJob(f, k); openFolkList(); return true; }
@@ -186,7 +271,7 @@ function workAct(a) {
 
 /* ---------- Sichtbare Arbeit (2.8) ----------
    Holzfäller: zum Baum, hacken, Holz zur Kiste. Bergmann: in die Mine, nach einer Weile mit Stein zur Kiste.
-   Händlergehilfe: steht beim Händler. Die Wege sind nur zum Anschauen; der Ertrag kommt wie oben nach Zeit. */
+   Händlergehilfe: steht beim Händler. Die Wege sind nur zum Anschauen; verkauft wird am Zahltag (2.10). */
 const TRADERSPOTS = [[6, 5], [4, 6], [5, 6], [3, 5]];
 const nearFree = (o, list) => (list || around(o)).filter(([a, b]) => vwalk(a, b));
 function go(w, spot, ph) {
