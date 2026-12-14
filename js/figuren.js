@@ -256,16 +256,44 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
 }
 /* 6.13 Scenario-Probe: fertig gemalte Bewegungsbögen für den Spieler (tools/sprites.py), 8 Bilder je Streifen.
    n Bilder, w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H). */
-const SPRITES = {fig_spieler_lauf: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_lauf_sd: {n: 8, w: 97, h: 177, fx: 46, fy: 175}, fig_spieler_lauf_gpt: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=7'; STIL[k] = im; }
-function figSprite(k, x, y, dir, sc, ph) {
+const SPRITES = {fig_spieler_lauf: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=8'; STIL[k] = im; }
+function figSprite(k, x, y, dir, sc, ph, al = 1) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
   const s = FIG_H * sc / FIG_PX, i = Math.min(m.n - 1, Math.floor((((ph % 1) + 1) % 1) * m.n));
-  g.save(); g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
+  g.save(); g.globalAlpha = al; g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
   g.imageSmoothingEnabled = true;
   g.drawImage(im, i * m.w, 0, m.w, m.h, -m.fx * s, -m.fy * s, m.w * s, m.h * s);
   g.imageSmoothingEnabled = false; g.restore();
+  return true;
+}
+/* Übergang Stehen <-> Laufen mit dem Laufbogen: beim Loslaufen beginnt der Zyklus mit einem Bild, in dem die Beine
+   eng beieinander stehen (fast wie im Standbild), und Standbild und Laufbild blenden kurz ineinander (SPR_BLEND s).
+   Beim Anhalten blendet das letzte Laufbild ins Standbild über. Zustand je Figur in SPRST. */
+const SPR_BLEND = .16, SPR_START = 2.5 / 8, SPRST = new WeakMap();
+const LAUF = 'fig_spieler_lauf';
+function figWalkSprite(k, x, y, dir, sc, ph, who) {
+  if (!STIL[LAUF] || !STIL[LAUF].ok) return false;
+  const key = who && typeof who === 'object' ? who : null;
+  let st = key && SPRST.get(key);
+  if (key && !st) SPRST.set(key, st = {run: false, t0: -9, off: 0, last: 0});
+  const still = (al) => { g.save(); g.globalAlpha = al; figDraw(figSet('spieler', 0), x, y, dir, sc, 'idle', 0, null, 0, who); g.restore(); };
+  if (k === 'p_run') {
+    if (st && !st.run) { st.run = true; st.t0 = clock; st.off = SPR_START - ph; }
+    const p = ph + (st ? st.off : 0), kf = st ? smooth(Math.min(1, Math.max(0, (clock - st.t0) / SPR_BLEND))) : 1;
+    figSprite(LAUF, x, y, dir, sc, p);
+    if (kf < 1) still(1 - kf);
+    if (st) st.last = p;
+    return true;
+  }
+  /* p_idle: kurz nach dem Anhalten das letzte Laufbild ausblenden */
+  if (!st) return false;
+  if (st.run) { st.run = false; st.t0 = clock; }
+  const kf = smooth(Math.min(1, Math.max(0, (clock - st.t0) / SPR_BLEND)));
+  if (kf >= 1) return false;
+  still(1);
+  figSprite(LAUF, x, y, dir, sc, st.last, 1 - kf);
   return true;
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
@@ -282,7 +310,7 @@ function figPawn(k, f, x, y, dir, sc, who) {
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
   /* Probe: Spieler läuft (ohne Werkzeug) und hackt mit den Scenario-Bildern; Axt, Stehen und Laufen mit Hacke wie bisher */
-  if (k === 'p_run' && figSprite(/[?&]lauf=gpt/.test(location.search) ? 'fig_spieler_lauf_gpt' : /[?&]lauf=sd/.test(location.search) ? 'fig_spieler_lauf_sd' : 'fig_spieler_lauf', x, y, dir, sc, ph)) return true;
+  if (k === 'p_run' || k === 'p_idle') { if (figWalkSprite(k, x, y, dir, sc, ph, who)) return true; }
   if (k === 'p_pick' && figSprite('fig_spieler_hacke', x, y, dir, sc, ph)) return true;
   figDraw(figSet(k === 'trader' ? 'haendler' : 'spieler', 0), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
   return true;
