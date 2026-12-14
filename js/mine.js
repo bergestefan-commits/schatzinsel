@@ -140,8 +140,8 @@ function drawHut() {
 }
 function drawPlayer() {
   const walking = P.path.length > 0, sc = T * 1.2 / 75, px = P.fx * T + T / 2 - cam.x, py = P.fy * T + T - cam.y - T * .06;
-  if (P.act) drawPawn('p_pick', P.act.t / P.act.dur * 6, px, py, P.dir, sc);
-  else drawPawn(walking ? 'p_run_pick' : 'p_idle_pick', walking ? P.walk * 12 : clock * 8, px, py, P.dir, sc);
+  if (P.act) drawPawn('p_pick', P.act.t / P.act.dur * 6, px, py, P.dir, sc, P);
+  else drawPawn(walking ? 'p_run_pick' : 'p_idle_pick', walking ? P.walk * 12 : clock * 8, px, py, P.dir, sc, P);
   if (P.act) {
     const p = P.act.t / P.act.dur, ax = P.act.x * T - cam.x, ay = P.act.y * T - cam.y;
     g.strokeStyle = 'rgba(22,28,46,.85)'; g.lineWidth = 2.5; g.beginPath();

@@ -69,7 +69,7 @@ function update(dt) {
     }
     else if (VP.path.length) {
       const sd = VP.path[0][0] - VP.fx; if (Math.abs(sd) > .01) VP.dir = Math.sign(sd);
-      stepWalker(VP, dt, 3.5, () => { dirty = true; fogStep(); });
+      stepWalker(VP, dt, 3, () => { dirty = true; fogStep(); });   /* 6.13: 3 statt 3,5, passend zu den Laufbildern */
     } else if (VP.pending) { const a = VP.pending; VP.pending = null; startVAct(a); }
   }
   if (cam.follow) {

@@ -366,7 +366,7 @@ function drawMineFolk() {
     }
     const px = m.x * T + T / 2 - cam.x, py = m.y * T + T - cam.y - T * .06;
     if (px < -T * 2 || px > vw + T * 2 || py < -T * 2 || py > vh + T * 2) continue;
-    drawPawnLook('p_pick', clock * 7 + f.look, px, py, m.dir, sc, f.look);
+    drawPawnLook('p_pick', clock * 7 + f.look, px, py, m.dir, sc, f.look, m);
     g.font = `600 ${Math.round(T * .26)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - T * 1.15);
     g.fillStyle = '#fff'; g.fillText(f.n, px, py - T * 1.15);
