@@ -276,7 +276,7 @@ function figSprite(k, x, y, dir, sc, ph) {
 }
 /* Stehen <-> Laufen mit dem Figurbogen. Zustand je Figur in SPRST:
    idle: nur Bild 0 (die gemalten Atem-Bilder 1-3 wackelten sichtbar); start: 4-7 einmal, dann run: 8-15 im Takt der Schritte; stop: 7-4 rückwärts, dann idle. */
-const SPRST = new WeakMap(), FIGUR = 'fig_spieler_figur', IDLE_SEQ = [0], IDLE_T = .22, TRANS_T = .07;
+const SPRST = new WeakMap(), FIGUR = 'fig_spieler_figur', IDLE_SEQ = [0], IDLE_T = .22, TRANS_T = 0;   // Übergangsbilder aus: wirkten wie verzögertes Reagieren
 function figBodySprite(k, x, y, dir, sc, ph, who) {
   if (!STIL[FIGUR] || !STIL[FIGUR].ok) return false;
   const run = k === 'p_run', key = who && typeof who === 'object' ? who : null;
