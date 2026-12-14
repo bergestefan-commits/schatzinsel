@@ -282,7 +282,7 @@ function figBodySprite(k, x, y, dir, sc, ph, who) {
   const run = k === 'p_run', key = who && typeof who === 'object' ? who : null;
   let st = key && SPRST.get(key);
   if (key && !st) SPRST.set(key, st = {mode: run ? 'run' : 'idle', t0: clock, off: 0});
-  if (!st) return figFrame(FIGUR, run ? 8 + Math.floor(ph * 8) % 8 : IDLE_SEQ[Math.floor(clock / IDLE_T) % 6], x, y, dir, sc);
+  if (!st) return figFrame(FIGUR, run ? 8 + Math.floor(ph * 8) % 8 : IDLE_SEQ[Math.floor(clock / IDLE_T) % IDLE_SEQ.length], x, y, dir, sc);
   if (run && (st.mode === 'idle' || st.mode === 'stop')) { st.mode = 'start'; st.t0 = clock; }
   if (!run && (st.mode === 'run' || st.mode === 'start')) { st.mode = 'stop'; st.t0 = clock; }
   const t = clock - st.t0;
