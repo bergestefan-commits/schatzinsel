@@ -254,32 +254,46 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
   g.imageSmoothingEnabled = false;
   g.restore();
 }
-/* 6.13 Scenario-Probe: fertig gemalte Bewegungsbögen für den Spieler (tools/sprites.py), 8 Bilder je Streifen.
-   n Bilder, w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H). */
-const SPRITES = {fig_spieler_lauf: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=8'; STIL[k] = im; }
-function figSprite(k, x, y, dir, sc, ph, al = 1) {
+/* 6.13 Fertig gemalte Bewegungsbögen (Scenario, GPT-Workflow, tools/sprites.py), je Streifen n Bilder.
+   w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
+   fig_spieler_figur: ein Bogen für alles (gleiche Größe, Kleidung, Ansicht): 0-3 Stehen (Atmen),
+   4-7 Loslaufen (rückwärts = Anhalten), 8-15 Laufzyklus. */
+const SPRITES = {fig_spieler_figur: {n: 16, w: 139, h: 175, fx: 68, fy: 171}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=9'; STIL[k] = im; }
+function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
-  const s = FIG_H * sc / FIG_PX, i = Math.min(m.n - 1, Math.floor((((ph % 1) + 1) % 1) * m.n));
-  g.save(); g.globalAlpha = al; g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
+  const s = FIG_H * sc / FIG_PX; i = Math.max(0, Math.min(m.n - 1, i | 0));
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
   g.imageSmoothingEnabled = true;
   g.drawImage(im, i * m.w, 0, m.w, m.h, -m.fx * s, -m.fy * s, m.w * s, m.h * s);
   g.imageSmoothingEnabled = false; g.restore();
   return true;
 }
-/* Übergang Stehen <-> Laufen mit dem Laufbogen: beim Loslaufen beginnt der Zyklus mit einem Bild, in dem die Beine
-   eng beieinander stehen (fast wie im Standbild). Kein Überblenden (zwei Figuren übereinander sahen komisch aus).
-   Zustand je Figur in SPRST. */
-const SPR_START = 2.5 / 8, SPRST = new WeakMap(), LAUF = 'fig_spieler_lauf';
-function figWalkSprite(k, x, y, dir, sc, ph, who) {
-  if (!STIL[LAUF] || !STIL[LAUF].ok) return false;
-  const key = who && typeof who === 'object' ? who : null;
+function figSprite(k, x, y, dir, sc, ph) {
+  const m = SPRITES[k];
+  return figFrame(k, Math.floor((((ph % 1) + 1) % 1) * m.n), x, y, dir, sc);
+}
+/* Stehen <-> Laufen mit dem Figurbogen. Zustand je Figur in SPRST:
+   idle: Bilder 0,1,2,3,2,1 (Atmen); start: 4-7 einmal, dann run: 8-15 im Takt der Schritte; stop: 7-4 rückwärts, dann idle. */
+const SPRST = new WeakMap(), FIGUR = 'fig_spieler_figur', IDLE_SEQ = [0, 1, 2, 3, 2, 1], IDLE_T = .22, TRANS_T = .07;
+function figBodySprite(k, x, y, dir, sc, ph, who) {
+  if (!STIL[FIGUR] || !STIL[FIGUR].ok) return false;
+  const run = k === 'p_run', key = who && typeof who === 'object' ? who : null;
   let st = key && SPRST.get(key);
-  if (key && !st) SPRST.set(key, st = {run: false, off: 0});
-  if (k !== 'p_run') { if (st) st.run = false; return false; }
-  if (st && !st.run) { st.run = true; st.off = SPR_START - ph; }
-  return figSprite(LAUF, x, y, dir, sc, ph + (st ? st.off : 0));
+  if (key && !st) SPRST.set(key, st = {mode: run ? 'run' : 'idle', t0: clock, off: 0});
+  if (!st) return figFrame(FIGUR, run ? 8 + Math.floor(ph * 8) % 8 : IDLE_SEQ[Math.floor(clock / IDLE_T) % 6], x, y, dir, sc);
+  if (run && (st.mode === 'idle' || st.mode === 'stop')) { st.mode = 'start'; st.t0 = clock; }
+  if (!run && (st.mode === 'run' || st.mode === 'start')) { st.mode = 'stop'; st.t0 = clock; }
+  const t = clock - st.t0;
+  if (st.mode === 'start' && t >= 4 * TRANS_T) { st.mode = 'run'; st.off = -ph; }
+  if (st.mode === 'stop' && t >= 4 * TRANS_T) { st.mode = 'idle'; st.t0 = clock; }
+  let i;
+  if (st.mode === 'start') i = 4 + Math.floor(t / TRANS_T);
+  else if (st.mode === 'stop') i = 7 - Math.floor(t / TRANS_T);
+  else if (st.mode === 'run') i = 8 + Math.floor((((ph + st.off) % 1) + 1) % 1 * 8) % 8;
+  else i = IDLE_SEQ[Math.floor((clock - st.t0) / IDLE_T) % 6];
+  return figFrame(FIGUR, i, x, y, dir, sc);
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
@@ -294,8 +308,8 @@ function figPawn(k, f, x, y, dir, sc, who) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
-  /* Probe: Spieler läuft (ohne Werkzeug) und hackt mit den Scenario-Bildern; Axt, Stehen und Laufen mit Hacke wie bisher */
-  if (k === 'p_run' || k === 'p_idle') { if (figWalkSprite(k, x, y, dir, sc, ph, who)) return true; }
+  /* Spieler steht, läuft (ohne Werkzeug) und hackt mit den Scenario-Bildern; Axt, Stehen und Laufen mit Hacke wie bisher */
+  if (k === 'p_run' || k === 'p_idle') { if (figBodySprite(k, x, y, dir, sc, ph, who)) return true; }
   if (k === 'p_pick' && figSprite('fig_spieler_hacke', x, y, dir, sc, ph)) return true;
   figDraw(figSet(k === 'trader' ? 'haendler' : 'spieler', 0), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
   return true;
