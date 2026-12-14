@@ -256,8 +256,8 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
 }
 /* 6.13 Scenario-Probe: fertig gemalte Bewegungsbögen für den Spieler (tools/sprites.py), 8 Bilder je Streifen.
    n Bilder, w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H). */
-const SPRITES = {fig_spieler_lauf: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=5'; STIL[k] = im; }
+const SPRITES = {fig_spieler_lauf: {n: 8, w: 97, h: 177, fx: 46, fy: 175}, fig_spieler_lauf_gpt: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=6'; STIL[k] = im; }
 function figSprite(k, x, y, dir, sc, ph) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
@@ -282,7 +282,7 @@ function figPawn(k, f, x, y, dir, sc, who) {
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
   /* Probe: Spieler läuft (ohne Werkzeug) und hackt mit den Scenario-Bildern; Axt, Stehen und Laufen mit Hacke wie bisher */
-  if (k === 'p_run' && figSprite('fig_spieler_lauf', x, y, dir, sc, ph)) return true;
+  if (k === 'p_run' && figSprite(/[?&]lauf=gpt/.test(location.search) ? 'fig_spieler_lauf_gpt' : 'fig_spieler_lauf', x, y, dir, sc, ph)) return true;
   if (k === 'p_pick' && figSprite('fig_spieler_hacke', x, y, dir, sc, ph)) return true;
   figDraw(figSet(k === 'trader' ? 'haendler' : 'spieler', 0), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0, who);
   return true;
