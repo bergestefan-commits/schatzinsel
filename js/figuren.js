@@ -275,8 +275,8 @@ function figSprite(k, x, y, dir, sc, ph) {
   return figFrame(k, Math.floor((((ph % 1) + 1) % 1) * m.n), x, y, dir, sc);
 }
 /* Stehen <-> Laufen mit dem Figurbogen. Zustand je Figur in SPRST:
-   idle: Bilder 0,1,2,3,2,1 (Atmen); start: 4-7 einmal, dann run: 8-15 im Takt der Schritte; stop: 7-4 rückwärts, dann idle. */
-const SPRST = new WeakMap(), FIGUR = 'fig_spieler_figur', IDLE_SEQ = [0, 1, 2, 3, 2, 1], IDLE_T = .22, TRANS_T = .07;
+   idle: nur Bild 0 (die gemalten Atem-Bilder 1-3 wackelten sichtbar); start: 4-7 einmal, dann run: 8-15 im Takt der Schritte; stop: 7-4 rückwärts, dann idle. */
+const SPRST = new WeakMap(), FIGUR = 'fig_spieler_figur', IDLE_SEQ = [0], IDLE_T = .22, TRANS_T = .07;
 function figBodySprite(k, x, y, dir, sc, ph, who) {
   if (!STIL[FIGUR] || !STIL[FIGUR].ok) return false;
   const run = k === 'p_run', key = who && typeof who === 'object' ? who : null;
@@ -292,7 +292,7 @@ function figBodySprite(k, x, y, dir, sc, ph, who) {
   if (st.mode === 'start') i = 4 + Math.floor(t / TRANS_T);
   else if (st.mode === 'stop') i = 7 - Math.floor(t / TRANS_T);
   else if (st.mode === 'run') i = 8 + Math.floor((((ph + st.off) % 1) + 1) % 1 * 8) % 8;
-  else i = IDLE_SEQ[Math.floor((clock - st.t0) / IDLE_T) % 6];
+  else i = IDLE_SEQ[Math.floor((clock - st.t0) / IDLE_T) % IDLE_SEQ.length];
   return figFrame(FIGUR, i, x, y, dir, sc);
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
