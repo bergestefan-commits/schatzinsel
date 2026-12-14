@@ -269,32 +269,17 @@ function figSprite(k, x, y, dir, sc, ph, al = 1) {
   return true;
 }
 /* Übergang Stehen <-> Laufen mit dem Laufbogen: beim Loslaufen beginnt der Zyklus mit einem Bild, in dem die Beine
-   eng beieinander stehen (fast wie im Standbild), und Standbild und Laufbild blenden kurz ineinander (SPR_BLEND s).
-   Beim Anhalten blendet das letzte Laufbild ins Standbild über. Zustand je Figur in SPRST. */
-const SPR_BLEND = .16, SPR_START = 2.5 / 8, SPRST = new WeakMap();
-const LAUF = 'fig_spieler_lauf';
+   eng beieinander stehen (fast wie im Standbild). Kein Überblenden (zwei Figuren übereinander sahen komisch aus).
+   Zustand je Figur in SPRST. */
+const SPR_START = 2.5 / 8, SPRST = new WeakMap(), LAUF = 'fig_spieler_lauf';
 function figWalkSprite(k, x, y, dir, sc, ph, who) {
   if (!STIL[LAUF] || !STIL[LAUF].ok) return false;
   const key = who && typeof who === 'object' ? who : null;
   let st = key && SPRST.get(key);
-  if (key && !st) SPRST.set(key, st = {run: false, t0: -9, off: 0, last: 0});
-  const still = (al) => { g.save(); g.globalAlpha = al; figDraw(figSet('spieler', 0), x, y, dir, sc, 'idle', 0, null, 0, who); g.restore(); };
-  if (k === 'p_run') {
-    if (st && !st.run) { st.run = true; st.t0 = clock; st.off = SPR_START - ph; }
-    const p = ph + (st ? st.off : 0), kf = st ? smooth(Math.min(1, Math.max(0, (clock - st.t0) / SPR_BLEND))) : 1;
-    figSprite(LAUF, x, y, dir, sc, p);
-    if (kf < 1) still(1 - kf);
-    if (st) st.last = p;
-    return true;
-  }
-  /* p_idle: kurz nach dem Anhalten das letzte Laufbild ausblenden */
-  if (!st) return false;
-  if (st.run) { st.run = false; st.t0 = clock; }
-  const kf = smooth(Math.min(1, Math.max(0, (clock - st.t0) / SPR_BLEND)));
-  if (kf >= 1) return false;
-  still(1);
-  figSprite(LAUF, x, y, dir, sc, st.last, 1 - kf);
-  return true;
+  if (key && !st) SPRST.set(key, st = {run: false, off: 0});
+  if (k !== 'p_run') { if (st) st.run = false; return false; }
+  if (st && !st.run) { st.run = true; st.off = SPR_START - ph; }
+  return figSprite(LAUF, x, y, dir, sc, ph + (st ? st.off : 0));
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
