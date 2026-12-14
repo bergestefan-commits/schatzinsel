@@ -256,8 +256,8 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
 }
 /* 6.13 Scenario-Probe: fertig gemalte Bewegungsbögen für den Spieler (tools/sprites.py), 8 Bilder je Streifen.
    n Bilder, w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H). */
-const SPRITES = {fig_spieler_lauf: {n: 6, w: 114, h: 179, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=4'; STIL[k] = im; }
+const SPRITES = {fig_spieler_lauf: {n: 8, w: 104, h: 175, fx: 48, fy: 172}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=5'; STIL[k] = im; }
 function figSprite(k, x, y, dir, sc, ph) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
