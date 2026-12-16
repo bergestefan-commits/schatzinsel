@@ -77,6 +77,8 @@ function update(dt) {
     if (inMine()) { cam.x += (tx - cam.x) * k; cam.y += (ty - cam.y) * k; } else { cam.ix += (tx - cam.ix) * k; cam.iy += (ty - cam.iy) * k; }
     clampCam();
   }
+  if (!asleep()) stepEinsturz(dt);   /* 1.25: Einsturz in der Höhle */
+  shakeCam(dt);
   for (const p of parts) { p.vy += 12 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
   parts = parts.filter(p => p.life > 0);
   for (const p of pops) { if (p.iso) p.sy -= dt * 40; else p.y -= dt * .9; p.life -= dt; }

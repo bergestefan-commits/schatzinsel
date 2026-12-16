@@ -64,8 +64,16 @@ def run(c, verbose=False):
     if not baecker: return ('baecker',c['baecker'],'bau')
     if castle<4: return ('castle',c['castle'][castle],'bau')
     return None
-  MAXT=900*60
+  MAXT=900*60; tag=0; ein=c.get('einsturz'); income['einsturz']=0
   while T<MAXT:
+    # 1.25: Einsturz in der Höhle – pro Spieltag per_day Mal fallen cells Gangfelder wieder zu, jedes mit Schatzchance gem
+    # (mindestens ein Schatz). Der Spieler gräbt sie neu (Zeit, Stein) und verkauft die Funde (Erwartungswert der tiefsten Ebene).
+    if ein and int(T//900)>tag:
+      tag=int(T//900); b=min(pick+1,5)
+      for _ in range(ein['per_day']):
+        n=1+(ein['cells']-1)*ein['gem']; v=n*band_ev(c,b)[0]; d=ein['cells']*(max(.25,.85-.15*(pick+1-b))+OVERHEAD)+15
+        T+=d; payT+=d; money+=v; income['einsturz']+=v
+        if stone<cap(): stone=min(cap(),stone+ein['cells'])
     g=next_goal()
     if g is None: break
     if can(g[1]):
@@ -177,7 +185,11 @@ W210=copy.deepcopy(NEU); W210['jobs']['handel']=dict(pay=5)
 W210_SELBST=copy.deepcopy(W210); W210_SELBST['handel_ware']=dict(cap=10,markup=1.3,own_direct=True)
 W210_LAGER=copy.deepcopy(W210); W210_LAGER['handel_ware']=dict(cap=10,markup=1.3,own_direct=False)
 W210_OHNE=copy.deepcopy(W210); W210_OHNE['handel_ware']=dict(cap=10,markup=1.0,own_direct=True)
+# 1.25: Einsturz in der Höhle (js/einsturz.js): 1 pro Spieltag, 3–5 Felder, 30 % Schatz je Feld, mindestens einer
+E125_SELBST=copy.deepcopy(W210_SELBST); E125_SELBST['einsturz']=dict(per_day=1,cells=4,gem=.3)
+E125_LAGER=copy.deepcopy(W210_LAGER); E125_LAGER['einsturz']=dict(per_day=1,cells=4,gem=.3)
 if __name__=='__main__':
   show(ALT,'alt (vor 4.20)'); show(NEU,'4.20 (Gehilfe 12 Taler pauschal)')
   show(W210_SELBST,'2.10 +30 %, eigene Funde selbst verkauft'); show(W210_LAGER,'2.10 +30 %, alles über den Gehilfen')
   show(W210_OHNE,'2.10 ohne Aufschlag')
+  show(E125_SELBST,'1.25 Einsturz, eigene Funde selbst verkauft'); show(E125_LAGER,'1.25 Einsturz, alles über den Gehilfen')

@@ -169,6 +169,7 @@ function drawMine() {
   const x0 = Math.max(0, Math.floor(cam.x / T)), x1 = Math.min(W - 1, Math.ceil((cam.x + vw) / T));
   const y0 = Math.max(0, Math.floor(cam.y / T)), y1 = Math.min(H - 1, Math.ceil((cam.y + vh) / T));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(x, y);
+  drawEinsturz();   /* 1.25: neue Schätze im Geröll funkeln */
   drawHut();
   drawMineFolk();
   drawPlayer();

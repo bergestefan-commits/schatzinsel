@@ -41,6 +41,7 @@ function newState() {
 function applyState() {
   gen(S.seed);
   for (const i of S.dug) { tile[i] = TUN; ore[i] = null; }
+  einsturzLaden(); knirsch = null; shake = 0;   /* 1.25 */
   P.x = P.fx = S.px; P.y = P.fy = S.py; P.path = []; P.pending = null; P.act = null;
   if (!stand(P.x, P.y)) { P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; }
   buildMode = false; site = null; rebuildObjs();
