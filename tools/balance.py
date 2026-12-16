@@ -188,8 +188,10 @@ W210_OHNE=copy.deepcopy(W210); W210_OHNE['handel_ware']=dict(cap=10,markup=1.0,o
 # 1.25: Einsturz in der Höhle (js/einsturz.js): 1 pro Spieltag, 3–5 Felder, 30 % Schatz je Feld, mindestens einer
 E125_SELBST=copy.deepcopy(W210_SELBST); E125_SELBST['einsturz']=dict(per_day=1,cells=4,gem=.3)
 E125_LAGER=copy.deepcopy(W210_LAGER); E125_LAGER['einsturz']=dict(per_day=1,cells=4,gem=.3)
+# Stefan 16.12.: Burg-Taler x1,5 (1050/1800/2625/3900), damit die Burg trotz Einsturz wieder um Tag 20–21 kommt
+for _c in (E125_SELBST,E125_LAGER): _c['castle']=[{k:(round(v*1.5) if k=='taler' else v) for k,v in s_.items()} for s_ in _c['castle']]
 if __name__=='__main__':
   show(ALT,'alt (vor 4.20)'); show(NEU,'4.20 (Gehilfe 12 Taler pauschal)')
   show(W210_SELBST,'2.10 +30 %, eigene Funde selbst verkauft'); show(W210_LAGER,'2.10 +30 %, alles über den Gehilfen')
   show(W210_OHNE,'2.10 ohne Aufschlag')
-  show(E125_SELBST,'1.25 Einsturz, eigene Funde selbst verkauft'); show(E125_LAGER,'1.25 Einsturz, alles über den Gehilfen')
+  show(E125_SELBST,'1.25 Einsturz + Burg x1,5, eigene Funde selbst verkauft'); show(E125_LAGER,'1.25 Einsturz + Burg x1,5, alles über den Gehilfen')
