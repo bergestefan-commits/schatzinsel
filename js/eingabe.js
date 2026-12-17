@@ -1,7 +1,7 @@
 /* Schatzinsel – Kamera, Finger und Maus, Bewegung der Figuren. Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 /* ---------- Kamera und Eingabe ---------- */
 function clampCam() {
-  if (inMine()) { cam.x = clamp(cam.x, 0, W * T - vw); cam.y = clamp(cam.y, 0, H * T - vh); }
+  if (inMine()) { cam.x = clamp(cam.x, 0, W * T - vw); cam.y = clamp(cam.y, 0, mineH() * T - vh); }
   else {
     const ax = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
     cam.ix = ax(cam.ix, -TS, VW * TS - vw + TS);

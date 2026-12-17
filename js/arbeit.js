@@ -87,7 +87,7 @@ const HANDELPLUS = 1.3;
 const WAREN = {
   salz: {n: 'Salz', k: ['salz'], an: true, keep: 0},
   erz: {n: 'Kohle, Eisen und Gold', k: ['kohle', 'eisen', 'gold'], an: true, keep: 10},
-  edel: {n: 'Edelsteine', k: ['rubin', 'saphir', 'smaragd', 'diamant'], an: true, keep: 1},
+  edel: {n: 'Edelsteine', k: ['rubin', 'saphir', 'smaragd', 'amethyst', 'diamant'], an: true, keep: 1},
   holz: {n: 'Holz', k: ['holz'], an: false, keep: 20},
   stein: {n: 'Stein', k: ['stein'], an: false, keep: 20}
 };
@@ -349,7 +349,7 @@ function mineSpot(lvl) {
   const c = [];
   for (const i of S.dug) {
     const x = i % W, y = (i / W) | 0;
-    if (stand(x, y) && (solid(tl(x - 1, y)) || solid(tl(x + 1, y))) && (!lvl || (y > SURF && band(y) === lvl))) c.push([x, y]);
+    if (stand(x, y) && (y <= SURF || band(y) <= 5) && (solid(tl(x - 1, y)) || solid(tl(x + 1, y))) && (!lvl || (y > SURF && band(y) === lvl))) c.push([x, y]);
   }
   if (!c.length && lvl) return mineSpot(0);
   if (!c.length) return [MINEX + 3 + ((Math.random() * 4) | 0), SURF - 1];
