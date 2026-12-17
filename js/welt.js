@@ -44,6 +44,7 @@ function applyState() {
   einsturzLaden(); knirsch = null; shake = 0;   /* 1.25 */
   P.x = P.fx = S.px; P.y = P.fy = S.py; P.path = []; P.pending = null; P.act = null;
   if (!stand(P.x, P.y)) { P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; }
+  if (inMine()) wachsBeimBetreten();   /* 1.31 */
   buildMode = false; site = null; rebuildObjs();
   VP.x = VP.fx = S.vx; VP.y = VP.fy = S.vy; VP.path = []; VP.pending = null; VP.act = null;
   if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }
