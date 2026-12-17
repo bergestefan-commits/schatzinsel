@@ -64,7 +64,7 @@ def run(c, verbose=False):
     if not baecker: return ('baecker',c['baecker'],'bau')
     if castle<4: return ('castle',c['castle'][castle],'bau')
     return None
-  MAXT=900*60; tag=0; ein=c.get('einsturz'); income['einsturz']=0
+  MAXT=900*60; tag=0; tag_w=0; ein=c.get('einsturz'); income['einsturz']=0; income['wachs_wert']=0
   while T<MAXT:
     # 1.25: Einsturz in der Höhle – pro Spieltag per_day Mal fallen cells Gangfelder wieder zu, jedes mit Schatzchance gem
     # (mindestens ein Schatz). Der Spieler gräbt sie neu (Zeit, Stein) und verkauft die Funde (Erwartungswert der tiefsten Ebene).
@@ -74,6 +74,13 @@ def run(c, verbose=False):
         n=1+(ein['cells']-1)*ein['gem']; v=n*band_ev(c,b)[0]; d=ein['cells']*(max(.25,.85-.15*(pick+1-b))+OVERHEAD)+15
         T+=d; payT+=d; money+=v; income['einsturz']+=v
         if stone<cap(): stone=min(cap(),stone+ein['cells'])
+    # 1.31: Schatzadern wachsen nach – an jedem neuen Spieltag füllen sich bis zu cells gegrabene Felder wieder (Schatzchance der Ebene).
+    # Vereinfacht: sie kommen zur tiefsten Ebene dazu, in der der Spieler gerade gräbt.
+    wa=c.get('wachs')
+    if wa and wa.get('ab_burg'): wa=None   # erst nach der Burg
+    if wa and int(T//900)>tag_w:
+      tag_w=int(T//900); b=min(pick+1,5)
+      if sum(W*ROWS[x]-left[x] for x in ROWS)>=wa['min']: n_=wa.get('vor',wa['cells']); left[b]+=n_; income['wachs_wert']+=n_*band_ev(c,b)[0]*band_ev(c,b)[1]
     g=next_goal()
     if g is None: break
     if can(g[1]):
@@ -164,6 +171,7 @@ def run(c, verbose=False):
           p=round(j['pay']*(c['meister_pay'] if f['skill'] else 1)); money-=p; spend['gehalt']+=p
       foodneed=len(folk)*c['eat']; prod=sum(c['payday']/c['jobs']['bauer']['every'] for f in folk if f['job']=='bauer' and stage>=3)
       if stage>=3 and foodneed>prod: x=(foodneed-prod)*c['bread']; money-=x; spend['essen']+=x
+  c['_rest']=dict(left=dict(left),pick=pick,T=T)
   return ev, T/900, income, spend
 def show(c,name):
   ev,days,inc,sp=run(c)
@@ -195,3 +203,45 @@ if __name__=='__main__':
   show(W210_SELBST,'2.10 +30 %, eigene Funde selbst verkauft'); show(W210_LAGER,'2.10 +30 %, alles über den Gehilfen')
   show(W210_OHNE,'2.10 ohne Aufschlag')
   show(E125_SELBST,'1.25 Einsturz + Burg x1,5, eigene Funde selbst verkauft'); show(E125_LAGER,'1.25 Einsturz + Burg x1,5, alles über den Gehilfen')
+
+# ---------- Nach der Burg: wie lange trägt die eigene Mine noch? (1.31, 1.28, 1.27) ----------
+# Ab dem Burg-Tag gräbt der Spieler weiter 15 Minuten pro Tag in der tiefsten Ebene, in der noch etwas ist, und verkauft selbst.
+# Gezeigt: Taler pro Tag aus der eigenen Mine in den Tagen 1–5, 6–15 und 16–40 nach der Burg. Gehälter von 8 Bewohnern
+# zum Vergleich: etwa 5 Zahltage x ~45 Taler = ~225 Taler pro Tag (die Bewohner verdienen das selbst wieder).
+DEEP_ROWS=6   # 1.28: Ebenen 6–8 je 6 Reihen
+def nach_burg(c, tage=40):
+  run(c); r=c['_rest']; left=dict(r['left']); pick=r['pick']; money=0; offen=False; wa=c.get('wachs'); tief=c.get('tief'); sel=c.get('selten')
+  out=[]; dug=sum(W*ROWS[x]-left[x] for x in ROWS)
+  for d in range(tage):
+    if wa and dug>=wa['min']:
+      b=max([x for x in left if x<=(8 if offen else 5) and W*(ROWS.get(x,DEEP_ROWS))-left[x]>0] or [1]); left[b]+=wa['cells']
+    if tief and not offen and money>=tief['preis']:
+      money-=tief['preis']; offen=True
+      for b in (6,7,8): left[b]=W*DEEP_ROWS
+    t=900; tag=0.0
+    ein=c.get('einsturz')
+    if ein:   # 1.25: ein Einsturz pro Tag in der tiefsten offenen Ebene
+      b=8 if offen else 5; tag+=(1+(ein['cells']-1)*ein['gem'])*band_ev(c,b)[0]; t-=ein['cells']*(1+OVERHEAD)+15
+    while t>0:
+      bs=[b for b in left if left[b]>0 and b<=(8 if offen else 5)]
+      if not bs: break
+      b=max(bs); ev_,dens=band_ev(c,b)
+      dur=max(.25,.85-.15*(min(pick,4)+1+(3 if offen else 0)-b))+OVERHEAD
+      if b>5: dur=max(.25,.85-.15*(5-b))+OVERHEAD
+      v=dens*ev_; v+=dens*ev_/c['bags'][2]*0   # Weg zum Händler unten
+      t-=dur+(20+5*b)*dens/c['bags'][2]; left[b]-=1; dug+=1; tag+=v
+      if b>5 and tief: tag+=tief['hoehle']/(W*DEEP_ROWS)   # geheime Höhle je Ebene
+      if sel and pick>=4: tag+=sel['wert']/sel['digs']   # seltene Funde (Truhe aus der Schatzkarte), sehr wenig Taler
+    money+=tag; out.append(tag)
+  avg=lambda a,b: sum(out[a:b])/max(1,len(out[a:b]))
+  return avg(0,5),avg(5,15),avg(15,40),sum(out)
+def show_nach(c,name):
+  a,b,cc,s=nach_burg(copy.deepcopy(c))
+  print(f'  nach der Burg, {name:34s} Taler/Tag aus der Mine: Tag 1–5 {a:5.0f}, Tag 6–15 {b:5.0f}, Tag 16–40 {cc:5.0f}  (40 Tage zusammen {s:6.0f})')
+# 1.31: bis zu 20 Felder pro Nacht (vor der Burg 10), erst ab 30 gegrabenen Feldern (js/nachwachsen.js).
+# Zum Vergleich: sofort 20 -> Burg Tag 14; erst ab der Burg -> Burg bleibt Tag 21; vor der Burg 10 -> Burg Tag 18.
+W131=copy.deepcopy(E125_SELBST); W131['wachs']=dict(cells=20,vor=10,min=30)
+if __name__=='__main__':
+  show(W131,'1.31 Mine wächst nach (dazu 1.25 wie live, eigene Funde selbst verkauft)')
+  print('== Nach der Burg (eigene Mine, Spieler gräbt 15 Min. pro Tag selbst)')
+  show_nach(E125_SELBST,'heute (1.25, ohne Nachwachsen)'); show_nach(W131,'1.31 Mine wächst nach')
