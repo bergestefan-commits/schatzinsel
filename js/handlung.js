@@ -181,6 +181,7 @@ function finishAct() {
   const hard = tile[i] === STONE;
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
   hoehleAuf(a.x, a.y);   /* 1.28: geheime Höhle daneben? */
+  seltenNachGraben(a.x, a.y, hard);   /* 1.27: seltene Funde, Truhe der Schatzkarte */
   if (hard) wearPick();
   dirty = true; checkTasks(); hud();
 }

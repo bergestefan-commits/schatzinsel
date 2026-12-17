@@ -125,6 +125,8 @@ def run(c, verbose=False):
       ev_,dens=band_ev(c,b)
       dur=max(.25,.85-.15*(min(pick+1,5)-b))+OVERHEAD
       if b>5 and tf: money+=tf['hoehle']/(W*DEEP_ROWS); income['dig']+=tf['hoehle']/(W*DEEP_ROWS)   # geheime Höhle
+      sl=c.get('selten')
+      if sl and pick>=4 and b>1: v_=sl['chance']*sl['karte']*sum(sl['truhe'])/2; money+=v_; income['selten']=income.get('selten',0)+v_   # 1.27: Truhe aus der Schatzkarte
       if b>=2 or True: dt=dur; left[b]-=1
       st = b>1 or True
       if stone<cap(): stone+=1
@@ -237,7 +239,7 @@ def nach_burg(c, tage=40):
       v=dens*ev_; v+=dens*ev_/c['bags'][2]*0   # Weg zum Händler unten
       t-=dur+(20+5*b)*dens/c['bags'][2]; left[b]-=1; dug+=1; tag+=v
       if b>5 and tief: tag+=tief['hoehle']/(W*DEEP_ROWS)   # geheime Höhle je Ebene
-      if sel and pick>=4: tag+=sel['wert']/sel['digs']   # seltene Funde (Truhe aus der Schatzkarte), sehr wenig Taler
+      if sel and pick>=4: tag+=sel['chance']*sel['karte']*sum(sel['truhe'])/2   # 1.27: seltene Funde (Truhe aus der Schatzkarte), wenig Taler
     money+=tag; out.append(tag)
   avg=lambda a,b: sum(out[a:b])/max(1,len(out[a:b]))
   return avg(0,5),avg(5,15),avg(15,40),sum(out)
@@ -257,10 +259,14 @@ W128_131=copy.deepcopy(W128); W128_131['wachs']=W131['wachs']
 # So gebaut: Sprengladung erst, wenn die Burg steht (sonst Burg im Modell Tag 10 statt 21)
 W128B=copy.deepcopy(W128); W128B['tief']['ab_burg']=True
 W128B_131=copy.deepcopy(W128_131); W128B_131['tief']['ab_burg']=True
+# 1.27: seltene Funde nur mit Diamant-Spitzhacke, 1 je 400 Steinfelder; etwa die Hälfte davon Schatzkarten -> Truhe mit 40–120 Taler
+W127=copy.deepcopy(W128B_131); W127['selten']=dict(chance=1/400,karte=.5,truhe=(40,120))
 if __name__=='__main__':
   show(W131,'1.31 Mine wächst nach (dazu 1.25 wie live, eigene Funde selbst verkauft)')
   show(W128,'1.28 Sprengladung schon vor der Burg (ohne 1.31)'); show(W128B_131,'1.28 erst nach der Burg + 1.31')
+  show(W127,'1.27 seltene Funde (dazu 1.28 nach der Burg + 1.31)')
   print('== Nach der Burg (eigene Mine, Spieler gräbt 15 Min. pro Tag selbst)')
   show_nach(E125_SELBST,'heute (1.25, ohne Nachwachsen)'); show_nach(W131,'1.31 Mine wächst nach')
   show_nach(W128B,'1.28 Sprengladung nach der Burg'); show_nach(W128B_131,'1.28 nach der Burg + 1.31')
+  show_nach(W127,'1.27 + 1.28 + 1.31')
   for b in (6,7,8): e,dn=band_ev(W128,b); print(f'  Ebene {b}: Funde etwa {W*DEEP_ROWS*dn:3.0f}, Wert etwa {W*DEEP_ROWS*dn*e:5.0f} Taler + Höhle {W128["tief"]["hoehle"]}, je Fund {e:3.0f} Taler')

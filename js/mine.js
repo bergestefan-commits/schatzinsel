@@ -172,6 +172,7 @@ function drawMine() {
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(x, y);
   drawEinsturz();   /* 1.25: neue Schätze im Geröll funkeln */
   drawSpreng();     /* 1.28: Sprengladung mit Lunte */
+  drawSelten();     /* 1.27: Kreuz der Schatzkarte */
   drawHut();
   drawMineFolk();
   drawPlayer();
