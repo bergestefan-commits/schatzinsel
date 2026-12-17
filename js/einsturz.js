@@ -34,7 +34,7 @@ function caveSite() {
   for (const f of S.folk) { const m = MW[f.id]; if (m) near.push([m.x, m.y]); }
   const ok = i => {
     const x = i % W, y = (i / W) | 0;
-    return tile[i] === TUN && y >= SURF + 2 && band(y) <= S.pick + 1 && x >= SEA && x < W - SEA && near.every(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) > EINSTURZ.abstand);
+    return tile[i] === TUN && y >= SURF + 2 && band(y) <= tiefe() && x >= SEA && x < W - SEA && near.every(([a, b]) => Math.max(Math.abs(a - x), Math.abs(b - y)) > EINSTURZ.abstand);
   };
   const cand = S.dug.filter(ok);
   for (let tries = 0; tries < 12 && cand.length; tries++) {

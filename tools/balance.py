@@ -19,6 +19,7 @@ ALT = dict(
   treasure_by_band=None,  # Bergmann-Schatzchance je Ebene (überschreibt treasure)
 )
 W=82; ROWS={1:8,2:6,3:6,4:6,5:7}; CLUSTER=1.8
+DEEP_ROWS=6   # 1.28: Ebenen 6–8 je 6 Reihen
 OVERHEAD=.8   # Sekunden pro Block für Tippen/Schauen (Kind)
 def band_ev(c,b):
   t=c['oretab'][b]; s=sum(p for _,p in t); return sum(p*c['price'][k] for k,p in t)/s, s*CLUSTER
@@ -64,7 +65,7 @@ def run(c, verbose=False):
     if not baecker: return ('baecker',c['baecker'],'bau')
     if castle<4: return ('castle',c['castle'][castle],'bau')
     return None
-  MAXT=900*60; tag=0; tag_w=0; ein=c.get('einsturz'); income['einsturz']=0; income['wachs_wert']=0
+  MAXT=900*60; tag=0; tag_w=0; tief_offen=False; ein=c.get('einsturz'); income['einsturz']=0; income['wachs_wert']=0
   while T<MAXT:
     # 1.25: Einsturz in der Höhle – pro Spieltag per_day Mal fallen cells Gangfelder wieder zu, jedes mit Schatzchance gem
     # (mindestens ein Schatz). Der Spieler gräbt sie neu (Zeit, Stein) und verkauft die Funde (Erwartungswert der tiefsten Ebene).
@@ -113,10 +114,17 @@ def run(c, verbose=False):
     if wood<need.get('holz',0) and wood<cap():
       dt=7.5; wood+=3   # 1,1 s fällen + Laufen
     else:
-      b=min(pick+1,5)
-      while b>1 and left[b]<=0: b-=1
+      # 1.28: Sprengladung, sobald Ebene 1–5 leer sind und das Geld reicht -> Ebene 6–8 (je DEEP_ROWS Reihen)
+      tf=c.get('tief')
+      if tf and tf.get('ab_burg'): tf=None   # erst nach der Burg zu kaufen
+      if tf and not tief_offen and pick>=4 and all(left[x]<=0 for x in ROWS) and money>=tf['preis']:
+        money-=tf['preis']; spend['werkzeug']+=tf['preis']; tief_offen=True; mark('Sprengladung (Ebene 6–8)')
+        for x in (6,7,8): left[x]=W*DEEP_ROWS
+      b=8 if tief_offen else min(pick+1,5)
+      while b>1 and left.get(b,0)<=0: b-=1
       ev_,dens=band_ev(c,b)
-      dur=max(.25,.85-.15*(pick+1-b))+OVERHEAD
+      dur=max(.25,.85-.15*(min(pick+1,5)-b))+OVERHEAD
+      if b>5 and tf: money+=tf['hoehle']/(W*DEEP_ROWS); income['dig']+=tf['hoehle']/(W*DEEP_ROWS)   # geheime Höhle
       if b>=2 or True: dt=dur; left[b]-=1
       st = b>1 or True
       if stone<cap(): stone+=1
@@ -171,7 +179,7 @@ def run(c, verbose=False):
           p=round(j['pay']*(c['meister_pay'] if f['skill'] else 1)); money-=p; spend['gehalt']+=p
       foodneed=len(folk)*c['eat']; prod=sum(c['payday']/c['jobs']['bauer']['every'] for f in folk if f['job']=='bauer' and stage>=3)
       if stage>=3 and foodneed>prod: x=(foodneed-prod)*c['bread']; money-=x; spend['essen']+=x
-  c['_rest']=dict(left=dict(left),pick=pick,T=T)
+  c['_rest']=dict(left=dict(left),pick=pick,T=T,offen=tief_offen)
   return ev, T/900, income, spend
 def show(c,name):
   ev,days,inc,sp=run(c)
@@ -208,9 +216,8 @@ if __name__=='__main__':
 # Ab dem Burg-Tag gräbt der Spieler weiter 15 Minuten pro Tag in der tiefsten Ebene, in der noch etwas ist, und verkauft selbst.
 # Gezeigt: Taler pro Tag aus der eigenen Mine in den Tagen 1–5, 6–15 und 16–40 nach der Burg. Gehälter von 8 Bewohnern
 # zum Vergleich: etwa 5 Zahltage x ~45 Taler = ~225 Taler pro Tag (die Bewohner verdienen das selbst wieder).
-DEEP_ROWS=6   # 1.28: Ebenen 6–8 je 6 Reihen
 def nach_burg(c, tage=40):
-  run(c); r=c['_rest']; left=dict(r['left']); pick=r['pick']; money=0; offen=False; wa=c.get('wachs'); tief=c.get('tief'); sel=c.get('selten')
+  run(c); r=c['_rest']; left=dict(r['left']); pick=r['pick']; money=0; offen=r['offen']; wa=c.get('wachs'); tief=c.get('tief'); sel=c.get('selten')
   out=[]; dug=sum(W*ROWS[x]-left[x] for x in ROWS)
   for d in range(tage):
     if wa and dug>=wa['min']:
@@ -226,8 +233,7 @@ def nach_burg(c, tage=40):
       bs=[b for b in left if left[b]>0 and b<=(8 if offen else 5)]
       if not bs: break
       b=max(bs); ev_,dens=band_ev(c,b)
-      dur=max(.25,.85-.15*(min(pick,4)+1+(3 if offen else 0)-b))+OVERHEAD
-      if b>5: dur=max(.25,.85-.15*(5-b))+OVERHEAD
+      dur=max(.25,.85-.15*(min(pick+1,5)-b))+OVERHEAD
       v=dens*ev_; v+=dens*ev_/c['bags'][2]*0   # Weg zum Händler unten
       t-=dur+(20+5*b)*dens/c['bags'][2]; left[b]-=1; dug+=1; tag+=v
       if b>5 and tief: tag+=tief['hoehle']/(W*DEEP_ROWS)   # geheime Höhle je Ebene
@@ -241,7 +247,20 @@ def show_nach(c,name):
 # 1.31: bis zu 20 Felder pro Nacht (vor der Burg 10), erst ab 30 gegrabenen Feldern (js/nachwachsen.js).
 # Zum Vergleich: sofort 20 -> Burg Tag 14; erst ab der Burg -> Burg bleibt Tag 21; vor der Burg 10 -> Burg Tag 18.
 W131=copy.deepcopy(E125_SELBST); W131['wachs']=dict(cells=20,vor=10,min=30)
+# 1.28: Sprengladung 500 Taler (nur mit Diamant-Spitzhacke), Ebene 6–8 mit Amethyst (60), geheime Höhle je Ebene (16 Wandfelder, 50 % Edelstein)
+W128=copy.deepcopy(E125_SELBST); W128['price']['amethyst']=60
+W128['oretab'].update({6:[('amethyst',.01),('diamant',.004),('rubin',.004),('saphir',.004),('smaragd',.004)],
+  7:[('diamant',.009),('amethyst',.008),('rubin',.003),('saphir',.003),('smaragd',.003)],
+  8:[('diamant',.012),('amethyst',.006),('rubin',.002),('saphir',.002),('smaragd',.002)]})
+W128['tief']=dict(preis=500,hoehle=round(16*.5*(.35*100+.35*60+.3*40)))
+W128_131=copy.deepcopy(W128); W128_131['wachs']=W131['wachs']
+# So gebaut: Sprengladung erst, wenn die Burg steht (sonst Burg im Modell Tag 10 statt 21)
+W128B=copy.deepcopy(W128); W128B['tief']['ab_burg']=True
+W128B_131=copy.deepcopy(W128_131); W128B_131['tief']['ab_burg']=True
 if __name__=='__main__':
   show(W131,'1.31 Mine wächst nach (dazu 1.25 wie live, eigene Funde selbst verkauft)')
+  show(W128,'1.28 Sprengladung schon vor der Burg (ohne 1.31)'); show(W128B_131,'1.28 erst nach der Burg + 1.31')
   print('== Nach der Burg (eigene Mine, Spieler gräbt 15 Min. pro Tag selbst)')
   show_nach(E125_SELBST,'heute (1.25, ohne Nachwachsen)'); show_nach(W131,'1.31 Mine wächst nach')
+  show_nach(W128B,'1.28 Sprengladung nach der Burg'); show_nach(W128B_131,'1.28 nach der Burg + 1.31')
+  for b in (6,7,8): e,dn=band_ev(W128,b); print(f'  Ebene {b}: Funde etwa {W*DEEP_ROWS*dn:3.0f}, Wert etwa {W*DEEP_ROWS*dn*e:5.0f} Taler + Höhle {W128["tief"]["hoehle"]}, je Fund {e:3.0f} Taler')

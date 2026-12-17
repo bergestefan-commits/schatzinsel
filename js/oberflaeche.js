@@ -52,11 +52,12 @@ function openShop() {
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
+  if (S.pick >= 4 && !S.spreng && !S.ladung) offer.push([sprengSvg(), 'Sprengladung', castleDone() ? 'Sprengt den harten Fels unter Ebene 5. Dahinter warten drei neue Ebenen.' : 'Gibt es, sobald deine Burg fertig ist.', SPRENG.preis, castleDone() ? 'ladung' : 'nix']);   /* 1.28 */
   /* Baumaterial: 1, 5 oder 10 kaufen */
   const canBuy = (k, n) => S.money >= n * MATBUY[k].p && (MATBUY[k].nocap || MATBUY[k].get() + n <= matCap());
   const matRow = k => { const m = MATBUY[k]; return `<div class="row">${blobSvg(m.c)}<span class="nm">${m.n}<small>${m.d}</small></span><span class="pr">je ${m.p} Taler</span><span class="sb">${[1, 5, 10].map(n => `<button class="btn small" data-buy="${k}:${n}" ${canBuy(k, n) ? '' : 'disabled'}>${n}</button>`).join('')}</span></div>`; };
   const full = !hasLager() && Object.keys(MATBUY).some(k => !MATBUY[k].nocap && MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
-  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>${o[5] || 'Kaufen'}</button></div>`).join('');
+  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] || o[4] === 'nix' ? 'disabled' : ''}>${o[5] || 'Kaufen'}</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -88,6 +89,7 @@ function buy(code) {
   if (k === 'repair' && repairCost() && S.money >= repairCost()) repairPick(repairCost());
   else if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; buche('werkzeug', PICKPRICE[S.pick + 1]); S.pick++; S.wear = 0; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
   else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; buche('werkzeug', BAGS[S.bag + 1].p); S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
+  else if (k === 'ladung' && S.money >= SPRENG.preis && !S.ladung && !S.spreng && castleDone()) { S.money -= SPRENG.preis; buche('werkzeug', SPRENG.preis); S.ladung = 1; toast('Neu: Sprengladung! Geh ganz nach unten in die Mine und tippe auf den harten Fels.'); }
   else if (k === 'lantern' && S.money >= 50) { S.money -= 50; buche('werkzeug', 50); S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
   else return;
   dirty = true; checkTasks(); hud(); openShop();
