@@ -60,10 +60,10 @@ function tapMine(sx, sy) {
   const t = tl(x, y);
   if (solid(t)) {
     if (t === WATER) return toast('Das ist das Meer. Hier kannst du nicht graben.');
-    if (t === ROCK) return toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');
+    if (t === ROCK) return sprengTap(x, y) || toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');   /* 1.28 */
     if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
     const b = band(y);
-    if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
+    if (b > tiefe()) return toast('Zu hart! Dafür brauchst du die ' + PICKS[Math.min(b, 5) - 1] + '.');
     if (ITEMS[ore[idx(x, y)]] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
     const prev = bfs();
     let best = null, bl = 1e9;
@@ -131,6 +131,7 @@ function useObj(o) {
 /* ---------- Handlungen ---------- */
 function startAct(a) {
   if (a.type === 'up') { P.act = null; return enterVillage(); }
+  if (a.type === 'spreng') return sprengStart(a);   /* 1.28 */
   if (a.type === 'dig') {
     const t = tl(a.x, a.y); if (!solid(t)) return;
     if (a.x !== P.x) P.dir = Math.sign(a.x - P.x);
@@ -161,6 +162,7 @@ function finishVAct() {
 }
 function finishAct() {
   const a = P.act; P.act = null;
+  if (a.type === 'spreng') return sprengen(a);   /* 1.28 */
   const i = idx(a.x, a.y), o = ore[i];
   if (o === 'lehm') {
     if (S.clay < matCap()) { S.clay++; S.stats.clay = (S.stats.clay || 0) + 1; zaehle('lehm', 'g', 1); pop(a.x, a.y, '+1 Lehm', MATORE.lehm.c); }
@@ -178,6 +180,7 @@ function finishAct() {
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
   const hard = tile[i] === STONE;
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  hoehleAuf(a.x, a.y);   /* 1.28: geheime Höhle daneben? */
   seltenNachGraben(a.x, a.y, hard);   /* 1.27: seltene Funde, Truhe der Schatzkarte */
   if (hard) wearPick();
   dirty = true; checkTasks(); hud();

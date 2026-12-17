@@ -39,7 +39,7 @@ function nachwachsen() {
   w.day = today();
   const ok = i => {
     const x = i % W, y = (i / W) | 0;
-    return tile[i] === TUN && y >= SURF + 2 && band(y) <= S.pick + 1 && x >= SEA && x < W - SEA && Math.max(Math.abs(x - P.x), Math.abs(y - P.y)) > NACHWACHS.abstand;
+    return tile[i] === TUN && y >= SURF + 2 && band(y) <= tiefe() && x >= SEA && x < W - SEA && Math.max(Math.abs(x - P.x), Math.abs(y - P.y)) > NACHWACHS.abstand;
   };
   const cand = S.dug.filter(ok);
   if (S.dug.length < NACHWACHS.minGang || !cand.length) return 0;

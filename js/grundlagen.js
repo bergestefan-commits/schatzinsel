@@ -1,7 +1,9 @@
 /* Schatzinsel – Grunddaten, Hilfsfunktionen und die Karte des Dorfs (Wege, Bauplätze). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const $ = s => document.querySelector(s);
 const cv = $('#cv'), g = cv.getContext('2d');
-const W = 90, H = 46, SURF = 12, SEA = 4, KEY = 'schatzinsel-v2';
+const W = 90, H = 64, SURF = 12, SEA = 4, KEY = 'schatzinsel-v2';
+/* 1.28: Unter Ebene 5 liegen die Ebenen 6–8 (ab Reihe TIEF0). Bis zur Sprengladung ist dort harter Fels und die Mine endet wie früher bei Reihe TIEF0. */
+const TIEF0 = SURF + 33;
 const AIR = 0, TUN = 1, GRASS = 2, DIRT = 3, STONE = 4, ROCK = 5, WATER = 6;
 const ITEMS = {
   salz:    {n: 'Salz',     p: 3,   c: '#f7f4ec'},
@@ -11,14 +13,19 @@ const ITEMS = {
   rubin:   {n: 'Rubin',    p: 40,  c: '#e0284f'},
   saphir:  {n: 'Saphir',   p: 40,  c: '#2f6fe4'},
   smaragd: {n: 'Smaragd',  p: 40,  c: '#1fb36b'},
-  diamant: {n: 'Diamant',  p: 100, c: '#9ff3ff'}
+  diamant: {n: 'Diamant',  p: 100, c: '#9ff3ff'},
+  amethyst: {n: 'Amethyst', p: 60, c: '#a35bd6'}   /* 1.28: nur in Ebene 6–8 */
 };
 const ORETAB = {
   1: [['salz', .07]],
   2: [['kohle', .06], ['eisen', .05], ['salz', .02]],
   3: [['gold', .045], ['eisen', .035], ['kohle', .03]],
   4: [['rubin', .02], ['saphir', .02], ['smaragd', .02], ['gold', .03]],
-  5: [['diamant', .035], ['rubin', .015], ['saphir', .015], ['smaragd', .015]]
+  5: [['diamant', .035], ['rubin', .015], ['saphir', .015], ['smaragd', .015]],
+  /* 1.28: tiefer seltener, aber wertvoller (je Ebene etwa 1.300–1.600 Taler, dazu eine geheime Höhle mit etwa 500) */
+  6: [['amethyst', .01], ['diamant', .004], ['rubin', .004], ['saphir', .004], ['smaragd', .004]],
+  7: [['diamant', .009], ['amethyst', .008], ['rubin', .003], ['saphir', .003], ['smaragd', .003]],
+  8: [['diamant', .012], ['amethyst', .006], ['rubin', .002], ['saphir', .002], ['smaragd', .002]]
 };
 const PICKS = ['Holz-Spitzhacke', 'Stein-Spitzhacke', 'Eisen-Spitzhacke', 'Gold-Spitzhacke', 'Diamant-Spitzhacke'];
 const PICKPRICE = [0, 30, 150, 500, 1200];   /* 4.20: teurer, damit tiefe Ebenen ein Ziel bleiben */
@@ -37,8 +44,12 @@ const pickDull = () => S.pick > 0 && pickLeft() <= PICKDUR[S.pick] / 4;
 const repairCost = smith => S.pick && S.wear ? Math.max(1, Math.ceil(REPAIRPRICE[S.pick] * S.wear / PICKDUR[S.pick] / (smith ? 2 : 1))) : 0;
 const BAGS = [{n: 'Tasche', cap: 5, p: 0}, {n: 'Rucksack', cap: 10, p: 40}, {n: 'Schubkarre', cap: 25, p: 150}];
 const HUT = {x0: 15, x1: 16}, MINEX = 18;
-const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769'];
-const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26];
+const STONECOL = ['#8f7458', '#669d9d', '#58879a', '#4c6380', '#3f4769', '#4a3d6b', '#5a3448', '#2d4652'];
+const BANDROW = [0, SURF + 1, SURF + 8, SURF + 14, SURF + 20, SURF + 26, TIEF0, TIEF0 + 6, TIEF0 + 12];
+/* 1.28: bis zu welcher Ebene man graben kann. Die Diamant-Spitzhacke schafft nach der Sprengung auch Ebene 6–8. */
+const tiefe = () => S.pick + 1 + (S.pick >= 4 && S.spreng ? 3 : 0);
+/* Wie viele Reihen hat die Mine gerade? Vor der Sprengung endet sie kurz unter dem harten Fels (so liegt er nicht unter den Knöpfen). */
+const mineH = () => S && S.spreng ? H : TIEF0 + 3;
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
 /* Die Insel ist seit 1.15 etwa 3-mal so groß. Der alte Teil (18 x 13, links oben) behält seine Koordinaten, neu ist das Land im Osten und Süden. */
 const VW = 34, VH = 22, OLDVW = 18, OLDVH = 13;
@@ -136,7 +147,7 @@ let parts = [], pops = [];
 function rng(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 const hash = (x, y) => { let h = (x * 374761393 + y * 668265263) | 0; h = Math.imul(h ^ h >>> 13, 1274126177); return ((h ^ h >>> 16) >>> 0) / 4294967296; };
 const idx = (x, y) => y * W + x;
-const band = y => { const d = y - SURF; return d < 8 ? 1 : d < 14 ? 2 : d < 20 ? 3 : d < 26 ? 4 : 5; };
+const band = y => { const d = y - SURF; return d < 8 ? 1 : d < 14 ? 2 : d < 20 ? 3 : d < 26 ? 4 : d < 33 ? 5 : d < 39 ? 6 : d < 45 ? 7 : 8; };
 const tl = (x, y) => (x < 0 || x >= W || y < 0 || y >= H) ? ROCK : tile[idx(x, y)];
 const solid = t => t !== AIR && t !== TUN;
 const ground = t => t === GRASS || t === DIRT || t === STONE || t === ROCK || t === TUN;

@@ -5,9 +5,10 @@ const INK = '#161c2e';
 const PAL = {
   dirt: ['#966842', '#764e32', '#b68858'],
   b1: ['#8f7458', '#6e5842', '#ad9274'], b2: ['#669d9d', '#506a69', '#8cc3c4'], b3: ['#58879a', '#41647a', '#7aa9bb'],
-  b4: ['#4c6380', '#36475f', '#6a84a2'], b5: ['#3f4769', '#2c3350', '#5b6489']
+  b4: ['#4c6380', '#36475f', '#6a84a2'], b5: ['#3f4769', '#2c3350', '#5b6489'],
+  b6: ['#4a3d6b', '#352a50', '#685a8c'], b7: ['#5a3448', '#402433', '#7a4d63'], b8: ['#2d4652', '#1f323b', '#456472']
 };
-const TUNC = ['#30282f', '#2c2a32', '#292a36', '#262536', '#221f33'];
+const TUNC = ['#30282f', '#2c2a32', '#292a36', '#262536', '#221f33', '#211c30', '#241a24', '#17222a'];
 const TEX = {};
 const shade = (hex, f) => { const n = parseInt(hex.slice(1), 16), c = [n >> 16, n >> 8 & 255, n & 255].map(v => Math.max(0, Math.min(255, Math.round(f < 0 ? v * (1 + f) : v + (255 - v) * f)))); return 'rgb(' + c.join(',') + ')'; };
 function pxBlob(x, cx, cy, r, base, dark, light, out) {
@@ -102,7 +103,7 @@ function drawTile(x, y) {
     g.fillStyle = INK; g.fillRect(px, py + T * .28, T + 1, T * .05);
     if (!sand) { g.fillStyle = '#9bb94e'; for (let i = 0; i < 3; i++) g.fillRect(px + T * (.12 + i * .3 + hash(x, i) * .1), py - T * .07, T * .06, T * .08); }
   }
-  if (t === STONE && b > S.pick + 1) { g.fillStyle = 'rgba(10,12,30,.28)'; g.fillRect(px, py, T + 1, T + 1); }
+  if (t === STONE && b > tiefe()) { g.fillStyle = 'rgba(10,12,30,.28)'; g.fillRect(px, py, T + 1, T + 1); }
   mineTileOre(x, y, px, py);
 }
 function mineTileOre(x, y, px, py) {
@@ -140,9 +141,9 @@ function drawHut() {
 }
 function drawPlayer() {
   const walking = P.path.length > 0, sc = T * 1.2 / 75, px = P.fx * T + T / 2 - cam.x, py = P.fy * T + T - cam.y - T * .06;
-  if (P.act) drawPawn('p_pick', P.act.t / P.act.dur * 6, px, py, P.dir, sc);
+  if (P.act && P.act.type === 'dig') drawPawn('p_pick', P.act.t / P.act.dur * 6, px, py, P.dir, sc);
   else drawPawn(walking ? 'p_run_pick' : 'p_idle_pick', walking ? P.walk * 12 : clock * 8, px, py, P.dir, sc);
-  if (P.act) {
+  if (P.act && P.act.type === 'dig') {
     const p = P.act.t / P.act.dur, ax = P.act.x * T - cam.x, ay = P.act.y * T - cam.y;
     g.strokeStyle = 'rgba(22,28,46,.85)'; g.lineWidth = 2.5; g.beginPath();
     for (let i = 0; i < Math.ceil(p * 4); i++) { const a = i * 1.7; g.moveTo(ax + T / 2, ay + T / 2); g.lineTo(ax + T / 2 + Math.cos(a) * T * .42, ay + T / 2 + Math.sin(a) * T * .42); }
@@ -151,10 +152,10 @@ function drawPlayer() {
 }
 function drawOverlay() {
   g.font = `600 ${Math.round(clamp(T * .3, 13, 17))}px Fredoka, system-ui`; g.textAlign = 'left'; g.textBaseline = 'middle';
-  for (let b = 1; b <= 5; b++) {
+  for (let b = 1; b <= (S.spreng ? 8 : S.pick >= 4 ? 6 : 5); b++) {   /* 1.28: Ebene 6 als Hinweis auf die Sprengladung */
     const sy = BANDROW[b] * T - cam.y; if (sy < -T || sy > vh + T) continue;
     if (b > 1) { g.strokeStyle = 'rgba(255,255,255,.35)'; g.setLineDash([8, 8]); g.lineWidth = 2; g.beginPath(); g.moveTo(0, sy); g.lineTo(vw, sy); g.stroke(); g.setLineDash([]); }
-    const locked = b > S.pick + 1, txt = 'Ebene ' + b + (locked ? ' · braucht ' + PICKS[b - 1] : '');
+    const locked = b > tiefe(), txt = 'Ebene ' + b + (!locked ? '' : b > 5 && !S.spreng ? ' · hier hilft nur eine Sprengladung' : ' · braucht ' + PICKS[Math.min(b, 5) - 1]);
     const tw = g.measureText(txt).width;
     g.fillStyle = locked ? 'rgba(40,20,10,.8)' : 'rgba(251,243,226,.85)'; rrect(12, sy + 8, tw + 20, T * .5, 10);
     g.fillStyle = locked ? '#ffd9a0' : '#2a1d12'; g.fillText(txt, 22, sy + 8 + T * .25);
@@ -170,6 +171,7 @@ function drawMine() {
   const y0 = Math.max(0, Math.floor(cam.y / T)), y1 = Math.min(H - 1, Math.ceil((cam.y + vh) / T));
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) drawTile(x, y);
   drawEinsturz();   /* 1.25: neue Schätze im Geröll funkeln */
+  drawSpreng();     /* 1.28: Sprengladung mit Lunte */
   drawSelten();     /* 1.27: Kreuz der Schatzkarte */
   drawHut();
   drawMineFolk();

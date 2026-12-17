@@ -22,7 +22,10 @@ function mineBlit(k, x, y, px, py) {
   }
   g.fillStyle = MINE_PAT[k]; g.fillRect(px, py, T + 1, T + 1);
 }
-const mineTexKey = (x, y) => (y - SURF < 3 ? 'mine_erde' : 'mine_b' + band(y));
+const mineTexKey = (x, y) => (y - SURF < 3 ? 'mine_erde' : 'mine_b' + Math.min(5, band(y)));
+/* 1.28: Ebene 6–8 nutzen den Stein von Ebene 5, eingefärbt (lila, rot, blaugrün) */
+const TIEFTINT = {6: 'rgba(120,70,170,.26)', 7: 'rgba(160,50,70,.24)', 8: 'rgba(20,110,130,.28)'};
+const tiefTint = (b, px, py) => { if (TIEFTINT[b]) { g.fillStyle = TIEFTINT[b]; g.fillRect(px, py, T + 1, T + 1); } };
 
 /* Ein Feld der Mine im neuen Stil. Gibt false zurück, wenn die Bilder fehlen (dann zeichnet mine.js wie bisher). */
 function mineTile(x, y, t, px, py) {
@@ -34,7 +37,7 @@ function mineTile(x, y, t, px, py) {
   }
   if (t === TUN) {
     /* Gang: dieselbe Wand, aber dunkel und weiter hinten; an festen Nachbarn ein weicher Schatten */
-    mineBlit(mineTexKey(x, y), x, y, px, py);
+    mineBlit(mineTexKey(x, y), x, y, px, py); tiefTint(b, px, py);
     g.fillStyle = 'rgba(20,14,30,.62)'; g.fillRect(px, py, T + 1, T + 1);
     const s = T * .07;
     for (let i = 1; i <= 3; i++) {
@@ -48,7 +51,8 @@ function mineTile(x, y, t, px, py) {
     if (tl(x, y - 1) === TUN || tl(x, y + 1) === TUN) mineLadder(px, py);
     return true;
   }
-  mineBlit(t === STONE ? 'mine_b' + b : 'mine_erde', x, y, px, py);
+  mineBlit(t === STONE ? 'mine_b' + Math.min(5, b) : 'mine_erde', x, y, px, py);
+  if (t === STONE) tiefTint(b, px, py);
   if (t === GRASS) mineGrass(x, px, py);
   /* Kante zum Gang: feste Felder bekommen am Rand zum Gang eine helle Lippe, so sieht man die Blöcke */
   g.fillStyle = 'rgba(255,240,210,.16)';
@@ -57,7 +61,7 @@ function mineTile(x, y, t, px, py) {
   if (tl(x + 1, y) === TUN) g.fillRect(px + T * .95, py, T * .05, T + 1);
   g.fillStyle = 'rgba(20,12,24,.3)';
   if (tl(x, y + 1) === TUN) g.fillRect(px, py + T * .94, T + 1, T * .06);
-  if (t === STONE && b > S.pick + 1) { g.fillStyle = 'rgba(10,12,30,.32)'; g.fillRect(px, py, T + 1, T + 1); }
+  if (t === STONE && b > tiefe()) { g.fillStyle = 'rgba(10,12,30,.32)'; g.fillRect(px, py, T + 1, T + 1); }
   return true;
 }
 /* Leiter im Gang: Holz wie beim Förderturm */
@@ -86,6 +90,7 @@ function mineGrass(x, px, py) {
 }
 /* Schatz im Stein: Bild aus dem Bogen, je Feld etwas anders gedreht und groß */
 function mineOre(px, py, k, x, y) {
+  if (k === 'amethyst') amethystBild();
   const im = STIL['o_' + k]; if (!im || !im.ok) return false;
   const h = hash(x * 3 + 1, y * 5 + 2), s = T * (.7 + h * .14), w = s * im.width / Math.max(im.width, im.height), hh = s * im.height / Math.max(im.width, im.height);
   g.save(); g.translate(px + T / 2 + (h - .5) * T * .08, py + T / 2 + (hash(x, y) - .5) * T * .08);
