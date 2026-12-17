@@ -234,7 +234,7 @@ function openBag() {
     ? `<div class="cell">${gemSvg(ITEMS[k].c, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gefunden</small></div>`
     : `<div class="cell no">${gemSvg('#e6dccb', 34)}???<br><small>noch nicht</small></div>`).join('');
   openPanel(`<h2>Rucksack</h2><p>${BAGS[S.bag].n}: ${bagCount()} von ${cap()} Plätzen belegt.</p>${list || '<p>Noch leer.</p>'}
-    <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>`);
+    <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>${seltenBuch()}`);
 }
 /* Erledigte Aufgaben sind versteckt, bis man sie mit dem Knopf einblendet (gilt, bis das Spiel neu geladen wird) */
 let showDone = false;

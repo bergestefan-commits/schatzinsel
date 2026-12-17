@@ -177,6 +177,7 @@ function finishAct() {
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
   const hard = tile[i] === STONE;
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  seltenNachGraben(a.x, a.y, hard);   /* 1.27: seltene Funde, Truhe der Schatzkarte */
   if (hard) wearPick();
   dirty = true; checkTasks(); hud();
 }
