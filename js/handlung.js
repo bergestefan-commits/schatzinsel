@@ -10,6 +10,7 @@ function enterMine() {
   P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; P.path = []; P.pending = null; P.act = null; P.dir = 1;
   cam.follow = true; snapCam(); sceneUi(); dirty = true; checkTasks(); hud();
   toast(S.stats.mine === 1 ? 'Das ist deine Mine. Tippe auf die Erde, um zu graben.' : 'Zurück in der Mine!');
+  wachsBeimBetreten();   /* 1.31: über Nacht nachgewachsen? */
 }
 function enterVillage() {
   S.scene = 'dorf';
