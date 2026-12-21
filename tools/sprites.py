@@ -19,8 +19,12 @@ order = [int(v) for v in sys.argv[4].split(',')] if len(sys.argv) > 4 and sys.ar
 im = Image.open(src).convert('RGBA')
 a = im.getchannel('A')
 if a.getextrema()[0] == 255:   # kein Alpha: schwarzer Grund, mit dem Rand verbunden
-    v = ImageChops.lighter(ImageChops.lighter(im.getchannel('R'), im.getchannel('G')), im.getchannel('B'))
-    reg = v.point(lambda c: 255 if c <= 24 else 0)
+    if min(im.getpixel((0, 0))[:3]) > 200:   # weißer Grund (GPT ohne Transparenz): hellste Kanal-Untergrenze
+        v = ImageChops.darker(ImageChops.darker(im.getchannel('R'), im.getchannel('G')), im.getchannel('B'))
+        reg = v.point(lambda c: 255 if c >= 232 else 0)
+    else:
+        v = ImageChops.lighter(ImageChops.lighter(im.getchannel('R'), im.getchannel('G')), im.getchannel('B'))
+        reg = v.point(lambda c: 255 if c <= 24 else 0)
     for p in [(0, 0), (im.width - 1, 0), (0, im.height - 1), (im.width - 1, im.height - 1)]: ImageDraw.floodfill(reg, p, 128)
     a = reg.point(lambda c: 0 if c == 128 else 255)
     im.putalpha(a)
