@@ -227,7 +227,7 @@ function gebCastle(o, cx, cy, sc) {
     drawScaffold(cx, cy, sc, Math.max(TS * 1.2, b.h * Math.max(f, .35)));
   }
   g.imageSmoothingEnabled = sm;
-  if (n >= 4) plank(cx, cy + TS * .45, 'Burg', TS * .26);
+  if (n >= 4 && !hatDeko('pokal')) plank(cx, cy + TS * .45, 'Burg', TS * .26);   /* sonst steht der Pokal davor */
   return true;
 }
 function gebCastleCast(cx, cy, sc) {

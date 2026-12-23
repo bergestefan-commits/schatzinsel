@@ -305,7 +305,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) { if (buildFor) return startBuild(b.dataset.build); $('#panel').hidden = true; return setBuildMode(b.dataset.build); }
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a) || orderAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a) || orderAct(a) || dekoAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }

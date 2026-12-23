@@ -18,6 +18,7 @@ SHEETS = {
     'werkstaetten': [('lager', 220), ('ziegelei', 240), ('schmiede', 230), ('fischer', 220), ('baecker', 240), ('brunnen', 190)],
     'dinge': [('feld', 140), ('mine', 190), ('geruest', 240), ('kiste', 80), ('truhe', 90), ('boot', 170), ('bauplatz', 170)],
     'werkstaetten39': [('goldschmiede', 240), ('eisenhuette', 250), ('muehle', 280), ('saegewerk', 230)],
+    'deko': [('d_fahnen', 180), ('d_garten', 110), ('d_ritter', 170), ('d_brunnen', 160), ('d_statue', 200), ('d_pokal', 160)],
     'burg': [('burg1', 120), ('burg2', 240), ('burg3', 420), ('burg4', 440)],
 }
 
@@ -39,6 +40,19 @@ def alpha_of(im):
     f = f.crop((1, 1, im.width + 1, im.height + 1))
     a = f.point(lambda v: 0 if v == 128 else 255)
     return a.filter(ImageFilter.MinFilter(3)).filter(ImageFilter.GaussianBlur(.7))
+
+def ohne_saum(im, a):
+    """Seedream legt manchmal einen weißgrauen Schlagschatten an den Sockel: vom Durchsichtigen aus wegfluten."""
+    r, gr, b, _ = im.split()
+    hell = ImageChops.darker(ImageChops.darker(r, gr), b).point(lambda v: 255 if v > 185 else 0)
+    kalt = ImageChops.subtract(b, r, 1, 4).point(lambda v: 255 if v >= 2 else 0)  # nicht wärmer als Grau (Stein ist beige)
+    weg = ImageChops.multiply(hell, kalt)
+    offen = a.point(lambda v: 255 if v < 128 else 0)
+    frei = ImageChops.lighter(offen, weg)
+    f = Image.new('L', (im.width + 2, im.height + 2), 255); f.paste(frei, (1, 1))
+    ImageDraw.floodfill(f, (0, 0), 128)
+    f = f.crop((1, 1, im.width + 1, im.height + 1))
+    return ImageChops.multiply(a, f.point(lambda v: 0 if v == 128 else 255))
 
 def parts(a, n):
     k = 4
@@ -78,6 +92,7 @@ for sheet, names in SHEETS.items():
     if not p: print('übersprungen:', sheet); continue
     im = Image.open(p).convert('RGBA')
     a = alpha_of(im); im.putalpha(a)
+    if sheet == 'deko': a = ohne_saum(im, a); im.putalpha(a)
     cut = []
     for m in parts(a, len(names)):
         one = im.copy(); one.putalpha(ImageChops.multiply(a, m))

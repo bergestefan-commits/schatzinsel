@@ -167,16 +167,18 @@ function drawVillage() {
   const sc = TS / 64;
   drawGround(); drawWaterRocks();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
-  for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
+  for (const [k, x, y] of VDECO) if (!dekoWeicht(x, y)) items.push({deco: k, x, y, d: y + .5});
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
   if (BOAT) items.push({boat: true, d: BOAT.y});
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
   items.push({me: true, d: VP.fy + .99});
+  items.push(...dekoItems());
   items.sort((a, b) => a.d - b.d);
   drawGroundShade(items); drawSpots();
   for (const it of items) {
     if (it.o) { drawVObj(it.o); objTufts(it.o); continue; }
     if (it.folk) { drawFolk(it.folk, it.w, sc); continue; }
+    if (it.zier) { drawDeko(it, sc); continue; }
     if (it.boat) { drawBoat(sc); continue; }
     if (it.fund) { drawFund(it.fund, sc); continue; }
     if (it.deco) {

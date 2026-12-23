@@ -27,7 +27,7 @@ function openCastle() {
   }).join('');
   openPanel(`<h2>${castleDone() ? 'Deine Burg' : 'Burg bauen'}</h2>
     <p>${castleDone() ? 'Deine Burg ist fertig. Hier wohnen bis zu ' + CASTLE_BEDS + ' Bewohner.' : 'Die Burg baust du in ' + CASTLE_PARTS.length + ' Abschnitten. Wenn alles fertig ist, gibt es ein großes Fest!'}</p>
-    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${own('gold')} Gold</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${own('gold')} Gold</b>, <b>${S.money} Taler</b>.</p>${castleDone() ? dekoPanel() + '<h3>Deine Burg-Abschnitte</h3>' : ''}${rows}${castleDone() ? '' : dekoPanel()}`);
 }
 function buildCastle() {
   const p = CASTLE_PARTS[S.castle || 0];
