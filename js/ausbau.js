@@ -22,7 +22,7 @@ const HOME2 = {n: 'Dein großes Haus', d: 'Mit Gästezimmer: Hier wohnt 1 Bewohn
 BEDS.home2 = 1;
 /* Was aus welchem Haus werden kann */
 const UPGRADES = {
-  haus: {to: 'steinhaus', d: 'Aus Holz wird Stein. Dann wohnen hier 2 Bewohner.', cost: {stein: 20, ziegel: 20, taler: 150}},
+  haus: {to: 'steinhaus', d: 'Aus Holz wird Stein. Dann wohnen hier 2 Bewohner.', cost: {bretter: 5, stein: 20, ziegel: 20, taler: 150}},
   home: {to: 'home2', d: 'Dein Haus wird größer und bekommt ein Gästezimmer. Dann wohnt 1 Bewohner bei dir.', cost: {holz: 20, stein: 20, ziegel: 20, taler: 120}}
 };
 const bdef = k => k === 'home' ? HOME : k === 'home2' ? HOME2 : BUILDINGS[k];
@@ -39,7 +39,7 @@ function openHouse(o) {
     up = `<h3>Ausbauen</h3><div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(nb, 56)}<span class="nm">${nb.n}<small>${u.d}</small><small>${costHtml(u.cost)}</small></span><button class="btn small" data-act="up:${id}" ${ok ? '' : 'disabled'}>Ausbauen</button></div>`;
   } else up = '<p>Dieses Haus ist schon ganz ausgebaut.</p>';
   openPanel(`<h2>${b.n}</h2><div class="row">${bimg(b, 56)}<span class="nm">${esc(who)}${beds ? `<small>Platz für ${beds} Bewohner.</small>` : ''}</span></div>
-    ${up}<p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${S.money} Taler</b>.</p>${abrissKnopf(id)}`);
+    ${up}<p>Du hast: <b>${S.wood} Holz</b>, <b>${S.bretter || 0} Bretter</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${S.money} Taler</b>.</p>${abrissKnopf(id)}`);
 }
 for (const k of ['home', 'home2', 'haus', 'steinhaus']) OPEN[k] = o => openHouse(o);
 

@@ -86,7 +86,7 @@ const BUILDINGS = {
   steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 200}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
-const BRICK_PRICE = 6, BRICK_SELL = 3, CLAY_SELL = 1, KILN_TIME = 30;
+const BRICK_PRICE = 6, BRICK_SELL = 4, CLAY_SELL = 1, KILN_TIME = 30;
 /* Baumaterial beim Händler kaufen: feste Preise (verkaufen bringt je 1 Taler bzw. BRICK_SELL) */
 const MATBUY = {
   holz: {n: 'Holz', c: '#a8743f', p: 3, d: 'Zum Bauen. Selbst hacken ist billiger.', get: () => S.wood, add: n => { S.wood += n; }},
@@ -183,7 +183,7 @@ function around(o) {
 const bsize = k => (BUILDINGS[k] && BUILDINGS[k].size) || [1, 1];
 /* 6.21: Werkstätten werden auf 2 x 1 nicht mehr vergrößert (ihre Höhe steht in GEB_H, etwa wie ein Steinhaus), die Schule nur noch so weit,
    dass die Burg klar das größte Gebäude ist (180 statt 253). Die belegten Felder bleiben. Feld: wie bisher nach Feldern. */
-const DRAWSC = {lager: 1, ziegelei: 1, schmiede: 1, baecker: 1, goldschmiede: 1, eisenhuette: 1, muehle: 1, schule: 180 / 158};
+const DRAWSC = {lager: 1, ziegelei: 1, schmiede: 1, baecker: 1, goldschmiede: 1, eisenhuette: 1, muehle: 1, saegewerk: 1, schule: 180 / 158};
 const bscale = o => {
   const k = o.want || (o.id && S && S.build[o.id]), big = (o.w || 1) > 1;
   if (k in DRAWSC) return big ? DRAWSC[k] : 1;

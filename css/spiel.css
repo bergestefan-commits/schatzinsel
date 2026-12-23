@@ -17,6 +17,7 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .stonei{background:#8d8478;border-radius:40% 55% 45% 50%}
 .clayi{background:#d98a52;border-radius:45% 55% 40% 50%}
 .bricki{background:repeating-linear-gradient(0deg,#b5482e 0 5px,#e8d8c0 5px 6px);border-radius:3px}
+.boardi{background:repeating-linear-gradient(0deg,#d8a860 0 6px,#8a5a34 6px 7px);border-radius:3px}
 .chip[hidden]{display:none}
 .folki{background:radial-gradient(circle at 50% 30%,#f2d3a4 0 30%,transparent 32%),radial-gradient(ellipse at 50% 100%,#c8412e 0 55%,transparent 57%)}
 .woodi{background:repeating-linear-gradient(90deg,#a8743f 0 4px,#7a4a26 4px 6px);border-radius:4px}

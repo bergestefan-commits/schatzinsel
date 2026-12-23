@@ -10,10 +10,10 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#47aba9">
-<meta name="schatzinsel-version" content="73">
+<meta name="schatzinsel-version" content="74">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="css/spiel.css?v=15">
+<link rel="stylesheet" href="css/spiel.css?v=16">
 </head>
 <body>
 <canvas id="cv"></canvas>
@@ -23,6 +23,7 @@
   <div class="chip"><i class="ic stonei"></i><b id="hStone">0</b> Stein</div>
   <div class="chip"><i class="ic woodi"></i><b id="hWood">0</b> Holz</div>
   <div class="chip" id="hClayC" hidden><i class="ic clayi"></i><b id="hClay">0</b> Lehm</div>
+  <div class="chip" id="hBoardC" hidden><i class="ic boardi"></i><b id="hBoard">0</b> Bretter</div>
   <div class="chip" id="hBrickC" hidden><i class="ic bricki"></i><b id="hBrick">0</b> Ziegel</div>
   <div class="chip" id="hFoodC" hidden><i class="ic foodi"></i><b id="hFood">0</b> Essen</div>
   <div class="chip" id="hFolkC" hidden><i class="ic folki"></i><b id="hFolk">0</b> Bewohner</div>
@@ -42,7 +43,7 @@
 <div id="panel" hidden><div class="card"><button class="x" id="close" aria-label="Schließen">✕</button><div id="pbody"></div></div></div>
 <div id="toast"></div>
 
-<script src="js/grundlagen.js?v=24"></script>
+<script src="js/grundlagen.js?v=25"></script>
 <script src="js/stil.js?v=6"></script>
 <script src="js/gelaende.js?v=1"></script>
 <script src="js/natur.js?v=1"></script>
@@ -51,13 +52,13 @@
 <script src="js/schatten.js?v=6"></script>
 <script src="js/welt.js?v=19"></script>
 <script src="js/handlung.js?v=22"></script>
-<script src="js/oberflaeche.js?v=26"></script>
+<script src="js/oberflaeche.js?v=27"></script>
 <script src="js/eingabe.js?v=15"></script>
 <script src="js/dorf.js?v=25"></script>
 <script src="js/nebel.js?v=7"></script>
 <script src="js/mine.js?v=12"></script>
 <script src="js/bewohner.js?v=13"></script>
-<script src="js/arbeit.js?v=20"></script>
+<script src="js/arbeit.js?v=21"></script>
 <script src="js/einsturz.js?v=2"></script>
 <script src="js/nachwachsen.js?v=2"></script>
 <script src="js/tiefe.js?v=1"></script>
@@ -66,11 +67,11 @@
 <script src="js/beduerfnisse.js?v=6"></script>
 <script src="js/schule.js?v=6"></script>
 <script src="js/burg.js?v=6"></script>
-<script src="js/werkstatt.js?v=2"></script>
-<script src="js/ausbau.js?v=3"></script>
-<script src="js/gebaeude.js?v=7"></script>
-<script src="js/abriss.js?v=3"></script>
-<script src="js/statistik.js?v=4"></script>
+<script src="js/werkstatt.js?v=3"></script>
+<script src="js/ausbau.js?v=4"></script>
+<script src="js/gebaeude.js?v=8"></script>
+<script src="js/abriss.js?v=4"></script>
+<script src="js/statistik.js?v=5"></script>
 <script src="js/wolke-config.js?v=6"></script>
 <script src="js/wolke.js?v=12"></script>
 <script src="js/spieler.js?v=14"></script>

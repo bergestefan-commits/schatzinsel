@@ -167,7 +167,7 @@ function lieferungHtml(f) {
 /* Kleine Anzeige über der Kiste (oder dem Lager), wenn etwas hineinkommt */
 function workPop(f) {
   const o = dropObj();
-  if (inMine() || !o || f.job === 'mueller') return;   /* der Müller zeigt sein Mehl an der Mühle */
+  if (inMine() || !o || ['mueller', 'saeger', 'ziegler'].includes(f.job)) return;   /* die zeigen es an ihrem Gebäude */
   const [px, py] = objFoot(o);
   ipop(px, py - TS * (hasLager() ? 2 : 1.2), JOBS[f.job].make ? '+1 ' + wareName(FUND[f.id]) : f.job === 'holz' ? '+1 Holz' : bergSuch(f) && FUND[f.id] ? '+1 ' + wareName(FUND[f.id]) : '+1 Stein' + (FUND[f.id] === 'lehm' ? ' +1 Lehm' : ''), '#e0b07a');
 }
@@ -190,9 +190,9 @@ function auftrag() {
   return S.auftrag;
 }
 const wareName = k => ITEMS[k] ? ITEMS[k].n : CHESTMAT[k] ? CHESTMAT[k][0] : k;
-const warePrice = k => ITEMS[k] ? ITEMS[k].p : 1;
+const warePrice = k => ITEMS[k] ? ITEMS[k].p : k === 'ziegel' ? BRICK_SELL : k === 'bretter' ? BRETT_SELL : 1;
 /* Wie viel liegt in Lager (ohne Rucksack und ohne Kiste)? Holz und Stein zählen nur mit Lager, sonst trägt sie der Spieler. */
-const lagerHas = k => !hasLager() ? 0 : k === 'holz' ? S.wood : k === 'stein' ? S.stone : ITEMS[k] ? S.store[k] || 0 : 0;
+const lagerHas = k => !hasLager() ? 0 : k === 'holz' ? S.wood : k === 'stein' ? S.stone : k === 'ziegel' ? S.brick : k === 'bretter' ? S.bretter || 0 : ITEMS[k] ? S.store[k] || 0 : 0;
 const haendlerCap = f => Math.max(1, Math.round(JOBS.handel.sell / pace(f)));
 /* Was die Gehilfen zusammen verkaufen dürfen: [[ding, Anzahl]], teuerste zuerst */
 function zumVerkauf() {
@@ -208,7 +208,7 @@ function nimmWare(k, n) {
   const c = Math.min(n, S.chest[k] || 0);
   if (c) { S.chest[k] -= c; neuAusKiste(k, c); if (!S.chest[k]) delete S.chest[k]; n -= c; }
   if (!n) return;
-  if (k === 'holz') S.wood -= n; else if (k === 'stein') S.stone -= n;
+  if (k === 'holz') S.wood -= n; else if (k === 'stein') S.stone -= n; else if (k === 'ziegel') S.brick -= n; else if (k === 'bretter') S.bretter -= n;
   else { S.store[k] -= n; if (!S.store[k]) delete S.store[k]; }
 }
 /* Verkauft für alle arbeitenden Gehilfen; gibt {taler, sachen: {ding: n}, helfer} zurück */

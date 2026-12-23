@@ -313,3 +313,14 @@ def zeige_brot():
   print(f'  vorher: Bauer {n} + Fischer {900//20} + Bäcker {900//15} = {n+900//20+900//15}')
   print(f'  nachher: Bauer + Müller + Bäcker = {n*5} (Lohn {(4+5+6)*5}); Bäcker mit gekauftem Mehl: {n*5} für {n*4} Taler (Brot beim Händler: {n*5*2})')
 if __name__=='__main__': zeige_brot()
+
+# 3.9 Bretter (js/werkstatt.js): Haus 20 Holz + 10 Bretter statt 40 Holz, Ausbau zum Steinhaus +5 Bretter.
+# Gerechnet mit gekauften Brettern (6 Taler je Stück), also ohne Säger.
+W39B=copy.deepcopy(W39)
+W39B['haus']=dict(W39['haus'],holz=W39['haus']['holz']//2,taler=W39['haus']['taler']+10*6)
+W39B['steinhaus_up']=dict(W39['steinhaus_up'],taler=W39['steinhaus_up']['taler']+5*6)
+if __name__=='__main__':
+  show(W39B,'3.9 Bretter im Haus (gekauft)')
+  print('== 3.9 Säger und Ziegler, pro Spieltag')
+  print(f'  Säger: {900//30} Bretter aus {900//30*2} Holz (Holzfäller bringt {900//20}), sonst {900//30*6} Taler beim Händler, Verkauf {900//30*4}; Lohn 25')
+  print(f'  Ziegler: bis {900//30*2} Ziegel, begrenzt durch Lehm (Lehm-Bergmann {900//30} -> {900//30} Ziegel), Verkauf {900//30*4} Taler; Lohn 25')
