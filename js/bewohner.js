@@ -16,7 +16,7 @@ const bedsAll = () => Object.values(S.build).reduce((a, k) => a + (BEDS[k] || 0)
 const beds = () => Math.min(folkMax(), bedsAll());
 const livesIn = id => S.folk.filter(f => f.home === id);
 function freeHome() { for (const id in S.build) if (BEDS[S.build[id]] && livesIn(id).length < BEDS[S.build[id]]) return id; return castleDone() && livesIn('burg').length < CASTLE_BEDS ? 'burg' : null; }
-const homeName = id => id === 'burg' ? 'deiner Burg' : BUILDINGS[S.build[id]] ? 'deinem ' + BUILDINGS[S.build[id]].n : 'deinem Haus';
+const homeName = id => id === 'zelt' ? 'einem Zelt' : id === 'burg' ? 'deiner Burg' : BUILDINGS[S.build[id]] ? 'deinem ' + BUILDINGS[S.build[id]].n : 'deinem Haus';
 function door(id) {
   const o = VOBJ.find(v => v.id === id);
   if (o) for (const [a, b] of [[o.x, o.y + 1], [o.x + 1, o.y], [o.x - 1, o.y], [o.x, o.y - 1]]) if (vwalk(a, b)) return [a, b];
@@ -90,7 +90,8 @@ function welcome() {
   const f = NEWCOMER; if (!f) return;
   const inp = $('#folkName'), n = cleanName(inp ? inp.value : '').slice(0, 14);
   f.n = n || f.n; NEWCOMER = null;
-  if (!f.home || (!S.build[f.home] && f.home !== 'burg')) f.home = freeHome();
+  if (!f.home || (!S.build[f.home] && f.home !== 'burg')) f.home = freeHome() || 'zelt';
+  if (f.home === 'zelt' && !S.camp) S.camp = campPlatz();
   S.folk.push(f); S.stats.folk = (S.stats.folk || 0) + 1;
   const w = FW[f.id] = walker(BOAT ? BOAT.lx : VSTART.x, BOAT ? BOAT.ly : VSTART.y);
   const [hx, hy] = door(f.home); w.path = vpath(vbfs(w), hx, hy) || []; w.wait = 3;
@@ -101,7 +102,7 @@ function welcome() {
 }
 function openFolk(f) {
   openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
+    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : q.k === 'dach' ? 'Ich möchte wieder in einem Haus wohnen!' : '').join(' ') : ''}“</span></div>
     <p>${needsHtml(f)}</p>
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>

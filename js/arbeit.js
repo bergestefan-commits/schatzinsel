@@ -51,7 +51,11 @@ function toLager(k, n) {
 function chestToLager() {
   if (!hasLager() || !chestCount()) return;
   const n = chestCount();
-  for (const k of Object.keys(S.chest)) toLager(k, S.chest[k]);
+  for (const k of Object.keys(S.chest)) {
+    const n = S.chest[k], neu = neuAusKiste(k, n);
+    if (n > neu) { if (k === 'holz') S.wood += n - neu; else if (k === 'stein') S.stone += n - neu; else if (k === 'lehm') S.clay += n - neu; else S.store[k] = (S.store[k] || 0) + n - neu; }
+    if (neu) toLager(k, neu);
+  }
   S.chest = {}; S.stats.chest = (S.stats.chest || 0) + n; dirty = true;
   toast('Was in der Ertragskiste lag, ist jetzt im Lager. Deine Bewohner bringen alles direkt dorthin.');
   hud();
@@ -116,7 +120,7 @@ function zumVerkauf() {
 /* Nimmt n Stück aus der Kiste, dann aus dem Lager */
 function nimmWare(k, n) {
   const c = Math.min(n, S.chest[k] || 0);
-  if (c) { S.chest[k] -= c; if (!S.chest[k]) delete S.chest[k]; n -= c; }
+  if (c) { S.chest[k] -= c; neuAusKiste(k, c); if (!S.chest[k]) delete S.chest[k]; n -= c; }
   if (!n) return;
   if (k === 'holz') S.wood -= n; else if (k === 'stein') S.stone -= n;
   else { S.store[k] -= n; if (!S.store[k]) delete S.store[k]; }
@@ -183,7 +187,7 @@ function takeChest() {
     else if (k === 'lehm') { n = Math.min(n, Math.max(0, matCap() - S.clay)); S.clay += n; }
     else if (hasLager()) { S.store[k] = (S.store[k] || 0) + n; }
     else { n = Math.min(n, Math.max(0, cap() - bagCount())); if (n) S.inv[k] = (S.inv[k] || 0) + n; }
-    if (n) { S.chest[k] -= n; got += n; zaehle(k, 'g', n); if (ITEMS[k]) S.found[k] = (S.found[k] || 0) + n; }
+    if (n) { S.chest[k] -= n; got += n; const neu = neuAusKiste(k, n); zaehle(k, 'g', neu); if (ITEMS[k] && neu) S.found[k] = (S.found[k] || 0) + neu; }
     if (!S.chest[k]) delete S.chest[k];
   }
   if (got) { S.stats.chest = (S.stats.chest || 0) + got; dirty = true; }
@@ -233,7 +237,7 @@ function openFolkList() {
       <span class="jobs">${jobs}</span>${f.job === 'berg' ? lvlButtons(f) : ''}${f.job === 'handel' ? `<span class="jobs lvls"><small>Verkauft bis zu ${haendlerCap(f)} Sachen pro Zahltag.</small><button class="btn small" data-act="auftrag">Auftrag</button></span>` : ''}</div>`;
   }).join('');
   const w = wages();
-  openPanel(`<h2>Bewohner</h2><p>${S.folk.length} von ${beds()} Betten belegt. ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
+  openPanel(`<h2>Bewohner</h2><p>${zeltler().length ? S.folk.length + ' Bewohner, ' + zeltler().length + ' davon im Zelt.' : S.folk.length + ' von ' + beds() + ' Betten belegt.'} ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
     <p>${w ? `Gehalt zusammen: <b>${w} Taler</b> pro Zahltag. Nächster Zahltag in ${left > 1 ? 'etwa ' + left + ' Minuten' : 'weniger als 1 Minute'}.` : 'Gib deinen Bewohnern einen Beruf. Dann arbeiten sie für dich.'}</p>
     <div id="folkList">${rows || '<p>Noch wohnt niemand bei dir. Baue ein Haus!</p>'}</div>
     ${stageOf() >= 3 ? `<p>Essen: <b>${S.food}</b> im Vorrat. Am Zahltag isst jeder Bewohner ${EAT} Essen, zusammen ${S.folk.length * EAT}.</p>` : ''}

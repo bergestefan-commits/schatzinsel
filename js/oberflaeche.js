@@ -16,7 +16,7 @@ function hud() {
   $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
-  $('#hFolk').textContent = S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
+  $('#hFolk').textContent = zeltler().length ? S.folk.length : S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
   $('#hFood').textContent = S.food; $('#hFoodC').hidden = stageOf() < 3;
   $('#hStage').textContent = stageOf(); $('#hStageN').textContent = stageName(stageOf());
   $('#hPick').textContent = PICKS[S.pick];
@@ -143,11 +143,11 @@ function startBuild(k) {
   VP.act = {type: 'build', o: VOBJ.find(v => v.id === o.id) || o, b, t: 0, dur: BUILD_TIME, dust: 0};
 }
 function finishBuild(a) {
-  if (a.castle) return finishCastle(a);
+  if (a.castle) { finishCastle(a); return einziehen(); }
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
   confetti(); toast(a.up ? 'Ausgebaut! Jetzt ist mehr Platz.' : a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
-  dirty = true; checkTasks(); hud();
+  einziehen(); dirty = true; checkTasks(); hud();
 }
 
 /* Ziegelei: 2 Lehm + 1 Kohle -> 2 Ziegel, eine Ladung dauert KILN_TIME Sekunden Spielzeit */
@@ -160,7 +160,7 @@ function openKiln() {
   openPanel(`<h2>Ziegelei</h2><p>Aus <b>2 Lehm</b> und <b>1 Kohle</b> werden <b>2 Ziegel</b>.</p>
     <p>Du hast: <b>${S.clay} Lehm</b>, <b>${coal()} Kohle</b>, <b>${S.brick} Ziegel</b>.</p>${busy}
     ${can ? `<span class="sb">${[1, 5].filter(n => n < can).map(n => `<button class="btn small" data-act="kiln:${n}">${n}× brennen</button>`).join('')}<button class="btn small" data-act="kiln:${can}">${can > 1 ? 'Alles brennen (' + can + '×)' : '1× brennen'}</button></span>`
-      : `<p>${S.clay < 2 ? 'Dir fehlt Lehm. Er liegt orange in Ebene 1.' : 'Dir fehlt Kohle. Sie liegt in Ebene 2.'}</p>`}`);
+      : `<p>${S.clay < 2 ? 'Dir fehlt Lehm. Er liegt orange in Ebene 1.' : 'Dir fehlt Kohle. Sie liegt in Ebene 2.'}</p>`}${abrissKnopfVon('ziegelei')}`);
 }
 function fillKiln(n) {
   n = Math.min(n, kilnMax()); if (!n) return;
@@ -184,11 +184,11 @@ function openForge() {
   const next = S.pick + 1, r = FORGE[next], c = repairCost(true);
   const fix = c ? `<div class="row">${pickSvg(PICKCOL[S.pick])}<span class="nm">Reparieren<small>Hält noch ${pickLeft()} Mal. Danach wieder ${PICKDUR[S.pick]} Mal.</small></span><span class="pr">${c} Taler</span><button class="btn small" data-act="repair" ${S.money >= c ? '' : 'disabled'}>Reparieren</button></div>` : '';
   const mine = `<p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>${S.pick ? ' (hält noch ' + pickLeft() + ' Mal)' : ''}.</p>`;
-  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>`);
+  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>${abrissKnopfVon('schmiede')}`);
   const ok = Object.keys(r).every(k => forgeHave(k) >= r[k]);
   const need = Object.keys(r).map(k => `<span style="color:${forgeHave(k) >= r[k] ? '#2b6e35' : '#b3342a'}">${r[k]} ${forgeName(k)}</span>`).join(' · ');
   openPanel(`<h2>Schmiede</h2>${mine}${fix}
-    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>`);
+    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>${abrissKnopfVon('schmiede')}`);
 }
 function forge() {
   const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
@@ -220,7 +220,7 @@ function openLager() {
     <div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz</span></div>
     <div class="row">${blobSvg('#8d8478')}<span class="nm">${S.stone} × Stein</span></div>
     <h3>Schätze im Lager</h3>${list || '<p>Noch keine.</p>'}
-    ${n ? `<button class="btn wide" data-act="store">Schätze aus dem Rucksack ablegen (${n})</button>` : '<p>Dein Rucksack ist leer.</p>'}`);
+    ${n ? `<button class="btn wide" data-act="store">Schätze aus dem Rucksack ablegen (${n})</button>` : '<p>Dein Rucksack ist leer.</p>'}${abrissKnopfVon('lager')}`);
 }
 function storeBag() {
   const n = bagCount(); if (!n) return;
@@ -286,7 +286,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) { if (buildFor) return startBuild(b.dataset.build); $('#panel').hidden = true; return setBuildMode(b.dataset.build); }
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && S && (folkAct(a) || workAct(a) || upAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }

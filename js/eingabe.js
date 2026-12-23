@@ -61,7 +61,7 @@ function update(dt) {
   } else {
     if (VP.act) {
       VP.act.t += dt;
-      if (VP.act.type === 'build' && (VP.act.dust -= dt) < 0) {
+      if ((VP.act.type === 'build' || VP.act.type === 'abriss') && (VP.act.dust -= dt) < 0) {
         VP.act.dust = .35; const o = VP.act.o;
         for (let i = 0; i < 5; i++) parts.push({vil: true, x: o.x + .1 + Math.random() * .8, y: o.y + .9, vx: (Math.random() - .5) * 2, vy: -1 - Math.random() * 2, c: i % 2 ? '#d9c39a' : '#a8743f', life: .5 + Math.random() * .3, s: .07});
       }

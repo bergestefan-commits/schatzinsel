@@ -166,7 +166,7 @@ function drawGroundShade(items) {
   }
 }
 function onScreen(cx, cy) { return !(cx < -TS * 4 || cx > vw + TS * 4 || cy < -TS || cy > vh + TS * 4); }
-const siteOf = o => VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null;
+const siteOf = o => VP.act && (VP.act.type === 'build' || VP.act.type === 'abriss') && VP.act.o.id === o.id ? VP.act : null;
 const plotSc = (o, sc) => o.k === 'plot' ? sc * bscale(o) : sc;   /* große Gebäude (1.18) */
 function objPatch(o, sc) {
   sc = plotSc(o, sc);

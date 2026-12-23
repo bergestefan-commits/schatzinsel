@@ -66,7 +66,9 @@ let VOBJ = BASEOBJ, site = null, buildMode = false, okSpots = new Set(), ANCH = 
 let ghost = null;
 /* S.spots[id] = [x, y, w, h]: x = linke Spalte, y = unterste Reihe (dort steht das Gebäude), w x h Felder. Alte Spielstände ohne w, h: 1 x 1, damit nichts verrutscht. */
 function rebuildObjs() {
-  VOBJ = [...BASEOBJ, ...Object.keys(S.spots).map(id => { const s = S.spots[id]; return {k: 'plot', id, x: s[0], y: s[1], w: s[2] || 1, h: s[3] || 1}; }), ...(S.folk.length && !hasLager() ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
+  /* 1.16: Zelt für Bewohner ohne Bett; die Kiste bleibt auch stehen, wenn nach dem Abreißen des Lagers noch etwas darin liegt */
+  const camp = S.folk.some(f => f.home === 'zelt') ? [{k: 'tent', id: 'zelt', x: (S.camp || [8, 13])[0], y: (S.camp || [8, 13])[1], w: 1}] : [];
+  VOBJ = [...BASEOBJ, ...camp, ...Object.keys(S.spots).map(id => { const s = S.spots[id]; return {k: 'plot', id, x: s[0], y: s[1], w: s[2] || 1, h: s[3] || 1}; }), ...((S.folk.length || chestCount()) && !hasLager() ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
 }
 const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2],
   ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11]];
