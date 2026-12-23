@@ -101,7 +101,7 @@ function finishAbriss(a) {
     S.clay += 2 * q; if (hasLager()) S.store.kohle = (S.store.kohle || 0) + q; else inKiste('kohle', q);
     S.kiln = {q: 0, t: 0};
   }
-  if (k === 'schule') for (const f of S.folk) if (f.learn) { f.learn = 0; S.money += LEARN_COST; const d = heute('konto'); if (d.schule >= LEARN_COST) d.schule -= LEARN_COST; }
+  if (k === 'schule') for (const f of S.folk) if (f.learn) { const n = f.fee || 20; f.learn = 0; delete f.fee; S.money += n; const d = heute('konto'); if (d.schule >= n) d.schule -= n; }
   const j = Object.keys(JOBS).find(j => JOBS[j].at === k);
   if (j) for (const f of S.folk.filter(f => f.job === j).slice(jobSlots(j))) { f.job = ''; delete WT[f.id]; }
   /* Bewohner: erst in ein freies Bett, sonst ins Zelt */

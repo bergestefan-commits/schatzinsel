@@ -270,3 +270,8 @@ if __name__=='__main__':
   show_nach(W128B,'1.28 Sprengladung nach der Burg'); show_nach(W128B_131,'1.28 nach der Burg + 1.31')
   show_nach(W127,'1.27 + 1.28 + 1.31')
   for b in (6,7,8): e,dn=band_ev(W128,b); print(f'  Ebene {b}: Funde etwa {W*DEEP_ROWS*dn:3.0f}, Wert etwa {W*DEEP_ROWS*dn*e:5.0f} Taler + Höhle {W128["tief"]["hoehle"]}, je Fund {e:3.0f} Taler')
+
+# 3.9 (Teil 1): Ausbildung in der Schule 150 statt 20 Taler (js/schule.js). Burg bleibt im Modell Tag 18.
+W39=copy.deepcopy(W127); W39['learn']=150
+if __name__=='__main__':
+  show(W39,'3.9 Schule 150 Taler (dazu 1.27, 1.28, 1.31)')
