@@ -193,5 +193,6 @@ function drawVillage() {
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
   drawFog();
+  if (shipOn()) drawShip(sc);   /* 3.10: liegt südlich der Insel und soll auch im Nebel zu sehen sein */
   drawHausRinge(sc);   /* 2.25 */
 }

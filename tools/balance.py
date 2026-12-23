@@ -82,6 +82,9 @@ def run(c, verbose=False):
     if wa and int(T//900)>tag_w:
       tag_w=int(T//900); b=min(pick+1,5)
       if sum(W*ROWS[x]-left[x] for x in ROWS)>=wa['min']: n_=wa.get('vor',wa['cells']); left[b]+=n_; income['wachs_wert']+=n_*band_ev(c,b)[0]*band_ev(c,b)[1]
+    # 3.10: Bestellungen ab Dorf – Mehrgewinn pro Spieltag gegenüber dem normalen Verkauf
+    bo=c.get('bestell')
+    if bo and stage>=4 and int(T//900)>c.get('_bt',0): c['_bt']=int(T//900); money+=bo
     g=next_goal()
     if g is None: break
     if can(g[1]):
@@ -324,3 +327,12 @@ if __name__=='__main__':
   print('== 3.9 Säger und Ziegler, pro Spieltag')
   print(f'  Säger: {900//30} Bretter aus {900//30*2} Holz (Holzfäller bringt {900//20}), sonst {900//30*6} Taler beim Händler, Verkauf {900//30*4}; Lohn 25')
   print(f'  Ziegler: bis {900//30*2} Ziegel, begrenzt durch Lehm (Lehm-Bergmann {900//30} -> {900//30} Ziegel), Verkauf {900//30*4} Taler; Lohn 25')
+
+# 3.10 Bestellungen (js/bestellung.js): vor der Burg 1 kleiner Auftrag pro Spieltag (Waren für etwa 150 Taler, Belohnung x1,5),
+# Mehrgewinn also 30 Taler gegenüber dem Gehilfen, 75 gegenüber selbst verkaufen. Danach bis zu 2 Aufträge (Ø etwa 300 und 450 Taler).
+def zeige_bestellungen():
+  print('== 3.10 Bestellungen')
+  for n,bo in (('vor der Burg +30',30),('+75',75),('+150 (viel zu viel angenommen)',150)):
+    c=copy.deepcopy(W39B); c['bestell']=bo; show(c,'3.10 '+n)
+  print('  nach der Burg: 2 Aufträge, zusammen etwa 750 Taler Ware -> etwa 1125 Taler, +150 gegenüber dem Gehilfen, +375 gegenüber selbst verkaufen')
+if __name__=='__main__': zeige_bestellungen()

@@ -9,6 +9,7 @@ const KONTO = {
   verkauf: {n: 'Verkäufe', in: true},
   handel: {n: 'Händlergehilfen', in: true},
   funde: {n: 'Funde', in: true},
+  bestellung: {n: 'Bestellungen', in: true},
   gehalt: {n: 'Gehälter'},
   bauen: {n: 'Bauen'},
   werkzeug: {n: 'Werkzeug'},

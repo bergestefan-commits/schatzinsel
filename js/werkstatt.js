@@ -85,7 +85,7 @@ function reserviert() {
     const p = rezeptPlan(k);
     for (const [m, n] of Object.entries(p.nimm)) out[m] = (out[m] || 0) + n;
   }
-  return out;
+  return orderReserve(out);   /* 3.10 */
 }
 
 /* ---------- Fenster ---------- */
