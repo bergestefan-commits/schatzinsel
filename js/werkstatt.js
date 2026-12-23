@@ -33,7 +33,7 @@ WAREN.eisenwaren = {n: 'Eisen und Werkzeug', k: ['barren', 'werkzeug'], an: true
 WAREN.schmuck = {n: 'Schmuck', k: SCHMUCK, an: true, keep: 0};
 
 const schmuckWahl = () => SCHMUCK.includes(S.schmuck) ? S.schmuck : 'ring';
-const produktVon = f => f.job === 'huette' ? 'barren' : f.job === 'schmied' ? 'werkzeug' : schmuckWahl();
+const produktVon = f => f.job === 'mueller' ? 'mehl' : f.job === 'baecker' ? 'essen' : f.job === 'huette' ? 'barren' : f.job === 'schmied' ? 'werkzeug' : schmuckWahl();
 const vorrat = k => (S.chest[k] || 0) + (S.store[k] || 0);
 /* Was bräuchte ein Stück k, und ist alles da? {k, nimm: {ding: n}, fehlt: [Text]} */
 function rezeptPlan(k) {
@@ -52,6 +52,7 @@ function rezeptPlan(k) {
 }
 /* Was verhindert die Arbeit? '' = nichts */
 function werkFehlt(f) {
+  if (f.job === 'mueller' || f.job === 'baecker') return brotFehlt(f);
   const k = produktVon(f);
   if (REZEPT[k].meister && !f.skill) return 'Eine Krone schafft nur ein Meister. Schicke ' + f.n + ' in die Schule.';
   const p = rezeptPlan(k);
@@ -59,6 +60,7 @@ function werkFehlt(f) {
 }
 /* Eine Runde ist fertig: Zutaten nehmen (erst aus der Kiste, dann aus dem Lager), Ware ablegen */
 function werkMachen(f) {
+  if (f.job === 'mueller' || f.job === 'baecker') return brotMachen(f);
   const p = rezeptPlan(produktVon(f));
   for (const [m, n] of Object.entries(p.nimm)) {
     let rest = n;
@@ -73,6 +75,7 @@ function reserviert() {
   for (const f of S.folk) {
     if (!working(f) || !JOBS[f.job].make) continue;
     const k = produktVon(f);
+    if (!REZEPT[k]) continue;
     if (REZEPT[k].meister && !f.skill) continue;
     const p = rezeptPlan(k);
     for (const [m, n] of Object.entries(p.nimm)) out[m] = (out[m] || 0) + n;
@@ -117,3 +120,57 @@ function werkAct(a) {
   if (SCHMUCK.includes(k)) { S.schmuck = k; for (const f of S.folk) if (f.job === 'gold') delete WT[f.id]; dirty = true; openGoldschmiede(); }
   return true;
 }
+
+/* ---------- 3.9 Brot: Bauer -> Getreide, Müller -> Mehl, Bäcker holt Wasser am Brunnen und backt 5 Brote ----------
+   Getreide und Mehl zählen wie das Essen nur als Zahl (S.getreide, S.mehl). Mehl gibt es auch beim Händler. */
+const BROTE = 5, MEHL_GESCHENK = 20;
+BUILDINGS.muehle = {n: 'Mühle', d: 'Ein Müller mahlt hier aus Getreide Mehl für den Bäcker.', spr: 'b_house3', tint: 'rgba(235,225,200,.4)', label: 'Mühle', art: 'eine', size: [2, 1], stage: 4, once: true, cost: {holz: 40, stein: 20, taler: 150}};
+BUILDINGS.baecker.d = 'Ein Bäcker backt hier aus Mehl und Wasser Brot. Er braucht einen Brunnen.';
+BUILDINGS.feld.d = 'Hier wächst Korn für deinen Bauern.';
+JOBS.mueller = {n: 'Müller', d: 'Arbeitet in der Mühle. Macht aus 1 Getreide 1 Mehl.', pay: 5, every: 25, at: 'muehle', make: true};
+Object.assign(JOBS.baecker, {d: 'Holt Wasser am Brunnen und backt aus 1 Mehl ' + BROTE + ' Essen.', every: 25, food: BROTE, make: true});
+JOBS.bauer.d = 'Arbeitet auf dem Feld. Bringt alle 25 Sekunden 1 Essen. Hast du einen Müller und einen Bäcker, bringt er Getreide für die Mühle.';
+MATBUY.mehl = {n: 'Mehl', c: '#f3ead2', p: 4, d: 'Daraus backt der Bäcker ' + BROTE + ' Brote.', get: () => S.mehl || 0, add: n => { S.mehl = (S.mehl || 0) + n; }, from: 4, nocap: true};
+RINGS.getreide = {c: '#e6c34a', t: 'Nächstes Getreide'};
+RINGS.mehl = {c: MATBUY.mehl.c, t: 'Nächstes Mehl'};
+STAGEXTRA[4].push('Mühle: Der Müller macht Mehl für den Bäcker');
+
+const amWerk = job => S.folk.some(f => f.job === job && working(f));
+/* Der Bauer bringt erst dann Getreide, wenn daraus auch Brot werden kann. Sonst würde niemand satt. */
+const ketteAn = () => amWerk('mueller') && amWerk('baecker') && hasBrunnen();
+function brotFehlt(f) {
+  if (f.job === 'baecker') return !hasBrunnen() ? 'Für das Wasser braucht der Bäcker einen Brunnen.'
+    : S.mehl ? '' : 'Dir fehlt Mehl. Ein Müller macht es, oder du kaufst es beim Händler.';
+  if (S.getreide) return '';
+  if (!amWerk('bauer')) return 'Dir fehlt Getreide. Gib einem Bewohner den Beruf Bauer.';
+  return ketteAn() ? 'Gleich bringt der Bauer Getreide.' : 'Der Bauer bringt Getreide, sobald auch dein Bäcker arbeiten kann.';
+}
+function brotMachen(f) {
+  if (f.job === 'mueller') { S.getreide--; zaehle('getreide', 'v', 1); S.mehl = (S.mehl || 0) + 1; zaehle('mehl', 'g', 1); FUND[f.id] = 'mehl'; dorfPop(f, '+1 Mehl'); }
+  else { S.mehl--; zaehle('mehl', 'v', 1); }   /* das Brot selbst zählt stepWork als Essen */
+}
+function ernteGetreide(f) { S.getreide = (S.getreide || 0) + 1; zaehle('getreide', 'g', 1); dorfPop(f, '+1 Getreide'); }
+/* Kleine Anzeige über dem Gebäude, in dem gerade etwas fertig wurde */
+function dorfPop(f, text) {
+  if (inMine()) return;
+  const o = jobHome(f); if (!o) return;
+  const [px, py] = objFoot(o);
+  ipop(px, py - TS * 2.2, text, '#f0c35a');
+}
+/* Alte Spielstände mit Bäcker: einmal Mehl geschenkt, damit niemand sofort hungert */
+function brotStart() {
+  if (S.mehl != null) return;
+  S.getreide = S.getreide || 0;
+  S.mehl = S.folk.some(f => f.job === 'baecker') ? MEHL_GESCHENK : 0;
+  if (S.mehl) toast('Neu: Dein Bäcker braucht jetzt Mehl und Wasser. ' + MEHL_GESCHENK + ' Mehl sind geschenkt. Baue eine Mühle!');
+  dirty = true;
+}
+/* Zusatz im Fenster der Bäckerei */
+function baeckerInfo() {
+  const f = S.folk.find(x => x.job === 'baecker');
+  return `<p>Mehl im Vorrat: <b>${S.mehl || 0}</b>. Aus 1 Mehl und Wasser werden ${BROTE} Essen.</p>${f && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}`;
+}
+function openMuehle() {
+  openPanel(`<h2>Mühle</h2>${werkStand('mueller')}<p>Getreide: <b>${S.getreide || 0}</b> · Mehl: <b>${S.mehl || 0}</b></p>${abrissKnopfVon('muehle')}`);
+}
+OPEN.muehle = () => openMuehle();
