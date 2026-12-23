@@ -275,3 +275,16 @@ if __name__=='__main__':
 W39=copy.deepcopy(W127); W39['learn']=150
 if __name__=='__main__':
   show(W39,'3.9 Schule 150 Taler (dazu 1.27, 1.28, 1.31)')
+
+# 2.11 Spezialisierte Bergleute (js/arbeit.js SUCH): Wert pro Spieltag (900 s) im Vergleich zu einem Bergmann, der alles sucht.
+# Spezialisten bringen keinen Stein. Ohne Laune und Meister.
+SUCH=dict(lehm=(30,1),kohle=(40,4),eisen=(40,6),gold=(150,20),edel=(300,52))   # Sekunden je Stück, Taler je Stück
+def zeige_spezialisten():
+  print('== 2.11 Bergleute, Taler pro Spieltag')
+  for bb in (3,4,5):
+    w=0; st=0
+    for b in range(1,bb+1):
+      n=900/30/(1+.15*(b-1))/bb; st+=n; e,_=band_ev(W127,b); w+=n*W127['treasure_by_band'][b]*e
+    print(f'  alles, bis Ebene {bb}: {w:4.0f} Taler + {st:2.0f} Stein')
+  for k,(s,p) in SUCH.items(): print(f'  nur {k:6s}: {900//s*p:4d} Taler ({900//s} Stück)')
+if __name__=='__main__': zeige_spezialisten()
