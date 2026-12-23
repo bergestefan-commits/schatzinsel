@@ -51,13 +51,13 @@ const tiefe = () => S.pick + 1 + (S.pick >= 4 && S.spreng ? 3 : 0);
 /* Wie viele Reihen hat die Mine gerade? Vor der Sprengung endet sie kurz unter dem harten Fels (so liegt er nicht unter den Knöpfen). */
 const mineH = () => S && S.spreng ? H : TIEF0 + 3;
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
-/* Die Insel ist zweimal gewachsen (1.15 und 1.32). Die alten Teile (18 x 13, dann 34 x 22, links oben) behalten ihre Koordinaten, neu ist immer das Land im Osten und Süden. */
+/* Die Insel ist zweimal gewachsen (1.15 und 1.34). Die alten Teile (18 x 13, dann 34 x 22, links oben) behalten ihre Koordinaten, neu ist immer das Land im Osten und Süden. */
 const VW = 40, VH = 24, OLDVW = 18, OLDVH = 13, VW115 = 34, VH115 = 22;
 const BASEOBJ = [
   {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', id: 'burg', x: 12, y: 9, w: 2},
   ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6],
     [20, 4], [23, 5], [26, 7], [28, 10], [22, 7], [18, 12], [24, 11], [28, 14], [21, 16], [17, 15], [26, 16], [29, 13],
-    /* 1.32: neue Bäume. Immer hinten anhängen */
+    /* 1.34: neue Bäume. Immer hinten anhängen */
     [33, 6], [36, 8], [35, 11], [33, 17], [35, 19], [28, 21], [10, 17], [12, 20], [16, 20], [9, 19]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
 /* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
@@ -164,7 +164,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const inMine = () => S.scene === 'mine';
 
 /* ---------- Dorf: Karte, Wege, Umrechnung ---------- */
-/* Insel = alte Ellipse, drei neue (1.15) und noch drei (1.32, zwei Drittel mehr Land). Die alten bleiben genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
+/* Insel = alte Ellipse, drei neue (1.15) und noch drei (1.34, zwei Drittel mehr Land). Die alten bleiben genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
 const VBLOBS115 = [[8.5, 6.5, 7.4, 5.4], [21, 8, 8, 5.5], [19, 14.5, 7, 4.5], [26.5, 13, 4.5, 5]];
 const VBLOBS = [...VBLOBS115, [32.4, 8.5, 5.7, 5.3], [29, 18, 7.6, 4.9], [13.8, 18, 7.2, 4.8]];
 const inBlobs = (blobs, w, h, x, y) => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && blobs.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y) - .5) * .14 < 1);

@@ -27,7 +27,7 @@ function resetFolk() {
   FW = {}; BOAT = null; NEWCOMER = null; arriveT = 0;
   for (const f of S.folk) FW[f.id] = walker(...door(f.home));
 }
-/* Anlegestelle: Strand im Süden beim Dorf, möglichst in der Mitte. Nur Spalten ohne neues Land darunter (1.32), sonst führe das Boot darüber. */
+/* Anlegestelle: Strand im Süden beim Dorf, möglichst in der Mitte. Nur Spalten ohne neues Land darunter (1.34), sonst führe das Boot darüber. */
 function landing() {
   let best = null;
   for (let x = 4; x <= 11; x++) for (let y = VH - 2; y > 0; y--) {

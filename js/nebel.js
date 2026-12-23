@@ -8,7 +8,7 @@ const FOG_START = [[8, 8, 3.6], [4.5, 5, 3.2], [12, 4, 3.2]];   /* Zelt, Händle
 const FUNDE = [
   {x: 23, y: 6, k: 'taler', n: 15}, {x: 27, y: 8, k: 'holz', n: 10}, {x: 19, y: 10, k: 'taler', n: 10}, {x: 27, y: 12, k: 'stein', n: 10},
   {x: 16, y: 14, k: 'taler', n: 20}, {x: 22, y: 17, k: 'ziegel', n: 5}, {x: 28, y: 16, k: 'taler', n: 40, big: true},
-  /* 1.32: Kisten auf dem neuen Land. Immer hinten anhängen (S.funde merkt sich die Nummern) */
+  /* 1.34: Kisten auf dem neuen Land. Immer hinten anhängen (S.funde merkt sich die Nummern) */
   {x: 36, y: 6, k: 'taler', n: 20}, {x: 34, y: 18, k: 'ziegel', n: 10}, {x: 11, y: 19, k: 'holz', n: 15}, {x: 30, y: 21, k: 'taler', n: 50, big: true}
 ];
 let FOG = new Uint8Array(VW * VH), fogVer = 0, fogDrawn = -1, landN = 0, seenN = 0, fogClear = false;
@@ -40,7 +40,7 @@ function fogLoad() {
   const f = S.fog;
   if (f === 'alt') { for (let y = 0; y < OLDVH; y++) for (let x = 0; x < OLDVW; x++) FOG[y * VW + x] = 1; }
   else if (f && f.d) {
-    /* 1.32: Spielstand von der kleineren Karte: das neue Land liegt im Nebel, auch wenn dort vorher aufgedecktes Meer war */
+    /* 1.34: Spielstand von der kleineren Karte: das neue Land liegt im Nebel, auch wenn dort vorher aufgedecktes Meer war */
     const klein = f.w === VW115 && f.h === VH115;
     for (let i = 0; i < f.w * f.h; i++) {
       const x = i % f.w, y = (i / f.w) | 0;
