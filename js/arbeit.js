@@ -167,7 +167,7 @@ function lieferungHtml(f) {
 /* Kleine Anzeige über der Kiste (oder dem Lager), wenn etwas hineinkommt */
 function workPop(f) {
   const o = dropObj();
-  if (inMine() || !o) return;
+  if (inMine() || !o || f.job === 'mueller') return;   /* der Müller zeigt sein Mehl an der Mühle */
   const [px, py] = objFoot(o);
   ipop(px, py - TS * (hasLager() ? 2 : 1.2), JOBS[f.job].make ? '+1 ' + wareName(FUND[f.id]) : f.job === 'holz' ? '+1 Holz' : bergSuch(f) && FUND[f.id] ? '+1 ' + wareName(FUND[f.id]) : '+1 Stein' + (FUND[f.id] === 'lehm' ? ' +1 Lehm' : ''), '#e0b07a');
 }
