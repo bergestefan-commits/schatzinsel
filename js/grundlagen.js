@@ -175,7 +175,14 @@ function around(o) {
 }
 /* Größe eines Gebäudes in Feldern, und wie groß es dann gezeichnet wird (1 x 1 = wie bisher) */
 const bsize = k => (BUILDINGS[k] && BUILDINGS[k].size) || [1, 1];
-const bscale = o => 1 + ((o.w || 1) - 1) * .45 + ((o.h || 1) - 1) * .15;
+/* 6.21: Werkstätten werden auf 2 x 1 nicht mehr vergrößert (ihre Höhe steht in GEB_H, etwa wie ein Steinhaus), die Schule nur noch so weit,
+   dass die Burg klar das größte Gebäude ist (180 statt 253). Die belegten Felder bleiben. Feld: wie bisher nach Feldern. */
+const DRAWSC = {lager: 1, ziegelei: 1, schmiede: 1, baecker: 1, schule: 180 / 158};
+const bscale = o => {
+  const k = o.want || (o.id && S && S.build[o.id]), big = (o.w || 1) > 1;
+  if (k in DRAWSC) return big ? DRAWSC[k] : 1;
+  return 1 + ((o.w || 1) - 1) * .45 + ((o.h || 1) - 1) * .15;
+};
 const SIZENAME = {'1x1': 'Klein: 1 Feld', '2x1': 'Mittel: 2×1 Felder', '2x2': 'Groß: 2×2 Felder'};
 const vwalk = (x, y) => vland(x, y) && !vobjAt(x, y);
 const vC = (x, y) => [x * TS + TS / 2 - cam.ix, y * TS + TS - cam.iy];
@@ -183,7 +190,7 @@ const vInv = (sx, sy) => [Math.floor((sx + cam.ix) / TS), Math.floor((sy + cam.i
 /* Fußpunkt (Mitte unten) und Klickfläche eines Dorf-Objekts in Kacheln */
 const OBJBOX = {chest: [1.1, 1.3], trader: [2, 2.6], tent: [1.2, 1.4], mine: [1.6, 1.8], castle: [2, 1.6], tree: [1.3, 2.3], plot: [1.3, 1.6]};
 const BUILTBOX = [1.8, 2.7];
-const builtBox = o => { const f = bscale(o); return [BUILTBOX[0] * f, BUILTBOX[1] * f]; };
+const builtBox = o => { const f = bscale(o); return [Math.max(BUILTBOX[0] * f, (o.w || 1) + .3), BUILTBOX[1] * f]; };   /* mindestens so breit wie die belegten Felder */
 const builtAt = o => o.id ? S.build[o.id] : null;
 /* Zeichen-Maßstab eines Objekts: große Gebäude werden größer gezeichnet */
 const osc = o => TS / 64 * (o.k === 'plot' ? bscale(o) : 1);

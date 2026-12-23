@@ -6,7 +6,7 @@
    Wird als normales Skript geladen (nach ausbau.js); alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 /* Höhe des Bildes im Rahmen 128 x 192 (Maßstab 1, eine Kachel = 64). Das Haus aus 6.1 ist 150 hoch. */
 const GEB_H = {haus: 140, zelt: 92, home: 135, home2: 158, steinhaus: 140, schule: 158, haendler: 120,
-  lager: 132, ziegelei: 140, schmiede: 135, fischer: 135, baecker: 145, brunnen: 108, feld: 76};
+  lager: 135, ziegelei: 145, schmiede: 140, fischer: 135, baecker: 150, brunnen: 108, feld: 76};
 /* Weitere Bilder (Fuß unten Mitte), Höhe bei Maßstab 1 */
 const DING_H = {mine: 84, geruest: 150, kiste: 36, truhe: 40, boot: 96, bauplatz: 60};
 for (const k of [...Object.keys(GEB_H).filter(k => k !== 'haus'), ...Object.keys(DING_H), 'burg1', 'burg2', 'burg3', 'burg4']) {
