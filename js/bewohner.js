@@ -190,6 +190,8 @@ function drawFolk(f, w, sc) {
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
   if (f.skill) { const tw = g.measureText(f.n).width; g.fillStyle = '#ffcc33'; g.strokeText('★', px - tw / 2 - TS * .14, py - TS * 1.05); g.fillText('★', px - tw / 2 - TS * .14, py - TS * 1.05); }
   drawNeedBubble(f, px, py, s);
+  const l = !festOn() && lieferung(f);
+  if (l) drawRing(px, py - TS * 1.34, TS * .15, l);   /* 2.25 */
 }
 /* Kleines Segelboot (selbst gezeichnet), auf dem Hinweg mit dem neuen Bewohner an Bord */
 function drawBoat(sc) {
