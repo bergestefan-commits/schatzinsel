@@ -84,7 +84,7 @@ function openDinge(i) {
   const zahl = (e, a) => e[a] ? `<b class="${DART[a].in ? 'rein-t' : 'raus-t'}">${DART[a].in ? '+' : '−'}${e[a]}</b>` : '<span class="leer">·</span>';
   const name = woche ? 'Alle 7 Tage zusammen' : tafelTag ? (tafelTag === 1 ? 'Gestern' : 'Am ' + WTAGL[(new Date(Date.now() - tafelTag * 864e5)).getDay()]) : 'Heute';
   const liste = keys.length ? `<div class="dt"><span></span><span></span>${Object.keys(DART).map(a => `<small>${DART[a].n}</small>`).join('')}
-    ${keys.map(k => { const f = dingInfo(k); return `<span>${f.gem ? gemSvg(f.c) : blobSvg(f.c)}</span><span class="dtn">${f.n}</span>${Object.keys(DART).map(a => zahl(d[k], a)).join('')}`; }).join('')}</div>`
+    ${keys.map(k => { const f = dingInfo(k); return `<span>${f.gem ? itemSvg(k) : blobSvg(f.c)}</span><span class="dtn">${f.n}</span>${Object.keys(DART).map(a => zahl(d[k], a)).join('')}`; }).join('')}</div>`
     : `<p class="leer">${name} hast du noch nichts gesammelt, gekauft, verbraucht oder verkauft.</p>`;
   /* Woche: pro Tag ein grüner Balken (dazubekommen) und ein roter (weggegangen), gezählt in Stück */
   const sum = (j, f) => Object.values(wb[tagVor(j)] || {}).reduce((s, e) => s + f(e), 0);

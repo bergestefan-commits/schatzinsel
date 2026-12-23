@@ -7,7 +7,7 @@ const CASTLE_PARTS = [
   {n: 'Türme', d: 'Hohe Türme mit Dächern.', cost: {stein: 100, ziegel: 60, holz: 80, taler: 2625}},
   {n: 'Tor und Fahnen', d: 'Ein goldenes Tor und bunte Fahnen. Dann ist Fest!', cost: {holz: 60, gold: 10, taler: 3900}}
 ];
-const CASTLE_BEDS = 4, FOLK_MAX_BURG = 12, CASTLE_K = .72, FEST_TIME = 30;
+const CASTLE_BEDS = 4, FOLK_MAX_BURG = 16, CASTLE_K = .72, FEST_TIME = 30;
 const castleDone = () => (S.castle || 0) >= CASTLE_PARTS.length;
 HAVE.gold = () => own('gold'); CNAME.gold = 'Gold';
 STAGEXTRA[4].push('Die Burg bauen (auf dem Burgplatz)');

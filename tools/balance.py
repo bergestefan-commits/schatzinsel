@@ -288,3 +288,20 @@ def zeige_spezialisten():
     print(f'  alles, bis Ebene {bb}: {w:4.0f} Taler + {st:2.0f} Stein')
   for k,(s,p) in SUCH.items(): print(f'  nur {k:6s}: {900//s*p:4d} Taler ({900//s} Stück)')
 if __name__=='__main__': zeige_spezialisten()
+
+# 3.9 Werkstätten (js/werkstatt.js), erst nach der Burg: Wert pro Spieltag (900 s), ein Handwerker schafft 15 Stück,
+# Zutaten kommen von je einem spezialisierten Bergmann. Lohn 8 je Zahltag = 40 Taler pro Spieltag und Handwerker.
+def zeige_werkstaetten():
+  roh={k:900//s for k,(s,_) in SUCH.items()}; wert={k:p for k,(_,p) in SUCH.items()}
+  print('== 3.9 Werkstätten, Taler pro Spieltag (Händlerpreis, ohne Gehilfen-Aufschlag)')
+  e,c=roh['eisen'],roh['kohle']
+  b=min(15,e//2,c); w=min(15,b//2,c-b)
+  vorher=e*wert['eisen']+c*wert['kohle']
+  nachher=(e-2*b)*wert['eisen']+(c-b-w)*wert['kohle']+(b-2*w)*24+w*100
+  print(f'  Eisen-Kette:  roh {vorher:4d} -> {nachher:4d} Taler ({b} Eisen, daraus {w} Werkzeug), Lohn 80')
+  g,s=roh['gold'],roh['edel']; vorher=g*wert['gold']+s*wert['edel']
+  for name,gold,edel,preis in (('Goldkette',3,0,90),('Ring',1,1,90),('Krone (Meister)',5,2,360)):
+    n=min(15,g//gold, s//edel if edel else 99)
+    nachher=vorher+n*(preis-gold*wert['gold']-edel*wert['edel'])
+    print(f'  {name:15s}: roh {vorher:4d} -> {nachher:4d} Taler ({n} Stück), Lohn 40')
+if __name__=='__main__': zeige_werkstaetten()
