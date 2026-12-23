@@ -23,8 +23,8 @@ function openGebaeude(id) {
 /* Die Hälfte vom Material, abgerundet. weg = was ohne Lager nicht mehr hineinpasst */
 function abrissRueck(k) {
   const cost = BUILDINGS[k].cost, cap = k !== 'lager' && hasLager() ? Infinity : MAT_CAP;
-  const have = {holz: S.wood, stein: S.stone}, zurueck = {}, weg = {};
-  for (const m of ['holz', 'stein', 'ziegel']) {
+  const have = {holz: S.wood, stein: S.stone, bretter: S.bretter || 0}, zurueck = {}, weg = {};
+  for (const m of ['holz', 'bretter', 'stein', 'ziegel']) {
     const n = Math.floor((cost[m] || 0) / 2); if (!n) continue;
     const passt = m in have ? Math.max(0, Math.min(n, cap - have[m])) : n;
     if (passt) zurueck[m] = passt;
@@ -93,7 +93,7 @@ function finishAbriss(a) {
   if (!abreissbar(id)) return;
   const {zurueck} = abrissRueck(k), bewohner = livesIn(id), [cx, cy] = objFoot(a.o), platz = [a.o.x, a.o.y];
   delete S.build[id]; delete S.spots[id];
-  S.wood += zurueck.holz || 0; S.stone += zurueck.stein || 0; S.brick += zurueck.ziegel || 0;
+  S.wood += zurueck.holz || 0; S.stone += zurueck.stein || 0; S.brick += zurueck.ziegel || 0; S.bretter = (S.bretter || 0) + (zurueck.bretter || 0);
   for (const m in zurueck) zaehle(m, 'g', zurueck[m]);
   if (k === 'lager') for (const i in ITEMS) if (S.store[i]) { inKiste(i, S.store[i]); delete S.store[i]; }
   if (k === 'ziegelei') {

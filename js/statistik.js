@@ -36,7 +36,7 @@ function zaehle(k, art, n) {
   const d = heute('waren'), e = d[k] || (d[k] = {}); e[art] = (e[art] || 0) + n;
 }
 /* Name, Farbe und Bildchen eines Dings: Material (Holz, Stein, Lehm, Ziegel, Essen) oder Schatz aus der Mine */
-const DMAT = ['holz', 'stein', 'lehm', 'ziegel', 'essen', 'getreide', 'mehl'];
+const DMAT = ['holz', 'bretter', 'stein', 'lehm', 'ziegel', 'essen', 'getreide', 'mehl'];
 const dingInfo = k => ITEMS[k] ? {n: ITEMS[k].n, c: ITEMS[k].c, gem: true} : k === 'essen' ? {n: 'Essen', c: MATBUY.essen.c} : k === 'getreide' ? {n: 'Getreide', c: '#e6c34a'} : MATBUY[k] ? {n: MATBUY[k].n, c: MATBUY[k].c} : MATORE[k] ? {n: MATORE[k].n, c: MATORE[k].c} : null;
 const dingRein = e => (e.g || 0) + (e.k || 0), dingRaus = e => (e.v || 0) + (e.h || 0);
 const tagSumme = (d, rein) => Object.keys(d || {}).filter(k => KONTO[k] && !!KONTO[k].in === rein).reduce((s, k) => s + d[k], 0);

@@ -15,6 +15,7 @@ function hud() {
   $('#hStone').textContent = hasLager() ? S.stone : S.stone + '/' + MAT_CAP;
   $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
+  $('#hBoard').textContent = S.bretter || 0; $('#hBoardC').hidden = !S.bretter;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
   $('#hFolk').textContent = zeltler().length ? S.folk.length : S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
   $('#hFood').textContent = S.food; $('#hFoodC').hidden = stageOf() < 3;
@@ -57,6 +58,7 @@ function openShop() {
   if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
   if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
   if (S.clay) sell += sellRow(blobSvg(MATORE.lehm.c), 'lehm', S.clay, 'Lehm', CLAY_SELL, 'Daraus brennt die Ziegelei Ziegel');
+  if (S.bretter) sell += sellRow(blobSvg(MATBUY.bretter.c), 'bretter', S.bretter, 'Bretter', BRETT_SELL, 'Brauchst du zum Bauen');
   if (S.brick) sell += sellRow(blobSvg('#b5482e'), 'ziegel', S.brick, 'Ziegel', BRICK_SELL, 'Brauchst du zum Bauen');
   const offer = [];
   if (repairCost()) offer.push([pickSvg(PICKCOL[S.pick]), PICKS[S.pick] + ' reparieren', 'Hält noch ' + pickLeft() + ' Mal. Danach wieder ' + PICKDUR[S.pick] + ' Mal.' + (hasSchmiede() ? ' In der Schmiede ist es billiger.' : ''), repairCost(), 'repair', 'Reparieren']);
@@ -80,6 +82,7 @@ function sell(code) {
   else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; zaehle('stein', 'h', n); }
   else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; zaehle('holz', 'h', n); }
   else if (k === 'lehm') { const n = Math.min(+m || S.clay, S.clay); got = n * CLAY_SELL; S.clay -= n; zaehle('lehm', 'h', n); }
+  else if (k === 'bretter') { const n = Math.min(+m || S.bretter, S.bretter || 0); got = n * BRETT_SELL; S.bretter -= n; zaehle('bretter', 'h', n); }
   else if (k === 'ziegel') { const n = Math.min(+m || S.brick, S.brick); got = n * BRICK_SELL; S.brick -= n; zaehle('ziegel', 'h', n); }
   else if (own(k)) {
     let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p; zaehle(k, 'h', n);
@@ -109,8 +112,8 @@ function buy(code) {
 const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
 const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold);
-  for (const k of ['holz', 'stein', 'ziegel', 'gold']) zaehle(k, 'v', c[k]); }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.bretter = (S.bretter || 0) - (c.bretter || 0); S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold);
+  for (const k of ['holz', 'bretter', 'stein', 'ziegel', 'gold']) zaehle(k, 'v', c[k]); }
 /* Schätze nehmen: erst aus dem Rucksack, dann aus dem Lager */
 function takeOwn(k, n) { for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
 const sprUrls = {};
@@ -140,7 +143,7 @@ function openBuild(o) {
   }).join('');
   openPanel(`<h2>${o ? 'Dein Zelt' : 'Bauen'}</h2>
     <p>${o ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du bauen? Danach zeige ich dir, wo es hinpasst.'}</p>
-    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.bretter || 0} Bretter</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
 }
 function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];

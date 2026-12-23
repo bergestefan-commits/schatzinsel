@@ -33,7 +33,7 @@ WAREN.eisenwaren = {n: 'Eisen und Werkzeug', k: ['barren', 'werkzeug'], an: true
 WAREN.schmuck = {n: 'Schmuck', k: SCHMUCK, an: true, keep: 0};
 
 const schmuckWahl = () => SCHMUCK.includes(S.schmuck) ? S.schmuck : 'ring';
-const produktVon = f => f.job === 'mueller' ? 'mehl' : f.job === 'baecker' ? 'essen' : f.job === 'huette' ? 'barren' : f.job === 'schmied' ? 'werkzeug' : schmuckWahl();
+const produktVon = f => f.job === 'mueller' ? 'mehl' : f.job === 'baecker' ? 'essen' : f.job === 'saeger' ? 'bretter' : f.job === 'ziegler' ? 'ziegel' : f.job === 'huette' ? 'barren' : f.job === 'schmied' ? 'werkzeug' : schmuckWahl();
 const vorrat = k => (S.chest[k] || 0) + (S.store[k] || 0);
 /* Was bräuchte ein Stück k, und ist alles da? {k, nimm: {ding: n}, fehlt: [Text]} */
 function rezeptPlan(k) {
@@ -53,6 +53,8 @@ function rezeptPlan(k) {
 /* Was verhindert die Arbeit? '' = nichts */
 function werkFehlt(f) {
   if (f.job === 'mueller' || f.job === 'baecker') return brotFehlt(f);
+  if (f.job === 'saeger') return saegeFehlt();
+  if (f.job === 'ziegler') return zieglerFehlt();
   const k = produktVon(f);
   if (REZEPT[k].meister && !f.skill) return 'Eine Krone schafft nur ein Meister. Schicke ' + f.n + ' in die Schule.';
   const p = rezeptPlan(k);
@@ -61,6 +63,8 @@ function werkFehlt(f) {
 /* Eine Runde ist fertig: Zutaten nehmen (erst aus der Kiste, dann aus dem Lager), Ware ablegen */
 function werkMachen(f) {
   if (f.job === 'mueller' || f.job === 'baecker') return brotMachen(f);
+  if (f.job === 'saeger') return saegen(f);
+  if (f.job === 'ziegler') return ofenFuellen(f);
   const p = rezeptPlan(produktVon(f));
   for (const [m, n] of Object.entries(p.nimm)) {
     let rest = n;
@@ -75,6 +79,7 @@ function reserviert() {
   for (const f of S.folk) {
     if (!working(f) || !JOBS[f.job].make) continue;
     const k = produktVon(f);
+    if (f.job === 'ziegler') out.kohle = (out.kohle || 0) + 1;
     if (!REZEPT[k]) continue;
     if (REZEPT[k].meister && !f.skill) continue;
     const p = rezeptPlan(k);
@@ -174,3 +179,44 @@ function openMuehle() {
   openPanel(`<h2>Mühle</h2>${werkStand('mueller')}<p>Getreide: <b>${S.getreide || 0}</b> · Mehl: <b>${S.mehl || 0}</b></p>${abrissKnopfVon('muehle')}`);
 }
 OPEN.muehle = () => openMuehle();
+
+/* ---------- 3.9 Bretter und Ziegel: Säger im Sägewerk, Ziegler in der Ziegelei ----------
+   Bretter zählen wie Ziegel als Baumaterial (S.bretter). Der Ziegler füllt den Ofen, gebrannt wird wie bisher. */
+const BRETT_PRICE = 6, BRETT_SELL = 4, HOLZ_BLEIBT = 20;
+BUILDINGS.saegewerk = {n: 'Sägewerk', d: 'Ein Säger sägt hier aus Holz Bretter.', spr: 'b_house1', tint: 'rgba(80,140,60,.35)', label: 'Sägewerk', size: [2, 1], stage: 2, once: true, cost: {holz: 30, stein: 20, taler: 100}};
+/* Häuser und zwei Werkstätten brauchen jetzt Bretter. Schon gebaute Gebäude bleiben, wie sie sind. */
+Object.assign(BUILDINGS.haus, {cost: {holz: 20, bretter: 10, stein: 50, taler: 250}});
+Object.assign(BUILDINGS.steinhaus, {cost: {holz: 20, bretter: 5, stein: 30, ziegel: 20, taler: 200}});
+Object.assign(BUILDINGS.muehle, {cost: {bretter: 20, stein: 20, taler: 150}});
+Object.assign(BUILDINGS.eisenhuette, {cost: {bretter: 20, stein: 40, ziegel: 30, taler: 500}});
+Object.assign(JOBS, {
+  saeger:  {n: 'Säger', d: 'Arbeitet im Sägewerk. Macht aus 2 Holz 1 Brett. ' + HOLZ_BLEIBT + ' Holz lässt er für dich liegen.', pay: 5, every: 30, at: 'saegewerk', make: true},
+  ziegler: {n: 'Ziegler', d: 'Arbeitet in der Ziegelei. Legt 2 Lehm und 1 Kohle in den Ofen. Daraus werden 2 Ziegel.', pay: 5, every: 30, at: 'ziegelei', from: 3, make: true}
+});
+MATBUY.bretter = {n: 'Bretter', c: '#d8a860', p: BRETT_PRICE, d: 'Zum Bauen. Mit einem Sägewerk billiger.', get: () => S.bretter || 0, add: n => { S.bretter = (S.bretter || 0) + n; }};
+CHESTMAT.bretter = ['Bretter', MATBUY.bretter.c]; CHESTMAT.ziegel = ['Ziegel', MATBUY.ziegel.c];
+WAREN.bretter = {n: 'Bretter', k: ['bretter'], an: false, keep: 20};
+WAREN.ziegel = {n: 'Ziegel', k: ['ziegel'], an: false, keep: 20};
+HAVE.bretter = () => S.bretter || 0; CNAME.bretter = 'Bretter';
+RINGS.bretter = {c: MATBUY.bretter.c, t: 'Nächstes Brett'};
+STAGEXTRA[2].push('Sägewerk: Aus Holz werden Bretter');
+
+function saegeFehlt() {
+  if ((S.bretter || 0) >= matCap()) return 'Für mehr Bretter ist kein Platz. Baue ein Lager!';
+  return S.wood >= HOLZ_BLEIBT + 2 ? '' : 'Dem Säger fehlt Holz. ' + HOLZ_BLEIBT + ' Holz lässt er für dich liegen.';
+}
+function saegen(f) {
+  S.wood -= 2; zaehle('holz', 'v', 2); S.bretter = (S.bretter || 0) + 1; zaehle('bretter', 'g', 1); FUND[f.id] = 'bretter'; dorfPop(f, '+1 Brett');
+}
+function zieglerFehlt() {
+  if (S.kiln.q >= 2) return 'Der Ofen ist voll.';
+  if (S.clay < 2) return 'Dir fehlt Lehm. Er liegt in Ebene 1.';
+  return vorrat('kohle') ? '' : 'Dir fehlt Kohle im Lager.';
+}
+function ofenFuellen(f) {
+  S.clay -= 2; nimmWare('kohle', 1); zaehle('lehm', 'v', 2); zaehle('kohle', 'v', 1); S.kiln.q++; FUND[f.id] = 'ziegel';
+}
+function openSaege() {
+  openPanel(`<h2>Sägewerk</h2>${werkStand('saeger')}<p>Aus 2 Holz wird 1 Brett. Holz: <b>${S.wood}</b> · Bretter: <b>${S.bretter || 0}</b></p>${abrissKnopfVon('saegewerk')}`);
+}
+OPEN.saegewerk = () => openSaege();
