@@ -193,4 +193,5 @@ function drawVillage() {
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
   drawFog();
+  drawHausRinge(sc);   /* 2.25 */
 }

@@ -17,6 +17,7 @@ const chestCount = () => Object.values(S.chest).reduce((a, b) => a + b, 0);
 const payOf = f => JOBS[f.job] && !f.learn ? Math.round(JOBS[f.job].pay * (f.skill ? 1.5 : 1)) : 0;
 const wages = () => S.folk.reduce((a, f) => a + payOf(f), 0);
 const WT = {};   /* Sekunden bis zum nächsten Ertrag, pro Bewohner (wird nicht gespeichert) */
+const WTM = {};  /* wie lange die laufende Runde insgesamt dauert (2.25, für den Ring) */
 const FUND = {}; /* letzter Fund eines Bergmanns, für die Anzeige über Kiste/Lager (wird nicht gespeichert) */
 
 /* Ebenen, in die schon gegraben wurde und die die Spitzhacke schafft: dahin kann man einen Bergmann schicken (2.12) */
@@ -67,16 +68,72 @@ function stepWork(dt) {
   if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
-    WT[f.id] = (WT[f.id] == null ? j.every * pace(f) : WT[f.id]) - dt;
+    if (WT[f.id] == null) WT[f.id] = WTM[f.id] = j.every * pace(f);
+    WT[f.id] -= dt;
     if (WT[f.id] > 0) continue;
     WT[f.id] = j.every * pace(f);
     if (f.job === 'berg') { const lv = bergLvl(f), b = bergBand(lv); WT[f.id] *= 1 + BERGSLOW * (b - 1); put('stein', 1); FUND[f.id] = Math.random() < BERGCHANCE[b] ? mineFind(b) : ''; if (FUND[f.id]) put(FUND[f.id], 1); }
+    WTM[f.id] = WT[f.id];
     if (j.food) { S.food += j.food; zaehle('essen', 'g', j.food); S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
     workPop(f); dirty = true;
   }
   S.payT += dt;
   if (S.payT >= PAYDAY) { S.payT = 0; payday(); }
+}
+/* ---------- 2.25 Arbeitszeit sichtbar ----------
+   Ein Ring über dem Kopf füllt sich bis zur nächsten Lieferung. Wer gerade in einem Gebäude ist (Mine, Bäckerei, Schule),
+   hat seinen Ring über dem Gebäude. Nur Anzeige, am Tempo ändert sich nichts. */
+const RINGS = {
+  holz: {c: '#e39a4f', t: 'Nächstes Holz'}, stein: {c: '#cfc8bc', t: 'Nächster Stein'}, essen: {c: '#f7c948', t: 'Nächstes Essen'},
+  taler: {c: '#ffcc33', t: 'Nächster Verkauf'}, schule: {c: '#6fa3ff', t: 'Fertig gelernt'}, ziegel: {c: '#e8704a', t: 'Nächste Ziegel'}
+};
+/* Was kommt als Nächstes von diesem Bewohner? {art, rest (Sekunden), p (0 bis 1)}; null, wenn er gerade nichts tut */
+function lieferung(f) {
+  const stand = (art, rest, dauer) => ({art, rest: Math.max(0, rest), p: clamp(1 - rest / dauer, 0, 1)});
+  if (f.learn) return stand('schule', f.learn, LEARN_TIME);
+  if (!working(f)) return null;
+  const j = JOBS[f.job];
+  if (!j.every) return stand('taler', PAYDAY - S.payT, PAYDAY);
+  const dauer = WT[f.id] == null ? j.every * pace(f) : WTM[f.id];
+  return stand(j.food ? 'essen' : f.job === 'holz' ? 'holz' : 'stein', WT[f.id] == null ? dauer : WT[f.id], dauer);
+}
+function drawRing(x, y, r, l) {
+  const c = RINGS[l.art].c;
+  g.save(); g.lineCap = 'butt';
+  g.fillStyle = 'rgba(30,18,8,.78)'; circle(x, y, r * 1.3);
+  g.lineWidth = r * .42; g.strokeStyle = 'rgba(255,255,255,.25)'; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.stroke();
+  g.strokeStyle = c; g.beginPath(); g.arc(x, y, r, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * l.p); g.stroke();
+  /* kleines Bild in der Mitte: was kommt */
+  const s = r / 11;
+  if (l.art === 'essen' || l.art === 'schule') needIcon(g, l.art, x, y, s);
+  else {
+    g.fillStyle = c; g.strokeStyle = INK; g.lineWidth = 1.5 * s;
+    if (l.art === 'holz') { g.fillRect(x - 6 * s, y - 2.5 * s, 12 * s, 5 * s); g.strokeRect(x - 6 * s, y - 2.5 * s, 12 * s, 5 * s); }
+    else if (l.art === 'ziegel') { g.fillRect(x - 6 * s, y - 3.5 * s, 12 * s, 7 * s); g.strokeRect(x - 6 * s, y - 3.5 * s, 12 * s, 7 * s); }
+    else { g.beginPath(); g.ellipse(x, y, 5.5 * s, (l.art === 'taler' ? 5.5 : 4.5) * s, 0, 0, Math.PI * 2); g.fill(); g.stroke(); }
+  }
+  g.restore();
+}
+/* Im Dorf: Ringe über den Gebäuden, für alle, die man gerade nicht sieht, und über dem Ofen der Ziegelei */
+function drawHausRinge(sc) {
+  const orte = new Map(), dazu = (o, l) => o && l && orte.set(o, [...(orte.get(o) || []), l]);
+  for (const f of S.folk) {
+    const w = FW[f.id]; if (!w || !w.hidden || festOn()) continue;
+    dazu(f.learn ? VOBJ.find(v => builtAt(v) === 'schule') : f.job === 'berg' ? VOBJ.find(v => v.k === 'mine') : jobHome(f), lieferung(f));
+  }
+  if (S.kiln.q) dazu(VOBJ.find(v => builtAt(v) === 'ziegelei'), {art: 'ziegel', p: clamp(S.kiln.t / KILN_TIME, 0, 1)});
+  const r = TS * .16;
+  for (const [o, list] of orte) {
+    const [cx, cy] = objFoot(o), y = o.k === 'mine' ? cy - TS * 2.5 : labelY(builtAt(o), cy, sc) - TS * .5;
+    list.forEach((l, i) => drawRing(cx + (i - (list.length - 1) / 2) * r * 2.8, y, r, l));
+  }
+}
+/* In der Bewohner-Übersicht: Balken mit der Restzeit */
+function lieferungHtml(f) {
+  const l = lieferung(f); if (!l) return '';
+  const s = Math.max(1, Math.ceil(l.rest));
+  return `<small><span class="lbar"><i style="width:${Math.round(l.p * 100)}%;background:${RINGS[l.art].c}"></i></span>${RINGS[l.art].t} in ${s < 60 ? s + (s === 1 ? ' Sekunde' : ' Sekunden') : 'etwa ' + Math.ceil(s / 60) + ' Minuten'}</small>`;
 }
 /* Kleine Anzeige über der Kiste (oder dem Lager), wenn etwas hineinkommt */
 function workPop(f) {
@@ -232,7 +289,7 @@ function openFolkList() {
     const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
       `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small><small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
+      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small>${lieferungHtml(f)}<small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
       ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
       <span class="jobs">${jobs}</span>${f.job === 'berg' ? lvlButtons(f) : ''}${f.job === 'handel' ? `<span class="jobs lvls"><small>Verkauft bis zu ${haendlerCap(f)} Sachen pro Zahltag.</small><button class="btn small" data-act="auftrag">Auftrag</button></span>` : ''}</div>`;
   }).join('');
@@ -376,5 +433,6 @@ function drawMineFolk() {
     g.font = `600 ${Math.round(T * .26)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - T * 1.15);
     g.fillStyle = '#fff'; g.fillText(f.n, px, py - T * 1.15);
+    drawRing(px, py - T * 1.58, T * .18, lieferung(f));
   }
 }
