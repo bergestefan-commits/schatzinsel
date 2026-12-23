@@ -39,7 +39,7 @@ function openHouse(o) {
     up = `<h3>Ausbauen</h3><div class="row"${ok ? '' : ' style="opacity:.55"'}>${bimg(nb, 56)}<span class="nm">${nb.n}<small>${u.d}</small><small>${costHtml(u.cost)}</small></span><button class="btn small" data-act="up:${id}" ${ok ? '' : 'disabled'}>Ausbauen</button></div>`;
   } else up = '<p>Dieses Haus ist schon ganz ausgebaut.</p>';
   openPanel(`<h2>${b.n}</h2><div class="row">${bimg(b, 56)}<span class="nm">${esc(who)}${beds ? `<small>Platz für ${beds} Bewohner.</small>` : ''}</span></div>
-    ${up}<p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${S.money} Taler</b>.</p>`);
+    ${up}<p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${S.money} Taler</b>.</p>${abrissKnopf(id)}`);
 }
 for (const k of ['home', 'home2', 'haus', 'steinhaus']) OPEN[k] = o => openHouse(o);
 

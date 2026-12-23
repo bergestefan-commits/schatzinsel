@@ -142,6 +142,7 @@ function drawVObj(o) {
   if (o.k === 'tent' || o.k === 'plot') {
     const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
     if (a) return drawSite(a.b, cx, cy, sc, a.t / a.dur);
+    if (VP.act && VP.act.type === 'abriss' && VP.act.o.id === o.id) return drawSite(VP.act.b, cx, cy, sc, 1 - VP.act.t / VP.act.dur);   /* 1.16 */
     if (k) {
       bspr(bdef(k), cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
       if (BUILDINGS[k] && BUILDINGS[k].label) plank(cx, labelY(k, cy, sc), BUILDINGS[k].label, TS * .22);
@@ -154,6 +155,7 @@ function drawVObj(o) {
       return;
     }
     if (o.want) { g.save(); g.globalAlpha = .6; bspr(BUILDINGS[o.want], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); g.restore(); return; }   /* hier soll es hin */
+    if (o.id === 'zelt') { drawTent(cx, cy, sc); plank(cx, cy - TS * 1.7, 'Zelt', TS * .22); return; }
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
   }
   if (o.k === 'chest') { drawChest(cx, cy, sc); plank(cx, cy - TS * .98, 'Kiste', TS * .2); return; }
@@ -186,7 +188,7 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
     else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }

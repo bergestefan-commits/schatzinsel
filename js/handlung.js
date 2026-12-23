@@ -114,6 +114,7 @@ function buildText(id) {
   return b ? b.n : '';
 }
 function useObj(o) {
+  if (o.id === 'zelt') return toast('Im Zelt: ' + aufzaehlen(zeltler().map(f => f.n)) + '. Baue ein Haus!');
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
   if (o.k === 'plot' && builtAt(o) && !OPEN[builtAt(o)]) return toast(buildText(o.id));
   if (o.k === 'tent' && builtAt(o) && !OPEN[builtAt(o)]) return toast('Dein Haus. Hier schläfst du jetzt.');
@@ -153,6 +154,7 @@ function startVAct(a) {
 function finishVAct() {
   const a = VP.act; VP.act = null;
   if (a.type === 'build') return finishBuild(a);
+  if (a.type === 'abriss') return finishAbriss(a);
   const got = Math.max(0, Math.min(3, matCap() - S.wood));
   S.wood += got; S.stats.wood += got; zaehle('holz', 'g', got); S.chopped[a.o.x + ',' + a.o.y] = S.time;
   const [cx, cy] = objFoot(a.o);

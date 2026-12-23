@@ -31,7 +31,7 @@ function openSchool() {
     return `<div class="row">${folkImg(f.look, 48)}<span class="nm"><b>${esc(f.n)}</b><small>${JOBS[f.job] ? JOBS[f.job].n : 'Noch ohne Beruf'}</small></span>${st}</div>`;
   }).join('');
   openPanel(`<h2>Schule</h2><p>Wer hier lernt, wird <b>Meister</b>: Meister schaffen die Hälfte mehr und bekommen etwas mehr Gehalt.</p>
-    <p>Lernen dauert ${LEARN_TIME >= 60 ? LEARN_TIME / 60 + ' Minuten' : LEARN_TIME + ' Sekunden'}. So lange arbeitet der Bewohner nicht.</p>${rows || '<p>Noch wohnt niemand bei dir.</p>'}`);
+    <p>Lernen dauert ${LEARN_TIME >= 60 ? LEARN_TIME / 60 + ' Minuten' : LEARN_TIME + ' Sekunden'}. So lange arbeitet der Bewohner nicht.</p>${rows || '<p>Noch wohnt niemand bei dir.</p>'}${abrissKnopfVon('schule')}`);
 }
 function learn(f) {
   if (!f || f.skill || f.learn || S.money < LEARN_COST) return;

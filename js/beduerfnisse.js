@@ -55,7 +55,7 @@ const jobShown = k => !JOBS[k].at || stageOf() >= BUILDINGS[JOBS[k].at].stage;
 
 /* ---------- Bedürfnisse und Laune ---------- */
 const NEEDS = [
-  {k: 'dach', n: 'Dach', from: 1, ok: () => true, no: 'Hat kein Dach'},
+  {k: 'dach', n: 'Dach', from: 1, ok: f => f.home !== 'zelt', no: 'Wohnt im Zelt. Baue ein Haus!'},
   {k: 'essen', n: 'Essen', from: 3, ok: f => !f.hungry, no: 'Hat Hunger'},
   {k: 'spass', n: 'Spaß', from: 4, ok: () => hasBrunnen(), no: 'Möchte spielen. Baue einen Brunnen!'}
 ];
