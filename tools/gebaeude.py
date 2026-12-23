@@ -17,6 +17,7 @@ SHEETS = {
     'haeuser': [('zelt', 170), ('home', 230), ('home2', 270), ('steinhaus', 230), ('haendler', 200), ('schule', 260)],
     'werkstaetten': [('lager', 220), ('ziegelei', 240), ('schmiede', 230), ('fischer', 220), ('baecker', 240), ('brunnen', 190)],
     'dinge': [('feld', 140), ('mine', 190), ('geruest', 240), ('kiste', 80), ('truhe', 90), ('boot', 170), ('bauplatz', 170)],
+    'werkstaetten39': [('goldschmiede', 240), ('eisenhuette', 250), ('muehle', 280), ('saegewerk', 230)],
     'burg': [('burg1', 120), ('burg2', 240), ('burg3', 420), ('burg4', 440)],
 }
 
