@@ -27,12 +27,12 @@ function resetFolk() {
   FW = {}; BOAT = null; NEWCOMER = null; arriveT = 0;
   for (const f of S.folk) FW[f.id] = walker(...door(f.home));
 }
-/* Anlegestelle: Strand im Süden der Insel, möglichst in der Mitte */
+/* Anlegestelle: Strand im Süden beim Dorf, möglichst in der Mitte. Nur Spalten ohne neues Land darunter (1.32), sonst führe das Boot darüber. */
 function landing() {
   let best = null;
   for (let x = 4; x <= 11; x++) for (let y = VH - 2; y > 0; y--) {
     if (!vland(x, y)) continue;
-    if (vwalk(x, y) && vpath(vbfs(), x, y) && (!best || Math.abs(x - 8.5) < Math.abs(best[0] - 8.5))) best = [x, y];
+    if (y < OLDVH && vwalk(x, y) && vpath(vbfs(), x, y) && (!best || Math.abs(x - 8.5) < Math.abs(best[0] - 8.5))) best = [x, y];
     break;
   }
   return best || [VSTART.x, VSTART.y];
@@ -56,7 +56,7 @@ function stepFolk(dt) {
     arriveT += dt;
     if (arriveT > ARRIVE_WAIT) {
       arriveT = 0; const [lx, ly] = landing();
-      BOAT = {x: lx + .5, y: VH + 1.5, ty: ly + 1.25, lx, ly};
+      BOAT = {x: lx + .5, y: ly + 11, ty: ly + 1.25, lx, ly};
       toast('Ein Boot kommt! Jemand möchte bei dir wohnen.');
     }
   }

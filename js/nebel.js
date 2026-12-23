@@ -7,7 +7,9 @@ const FOG_R = 3.2;                                   /* so weit sieht die Figur 
 const FOG_START = [[8, 8, 3.6], [4.5, 5, 3.2], [12, 4, 3.2]];   /* Zelt, Händler, Mine */
 const FUNDE = [
   {x: 23, y: 6, k: 'taler', n: 15}, {x: 27, y: 8, k: 'holz', n: 10}, {x: 19, y: 10, k: 'taler', n: 10}, {x: 27, y: 12, k: 'stein', n: 10},
-  {x: 16, y: 14, k: 'taler', n: 20}, {x: 22, y: 17, k: 'ziegel', n: 5}, {x: 28, y: 16, k: 'taler', n: 40, big: true}
+  {x: 16, y: 14, k: 'taler', n: 20}, {x: 22, y: 17, k: 'ziegel', n: 5}, {x: 28, y: 16, k: 'taler', n: 40, big: true},
+  /* 1.32: Kisten auf dem neuen Land. Immer hinten anhängen (S.funde merkt sich die Nummern) */
+  {x: 36, y: 6, k: 'taler', n: 20}, {x: 34, y: 18, k: 'ziegel', n: 10}, {x: 11, y: 19, k: 'holz', n: 15}, {x: 30, y: 21, k: 'taler', n: 50, big: true}
 ];
 let FOG = new Uint8Array(VW * VH), fogVer = 0, fogDrawn = -1, landN = 0, seenN = 0, fogClear = false;
 const seen = (x, y) => x >= 0 && y >= 0 && x < VW && y < VH && FOG[y * VW + x] === 1;
@@ -38,14 +40,17 @@ function fogLoad() {
   const f = S.fog;
   if (f === 'alt') { for (let y = 0; y < OLDVH; y++) for (let x = 0; x < OLDVW; x++) FOG[y * VW + x] = 1; }
   else if (f && f.d) {
+    /* 1.32: Spielstand von der kleineren Karte: das neue Land liegt im Nebel, auch wenn dort vorher aufgedecktes Meer war */
+    const klein = f.w === VW115 && f.h === VH115;
     for (let i = 0; i < f.w * f.h; i++) {
       const x = i % f.w, y = (i / f.w) | 0;
-      if (x < VW && y < VH && (parseInt(f.d[i >> 2], 16) >> (i & 3)) & 1) FOG[y * VW + x] = 1;
+      if (x < VW && y < VH && !(klein && vland(x, y) && !vland115(x, y)) && (parseInt(f.d[i >> 2], 16) >> (i & 3)) & 1) FOG[y * VW + x] = 1;
     }
   } else for (const [x, y, r] of FOG_START) revealAt(x, y, r);
+  const gewachsen = f === 'alt' || (f && f.w === VW115 && f.h === VH115);
   revealAt(VP.x, VP.y, FOG_R);
   countFog(); fogCheckDone(); fogSave();
-  if (f === 'alt') setTimeout(() => { if (S && !picking) toast('Deine Insel ist größer geworden! Lauf in den Nebel und schau, was du findest.'); }, 2500);
+  if (gewachsen) setTimeout(() => { if (S && !picking) toast('Deine Insel ist größer geworden! Lauf in den Nebel und schau, was du findest.'); }, 2500);
 }
 /* Bei jedem Schritt der Figur im Dorf */
 function fogStep() {

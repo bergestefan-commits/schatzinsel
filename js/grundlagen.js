@@ -51,12 +51,14 @@ const tiefe = () => S.pick + 1 + (S.pick >= 4 && S.spreng ? 3 : 0);
 /* Wie viele Reihen hat die Mine gerade? Vor der Sprengung endet sie kurz unter dem harten Fels (so liegt er nicht unter den Knöpfen). */
 const mineH = () => S && S.spreng ? H : TIEF0 + 3;
 /* Dorf: Insel von oben, Grafik aus Tiny Swords (Pixel Frog). w = Breite in Kacheln */
-/* Die Insel ist seit 1.15 etwa 3-mal so groß. Der alte Teil (18 x 13, links oben) behält seine Koordinaten, neu ist das Land im Osten und Süden. */
-const VW = 34, VH = 22, OLDVW = 18, OLDVH = 13;
+/* Die Insel ist zweimal gewachsen (1.15 und 1.32). Die alten Teile (18 x 13, dann 34 x 22, links oben) behalten ihre Koordinaten, neu ist immer das Land im Osten und Süden. */
+const VW = 40, VH = 24, OLDVW = 18, OLDVH = 13, VW115 = 34, VH115 = 22;
 const BASEOBJ = [
   {k: 'trader', x: 4, y: 5, w: 2}, {k: 'tent', id: 'home', x: 8, y: 8, w: 1}, {k: 'mine', x: 12, y: 4, w: 1}, {k: 'castle', id: 'burg', x: 12, y: 9, w: 2},
   ...[[2, 9], [12, 2], [6, 2], [9, 2], [16, 7], [3, 4], [9, 11], [15, 10], [15, 4], [2, 6],
-    [20, 4], [23, 5], [26, 7], [28, 10], [22, 7], [18, 12], [24, 11], [28, 14], [21, 16], [17, 15], [26, 16], [29, 13]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
+    [20, 4], [23, 5], [26, 7], [28, 10], [22, 7], [18, 12], [24, 11], [28, 14], [21, 16], [17, 15], [26, 16], [29, 13],
+    /* 1.32: neue Bäume. Immer hinten anhängen */
+    [33, 6], [36, 8], [35, 11], [33, 17], [35, 19], [28, 21], [10, 17], [12, 20], [16, 20], [9, 19]].map(([x, y], i) => ({k: 'tree', x, y, w: 1, v: i % 2}))
 ];
 /* Gebäude stehen da, wo Moritz sie hingebaut hat (S.spots). Früher gab es feste Bauplätze a–f. */
 const OLDPLOTS = {a: [10, 4], b: [7, 5], c: [11, 7], d: [14, 6], e: [5, 8], f: [7, 10]};
@@ -71,7 +73,8 @@ function rebuildObjs() {
   VOBJ = [...BASEOBJ, ...camp, ...Object.keys(S.spots).map(id => { const s = S.spots[id]; return {k: 'plot', id, x: s[0], y: s[1], w: s[2] || 1, h: s[3] || 1}; }), ...((S.folk.length || chestCount()) && !hasLager() ? [{k: 'chest', x: CHEST.x, y: CHEST.y, w: 1}] : []), ...(site ? [site] : [])];
 }
 const VDECO = [['sheep', 6, 7], ['sheep', 7, 6.6], ['sheep', 10.5, 10.4], ['bush', 11, 2.6], ['bush', 3.3, 7.4], ['bush', 13.6, 11], ['rock', 10, 6], ['rock', 6.2, 11.2],
-  ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11]];
+  ['sheep', 25, 9], ['sheep', 26, 9.5], ['bush', 21, 5.5], ['bush', 28, 11], ['bush', 19, 14.6], ['bush', 25, 15], ['rock', 22, 10], ['rock', 27, 17], ['rock', 17, 11],
+  ['sheep', 34, 9], ['sheep', 35, 8.4], ['sheep', 13, 18], ['bush', 37, 9], ['bush', 34, 20], ['bush', 9, 17.6], ['rock', 32, 13], ['rock', 15, 19]];
 /* Gebäude: Kosten in Holz, Stein und Talern. Das erste Haus ersetzt das Zelt (Stufe 2).
    size = [Breite, Tiefe] in Feldern (1.18). Ohne size: 1 x 1. Ein Haus und sein Ausbau sind gleich groß, damit der Ausbau am selben Platz geht. */
 const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b_house1', cost: {holz: 30, stein: 30, taler: 100}};
@@ -101,7 +104,7 @@ const own = k => (S.inv[k] || 0) + (S.store[k] || 0);
 
 const BUILD_TIME = 4;
 const PREVIEW = false;
-const VWROCK = [[0, 1], [16.6, 0.4], [0.3, 11.2], [32, 11], [13, 17], [25, 19], [28, 2]];
+const VWROCK = [[0, 1], [16.6, 0.4], [0.3, 11.2], [38, 14], [3, 19], [21, 22], [28, 2]];
 const VSTART = {x: 8, y: 9}, VMINE = {x: 12, y: 5};
 const ATLAS = {"grass":[0,0,256,256,1],"tree1":[258,0,192,256,8],"tree2":[0,258,192,256,8],"stump":[1538,258,192,256,1],"stump3":[1732,258,192,256,1],"b_castle":[0,516,320,256,1],"b_tower":[322,516,128,256,1],"foam":[452,516,192,192,8],"tree3":[0,774,192,192,8],"b_house1":[1538,774,128,192,1],"b_house2":[1668,774,128,192,1],"b_house3":[1798,774,128,192,1],"y_house3":[0,968,128,192,1],"cloud1":[130,968,495,157,1],"sheep":[627,968,128,128,6],"gold":[1397,968,128,128,1],"bush":[0,1162,128,128,8],"p_idle":[0,1292,128,104,8],"p_run":[1026,1292,128,104,6],"p_idle_pick":[0,1398,128,104,8],"p_run_pick":[1026,1398,128,104,6],"p_pick":[0,1504,128,104,6],"p_axe":[770,1504,128,104,6],"trader":[0,1610,128,104,8],"rock":[1026,1610,64,64,1],"wrock":[0,1716,64,64,16],"cloud4":[1026,1716,106,57,1]};
 const ART = new Image(); let artReady = false;
@@ -161,9 +164,12 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const inMine = () => S.scene === 'mine';
 
 /* ---------- Dorf: Karte, Wege, Umrechnung ---------- */
-/* Insel = alte Ellipse plus drei neue (1.15). Die alte Ellipse bleibt genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
-const VBLOBS = [[8.5, 6.5, 7.4, 5.4], [21, 8, 8, 5.5], [19, 14.5, 7, 4.5], [26.5, 13, 4.5, 5]];
-const vland = (x, y) => x >= 1 && y >= 1 && x < VW - 1 && y < VH - 1 && VBLOBS.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y) - .5) * .14 < 1);
+/* Insel = alte Ellipse, drei neue (1.15) und noch drei (1.32, zwei Drittel mehr Land). Die alten bleiben genau gleich, damit gebaute Häuser an ihrem Platz bleiben. */
+const VBLOBS115 = [[8.5, 6.5, 7.4, 5.4], [21, 8, 8, 5.5], [19, 14.5, 7, 4.5], [26.5, 13, 4.5, 5]];
+const VBLOBS = [...VBLOBS115, [32.4, 8.5, 5.7, 5.3], [29, 18, 7.6, 4.9], [13.8, 18, 7.2, 4.8]];
+const inBlobs = (blobs, w, h, x, y) => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && blobs.some(([cx, cy, rx, ry]) => ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 + (hash(x, y) - .5) * .14 < 1);
+const vland = (x, y) => inBlobs(VBLOBS, VW, VH, x, y);
+const vland115 = (x, y) => inBlobs(VBLOBS115, VW115, VH115, x, y);
 const inObj = (o, x, y) => x >= o.x && x < o.x + o.w && y <= o.y && y > o.y - (o.h || 1);
 const vobjAt = (x, y) => VOBJ.find(o => inObj(o, x, y));
 /* die Felder rund um ein Objekt (oben, unten, links, rechts), von dort aus erreicht man es */
