@@ -88,12 +88,14 @@ function stepWork(dt) {
   if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
+    if (j.make && werkFehlt(f)) { delete WT[f.id]; continue; }   /* 3.9: ohne Zutaten keine Arbeit */
     if (WT[f.id] == null) WT[f.id] = WTM[f.id] = workTime(f);
     WT[f.id] -= dt;
     if (WT[f.id] > 0) continue;
     WT[f.id] = workTime(f);
     const s = bergSuch(f);
-    if (s) { FUND[f.id] = suchFund(s); put(FUND[f.id], 1); }
+    if (j.make) werkMachen(f);
+    else if (s) { FUND[f.id] = suchFund(s); put(FUND[f.id], 1); }
     else if (f.job === 'berg') { const lv = bergLvl(f), b = bergBand(lv); WT[f.id] *= 1 + BERGSLOW * (b - 1); put('stein', 1); FUND[f.id] = Math.random() < BERGCHANCE[b] ? mineFind(b) : ''; if (FUND[f.id]) put(FUND[f.id], 1); }
     WTM[f.id] = WT[f.id];
     if (j.food) { S.food += j.food; zaehle('essen', 'g', j.food); S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
@@ -119,8 +121,9 @@ function lieferung(f) {
   if (!working(f)) return null;
   const j = JOBS[f.job];
   if (!j.every) return stand('taler', PAYDAY - S.payT, PAYDAY);
+  if (j.make && werkFehlt(f)) return null;
   const dauer = WT[f.id] == null ? workTime(f) : WTM[f.id];
-  return stand(j.food ? 'essen' : f.job === 'holz' ? 'holz' : bergSuch(f) || 'stein', WT[f.id] == null ? dauer : WT[f.id], dauer);
+  return stand(j.make ? produktVon(f) : j.food ? 'essen' : f.job === 'holz' ? 'holz' : bergSuch(f) || 'stein', WT[f.id] == null ? dauer : WT[f.id], dauer);
 }
 function drawRing(x, y, r, l) {
   const c = RINGS[l.art].c;
@@ -164,7 +167,7 @@ function workPop(f) {
   const o = dropObj();
   if (inMine() || !o) return;
   const [px, py] = objFoot(o);
-  ipop(px, py - TS * (hasLager() ? 2 : 1.2), f.job === 'holz' ? '+1 Holz' : bergSuch(f) && FUND[f.id] ? '+1 ' + wareName(FUND[f.id]) : '+1 Stein' + (FUND[f.id] === 'lehm' ? ' +1 Lehm' : ''), '#e0b07a');
+  ipop(px, py - TS * (hasLager() ? 2 : 1.2), JOBS[f.job].make ? '+1 ' + wareName(FUND[f.id]) : f.job === 'holz' ? '+1 Holz' : bergSuch(f) && FUND[f.id] ? '+1 ' + wareName(FUND[f.id]) : '+1 Stein' + (FUND[f.id] === 'lehm' ? ' +1 Lehm' : ''), '#e0b07a');
 }
 /* ---------- 2.10 Händlergehilfe verkauft echte Ware ----------
    Am Zahltag verkauft jeder arbeitende Gehilfe bis zu JOBS.handel.sell Sachen (Meister und fröhliche mehr), erst aus der Kiste,
@@ -191,10 +194,10 @@ const lagerHas = k => !hasLager() ? 0 : k === 'holz' ? S.wood : k === 'stein' ? 
 const haendlerCap = f => Math.max(1, Math.round(JOBS.handel.sell / pace(f)));
 /* Was die Gehilfen zusammen verkaufen dürfen: [[ding, Anzahl]], teuerste zuerst */
 function zumVerkauf() {
-  const a = auftrag(), out = [];
+  const a = auftrag(), out = [], res = reserviert();   /* 3.9: Zutaten für die Handwerker bleiben liegen */
   for (const w in WAREN) {
     if (!a[w].an) continue;
-    for (const k of WAREN[w].k) { const n = (S.chest[k] || 0) + lagerHas(k) - a[w].keep; if (n > 0) out.push([k, n]); }
+    for (const k of WAREN[w].k) { const n = (S.chest[k] || 0) + lagerHas(k) - Math.max(a[w].keep, res[k] || 0); if (n > 0) out.push([k, n]); }
   }
   return out.sort((x, y) => warePrice(y[0]) - warePrice(x[0]));
 }
@@ -278,7 +281,7 @@ function takeChest() {
 function openChest() {
   const rows = Object.keys(S.chest).map(k => {
     const m = CHESTMAT[k], it = ITEMS[k];
-    return `<div class="row">${m ? blobSvg(m[1]) : gemSvg(it.c)}<span class="nm">${S.chest[k]} × ${m ? m[0] : it.n}</span></div>`;
+    return `<div class="row">${m ? blobSvg(m[1]) : itemSvg(k)}<span class="nm">${S.chest[k]} × ${m ? m[0] : it.n}</span></div>`;
   }).join('');
   openPanel(`<h2>Ertragskiste</h2><p>Hier legen deine Bewohner ab, was sie geschafft haben. Baust du ein Lager, bringen sie alles direkt dorthin.</p>
     ${rows || '<p>Die Kiste ist leer.</p>'}${rows ? '<button class="btn wide" data-act="chest">Alles nehmen</button>' : ''}`);
@@ -313,7 +316,7 @@ function openFolkList() {
     const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
       `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
     return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergSuch(f) ? ' · sucht ' + SUCH[f.such].n : bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small>${lieferungHtml(f)}<small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
+      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergSuch(f) ? ' · sucht ' + SUCH[f.such].n : bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small>${lieferungHtml(f)}${j && j.make && working(f) && werkFehlt(f) ? '<small>' + werkFehlt(f) + '</small>' : ''}<small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
       ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
       <span class="jobs">${jobs}</span>${f.job === 'berg' ? suchButtons(f) + (bergSuch(f) ? '' : lvlButtons(f)) : ''}${f.job === 'handel' ? `<span class="jobs lvls"><small>Verkauft bis zu ${haendlerCap(f)} Sachen pro Zahltag.</small><button class="btn small" data-act="auftrag">Auftrag</button></span>` : ''}</div>`;
   }).join('');
@@ -358,7 +361,7 @@ function openAuftrag() {
   const rows = Object.keys(WAREN).map(w => {
     const ware = WAREN[w], o = a[w];
     const da = ware.k.reduce((s, k) => s + (S.chest[k] || 0) + lagerHas(k), 0);
-    const icon = ware.k.length > 1 ? gemSvg(ITEMS[ware.k[ware.k.length - 1]].c) : ITEMS[ware.k[0]] ? gemSvg(ITEMS[ware.k[0]].c) : blobSvg(CHESTMAT[ware.k[0]][1]);
+    const icon = ware.k.length > 1 ? itemSvg(ware.k[ware.k.length - 1]) : ITEMS[ware.k[0]] ? itemSvg(ware.k[0]) : blobSvg(CHESTMAT[ware.k[0]][1]);
     return `<div class="row">${icon}<span class="nm"><b>${ware.n}</b><small>Da: ${da}${ware.k.length > 1 ? ' · Behalte von jeder Sorte' : ' · Behalte'} <b>${o.keep}</b></small></span>
       <span class="sb"><button class="btn small soft" data-act="auf:${w}:-" ${o.keep ? '' : 'disabled'}>−</button><button class="btn small soft" data-act="auf:${w}:+" ${o.keep >= KEEPSTEPS[KEEPSTEPS.length - 1] ? 'disabled' : ''}>+</button>
       <button class="btn small${o.an ? '' : ' soft'}" data-act="auf:${w}:an">${o.an ? '✓ Verkaufen' : 'Nicht verkaufen'}</button></span></div>`;
@@ -384,6 +387,7 @@ function workAct(a) {
   if (c === 'lvl' && f) { setLvl(f, k); openFolkList(); return true; }
   if (c === 'such' && f) { setSuch(f, k); openFolkList(); return true; }
   if (schoolAct(a)) return true;
+  if (werkAct(a)) return true;
   if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
   if (c === 'folk' && f) { openFolk(f); return true; }
   return false;
@@ -427,7 +431,7 @@ function doWork(f, w, dt) {
   } else if (JOBS[f.job].at) {
     const o = jobHome(f);
     if (!o) { w.t = 3; return true; }
-    if (ph === 'toat') { w.ph = 'atwork'; w.t = 8 + Math.random() * 6; w.hidden = f.job === 'baecker'; w.dir = Math.sign(o.x - w.x) || w.dir; }
+    if (ph === 'toat') { w.ph = 'atwork'; w.t = 8 + Math.random() * 6; w.hidden = f.job === 'baecker' || !!JOBS[f.job].make; w.dir = Math.sign(o.x - w.x) || w.dir; }
     else if (ph === 'atwork') { w.hidden = false; w.ph = 'rest'; w.t = 1 + Math.random() * 2; }
     else { const s = nearFree(o); go(w, s[(Math.random() * s.length) | 0], 'toat'); }
   } else if (f.job === 'handel') {

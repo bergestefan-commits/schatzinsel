@@ -51,7 +51,7 @@ const hasBrunnen = () => Object.values(S.build).includes('brunnen');
 /* Wie viele Bewohner können einen Beruf haben? Berufe mit Gebäude: einer pro Gebäude */
 const jobSlots = k => JOBS[k].at ? Object.values(S.build).filter(b => b === JOBS[k].at).length : Infinity;
 const jobUsed = k => S.folk.filter(f => f.job === k).length;
-const jobShown = k => !JOBS[k].at || stageOf() >= BUILDINGS[JOBS[k].at].stage;
+const jobShown = k => !JOBS[k].at || stageOf() >= (JOBS[k].from || BUILDINGS[JOBS[k].at].stage || 1);
 
 /* ---------- Bedürfnisse und Laune ---------- */
 const NEEDS = [

@@ -30,6 +30,17 @@ function hud() {
 
 /* ---------- Fenster ---------- */
 const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3L25 14L14 25L3 14Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/><path d="M14 7L19 12" stroke="#fff" stroke-width="2" opacity=".7"/></svg>`;
+/* 3.9: Eigene Bildchen für hergestellte Ware, Schätze bleiben Rauten */
+const warenBild = (s, inhalt) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true" stroke="#2a1d12" stroke-width="2" stroke-linejoin="round">${inhalt}</svg>`;
+const goldRing = stein => `<circle cx="14" cy="17" r="7.5" fill="none" stroke-width="6.5"/><circle cx="14" cy="17" r="7.5" fill="none" stroke="#ffcc33" stroke-width="3"/><path d="M14 3L19 8L14 13L9 8Z" fill="${stein}"/>`;
+const WARENBILD = {
+  barren: '<path d="M3 21L8 10H20L25 21Z" fill="#aab4c2"/><path d="M9 13H18" stroke="#fff" opacity=".7"/>',
+  werkzeug: '<path d="M10 25L16 10" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/><path d="M8 7L20 3L24 11L19 13L18 10L10 13Z" fill="#8c96a6"/>',
+  kette: '<path d="M5 6Q7 24 14 23Q21 24 23 6" fill="none" stroke-width="5.5" stroke-linecap="round"/><path d="M5 6Q7 24 14 23Q21 24 23 6" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 1.5"/>',
+  ring: goldRing('#e0284f'), diaring: goldRing('#9ff3ff'),
+  krone: '<path d="M4 22L3 7L10 13L14 4L18 13L25 7L24 22Z" fill="#ffd84d"/><circle cx="14" cy="18" r="2.4" fill="#e0284f"/>'
+};
+const itemSvg = (k, s = 28) => WARENBILD[k] ? warenBild(s, WARENBILD[k]) : gemSvg(ITEMS[k].c, s);
 const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
 const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
@@ -41,7 +52,7 @@ function openShop() {
   /* Pro Ware: 1, 5 oder alle verkaufen */
   const sellBtns = (k, have) => `<span class="sb">${[1, 5].filter(n => n < have).map(n => `<button class="btn small" data-sell="${k}:${n}">${n}</button>`).join('')}<button class="btn small" data-sell="${k}:${have}">${have > 1 ? 'Alle' : 'Verkaufen'}</button></span>`;
   const sellRow = (icon, k, have, name, price, note) => `<div class="row">${icon}<span class="nm">${have} × ${name}${note ? `<small>${note}</small>` : ''}</span><span class="pr">je ${price} Taler</span>${sellBtns(k, have)}</div>`;
-  let sell = keys.map(k => sellRow(gemSvg(ITEMS[k].c), k, own(k), ITEMS[k].n, ITEMS[k].p, S.store[k] ? (S.store[k] === own(k) ? 'Im Lager' : S.store[k] + ' davon im Lager') : '')).join('');
+  let sell = keys.map(k => sellRow(itemSvg(k), k, own(k), ITEMS[k].n, ITEMS[k].p, S.store[k] ? (S.store[k] === own(k) ? 'Im Lager' : S.store[k] + ' davon im Lager') : '')).join('');
   if (total && keys.length > 1) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
   if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
   if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
@@ -184,11 +195,11 @@ function openForge() {
   const next = S.pick + 1, r = FORGE[next], c = repairCost(true);
   const fix = c ? `<div class="row">${pickSvg(PICKCOL[S.pick])}<span class="nm">Reparieren<small>Hält noch ${pickLeft()} Mal. Danach wieder ${PICKDUR[S.pick]} Mal.</small></span><span class="pr">${c} Taler</span><button class="btn small" data-act="repair" ${S.money >= c ? '' : 'disabled'}>Reparieren</button></div>` : '';
   const mine = `<p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>${S.pick ? ' (hält noch ' + pickLeft() + ' Mal)' : ''}.</p>`;
-  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>${abrissKnopfVon('schmiede')}`);
+  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>${schmiedInfo()}${abrissKnopfVon('schmiede')}`);
   const ok = Object.keys(r).every(k => forgeHave(k) >= r[k]);
   const need = Object.keys(r).map(k => `<span style="color:${forgeHave(k) >= r[k] ? '#2b6e35' : '#b3342a'}">${r[k]} ${forgeName(k)}</span>`).join(' · ');
   openPanel(`<h2>Schmiede</h2>${mine}${fix}
-    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>${abrissKnopfVon('schmiede')}`);
+    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>${schmiedInfo()}${abrissKnopfVon('schmiede')}`);
 }
 function forge() {
   const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
@@ -214,7 +225,7 @@ function pickInfo() {
 
 function openLager() {
   const keys = Object.keys(ITEMS).filter(k => S.store[k]);
-  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const list = keys.map(k => `<div class="row">${itemSvg(k)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
   const n = bagCount();
   openPanel(`<h2>Lager</h2><p>Hier ist immer Platz. Der Händler kauft auch alles, was im Lager liegt.</p>
     <div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz</span></div>
@@ -231,12 +242,17 @@ function storeBag() {
 
 function openBag() {
   const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
-  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
-  const book = Object.keys(ITEMS).map(k => S.found[k]
+  const list = keys.map(k => `<div class="row">${itemSvg(k)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const book = Object.keys(ITEMS).filter(k => !ITEMS[k].ware).map(k => S.found[k]
     ? `<div class="cell">${gemSvg(ITEMS[k].c, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gefunden</small></div>`
     : `<div class="cell no">${gemSvg('#e6dccb', 34)}???<br><small>noch nicht</small></div>`).join('');
   openPanel(`<h2>Rucksack</h2><p>${BAGS[S.bag].n}: ${bagCount()} von ${cap()} Plätzen belegt.</p>${list || '<p>Noch leer.</p>'}
-    <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>${seltenBuch()}`);
+    ${werkBuch()}<h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>${seltenBuch()}`);
+}
+/* 3.9: Im Sammelbuch auch, was deine Werkstätten schon gemacht haben */
+function werkBuch() {
+  const ks = Object.keys(ITEMS).filter(k => ITEMS[k].ware && S.found[k]);
+  return ks.length ? `<h3>Selbst gemacht</h3><div class="grid">${ks.map(k => `<div class="cell">${itemSvg(k, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gemacht</small></div>`).join('')}</div>` : '';
 }
 /* Erledigte Aufgaben sind versteckt, bis man sie mit dem Knopf einblendet (gilt, bis das Spiel neu geladen wird) */
 let showDone = false;
