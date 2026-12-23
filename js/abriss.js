@@ -17,7 +17,7 @@ const abrissKnopfVon = k => abrissKnopf(Object.keys(S.build).find(id => S.build[
 for (const k of ['feld', 'fischer', 'baecker', 'brunnen']) OPEN[k] = o => openGebaeude(o.id);
 function openGebaeude(id) {
   const b = BUILDINGS[S.build[id]];
-  openPanel(`<h2>${b.n}</h2><div class="row">${bimg(b, 56)}<span class="nm">${esc(buildText(id))}</span></div>${abrissKnopf(id)}`);
+  openPanel(`<h2>${b.n}</h2><div class="row">${bimg(b, 56)}<span class="nm">${esc(buildText(id))}</span></div>${S.build[id] === 'baecker' ? baeckerInfo() : ''}${abrissKnopf(id)}`);
 }
 
 /* Die Hälfte vom Material, abgerundet. weg = was ohne Lager nicht mehr hineinpasst */

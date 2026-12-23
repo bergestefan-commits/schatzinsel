@@ -305,3 +305,11 @@ def zeige_werkstaetten():
     nachher=vorher+n*(preis-gold*wert['gold']-edel*wert['edel'])
     print(f'  {name:15s}: roh {vorher:4d} -> {nachher:4d} Taler ({n} Stück), Lohn 40')
 if __name__=='__main__': zeige_werkstaetten()
+
+# 3.9 Brot (js/werkstatt.js): Essen pro Spieltag (900 s), je 1 Bewohner pro Beruf. Die Burg-Rechnung oben nutzt nur den Bauern und bleibt gleich.
+def zeige_brot():
+  print('== 3.9 Brot, Essen pro Spieltag')
+  n=900//25
+  print(f'  vorher: Bauer {n} + Fischer {900//20} + Bäcker {900//15} = {n+900//20+900//15}')
+  print(f'  nachher: Bauer + Müller + Bäcker = {n*5} (Lohn {(4+5+6)*5}); Bäcker mit gekauftem Mehl: {n*5} für {n*4} Taler (Brot beim Händler: {n*5*2})')
+if __name__=='__main__': zeige_brot()

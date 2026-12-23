@@ -86,6 +86,7 @@ const dropObj = () => hasLager() ? VOBJ.find(o => o.k === 'plot' && S.build[o.id
 function stepWork(dt) {
   chestToLager();
   if (!$('#panel').hidden || !S.folk.some(f => JOBS[f.job])) return;
+  brotStart();
   for (const f of S.folk) {
     const j = JOBS[f.job]; if (!working(f) || !j.every) continue;
     if (j.make && werkFehlt(f)) { delete WT[f.id]; continue; }   /* 3.9: ohne Zutaten keine Arbeit */
@@ -98,6 +99,7 @@ function stepWork(dt) {
     else if (s) { FUND[f.id] = suchFund(s); put(FUND[f.id], 1); }
     else if (f.job === 'berg') { const lv = bergLvl(f), b = bergBand(lv); WT[f.id] *= 1 + BERGSLOW * (b - 1); put('stein', 1); FUND[f.id] = Math.random() < BERGCHANCE[b] ? mineFind(b) : ''; if (FUND[f.id]) put(FUND[f.id], 1); }
     WTM[f.id] = WT[f.id];
+    if (f.job === 'bauer' && ketteAn()) { ernteGetreide(f); dirty = true; continue; }
     if (j.food) { S.food += j.food; zaehle('essen', 'g', j.food); S.stats.food = (S.stats.food || 0) + j.food; foodPop(f, j); dirty = true; continue; }
     if (f.job === 'holz') put('holz', 1);
     workPop(f); dirty = true;
@@ -123,7 +125,7 @@ function lieferung(f) {
   if (!j.every) return stand('taler', PAYDAY - S.payT, PAYDAY);
   if (j.make && werkFehlt(f)) return null;
   const dauer = WT[f.id] == null ? workTime(f) : WTM[f.id];
-  return stand(j.make ? produktVon(f) : j.food ? 'essen' : f.job === 'holz' ? 'holz' : bergSuch(f) || 'stein', WT[f.id] == null ? dauer : WT[f.id], dauer);
+  return stand(j.make ? produktVon(f) : f.job === 'bauer' && ketteAn() ? 'getreide' : j.food ? 'essen' : f.job === 'holz' ? 'holz' : bergSuch(f) || 'stein', WT[f.id] == null ? dauer : WT[f.id], dauer);
 }
 function drawRing(x, y, r, l) {
   const c = RINGS[l.art].c;
@@ -165,7 +167,7 @@ function lieferungHtml(f) {
 /* Kleine Anzeige über der Kiste (oder dem Lager), wenn etwas hineinkommt */
 function workPop(f) {
   const o = dropObj();
-  if (inMine() || !o) return;
+  if (inMine() || !o || f.job === 'mueller') return;   /* der Müller zeigt sein Mehl an der Mühle */
   const [px, py] = objFoot(o);
   ipop(px, py - TS * (hasLager() ? 2 : 1.2), JOBS[f.job].make ? '+1 ' + wareName(FUND[f.id]) : f.job === 'holz' ? '+1 Holz' : bergSuch(f) && FUND[f.id] ? '+1 ' + wareName(FUND[f.id]) : '+1 Stein' + (FUND[f.id] === 'lehm' ? ' +1 Lehm' : ''), '#e0b07a');
 }
@@ -431,6 +433,14 @@ function doWork(f, w, dt) {
   } else if (JOBS[f.job].at) {
     const o = jobHome(f);
     if (!o) { w.t = 3; return true; }
+    /* 3.9: Der Bäcker holt Wasser am Brunnen und trägt es in die Bäckerei */
+    if (f.job === 'baecker') {
+      const b = hasBrunnen() && VOBJ.find(v => builtAt(v) === 'brunnen');
+      if (b && (ph === 'start' || ph === 'rest')) { const s = nearFree(b); go(w, s[(Math.random() * s.length) | 0], 'towell'); return true; }
+      if (ph === 'towell') { w.ph = 'water'; w.t = 1.5; return true; }
+      if (ph === 'atwork') w.wasser = false;
+      if (ph === 'water') w.wasser = true;
+    }
     if (ph === 'toat') { w.ph = 'atwork'; w.t = 8 + Math.random() * 6; w.hidden = f.job === 'baecker' || !!JOBS[f.job].make; w.dir = Math.sign(o.x - w.x) || w.dir; }
     else if (ph === 'atwork') { w.hidden = false; w.ph = 'rest'; w.t = 1 + Math.random() * 2; }
     else { const s = nearFree(o); go(w, s[(Math.random() * s.length) | 0], 'toat'); }
@@ -440,8 +450,14 @@ function doWork(f, w, dt) {
   }
   return true;
 }
+function drawEimer(x, y, sc) {
+  g.lineWidth = 2; g.strokeStyle = INK; g.fillStyle = '#9b6a3c';
+  g.beginPath(); g.moveTo(x - 8 * sc, y - 6 * sc); g.lineTo(x + 8 * sc, y - 6 * sc); g.lineTo(x + 6 * sc, y + 6 * sc); g.lineTo(x - 6 * sc, y + 6 * sc); g.closePath(); g.fill(); g.stroke();
+  g.fillStyle = '#4fb8d6'; g.beginPath(); g.ellipse(x, y - 6 * sc, 7 * sc, 2.5 * sc, 0, 0, Math.PI * 2); g.fill(); g.stroke();
+}
 /* Was der Bewohner gerade trägt (über dem Kopf) */
 function drawCarry(f, w, px, py, sc) {
+  if (w.ph === 'toat' && w.wasser) return drawEimer(px, py - TS * .92 + Math.sin(w.walk * 12) * 1.5, sc);
   if (w.ph !== 'tochest') return;
   const c = f.job === 'holz' ? '#a8743f' : '#8d8478', y = py - TS * .92 + Math.sin(w.walk * 12) * 1.5;
   g.lineWidth = 2; g.strokeStyle = INK; g.fillStyle = c;
