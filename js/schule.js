@@ -2,7 +2,8 @@
    Lernen kostet LEARN_COST Taler und dauert LEARN_TIME Sekunden Spielzeit; so lange arbeitet der Bewohner nicht und bekommt kein Gehalt.
    Meister schaffen das 1,5-Fache (in jedem Beruf) und bekommen die Hälfte mehr Gehalt. Ab Stufe 4 möchte jeder Bewohner einmal lernen (Bedürfnis).
    Gespeichert: f.skill (1 = Meister), f.learn (Sekunden, die noch fehlen). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
-const LEARN_COST = 20, LEARN_TIME = PREVIEW ? 20 : 120;
+/* 3.9: Ausbildung teurer (vorher 20). Ein Meister verdient das in etwa 3 Spieltagen wieder herein. */
+const LEARN_COST = 150, LEARN_TIME = PREVIEW ? 20 : 120;
 BUILDINGS.schule = {n: 'Schule', d: 'Hier lernen deine Bewohner. Danach sind sie Meister und schaffen mehr.', spr: 'b_house2', tint: 'rgba(250,215,90,.38)', label: 'Schule', art: 'eine', size: [2, 2], stage: 4, once: true, cost: {holz: 40, stein: 60, ziegel: 30, taler: 400}};
 OPEN.schule = () => openSchool();
 const hasSchule = () => Object.values(S.build).includes('schule');
@@ -35,7 +36,7 @@ function openSchool() {
 }
 function learn(f) {
   if (!f || f.skill || f.learn || S.money < LEARN_COST) return;
-  S.money -= LEARN_COST; buche('schule', LEARN_COST); f.learn = LEARN_TIME; delete WT[f.id]; dirty = true;
+  S.money -= LEARN_COST; buche('schule', LEARN_COST); f.learn = LEARN_TIME; f.fee = LEARN_COST; delete WT[f.id]; dirty = true;
   toast(f.n + ' geht jetzt in die Schule.'); hud(); openSchool();
 }
 function schoolAct(a) {
