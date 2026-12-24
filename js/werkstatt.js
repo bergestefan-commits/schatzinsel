@@ -88,6 +88,26 @@ function reserviert() {
   return orderReserve(out);   /* 3.10 */
 }
 
+/* ---------- 3.11 Vorräte sehen ----------
+   Pro Handwerker jede Zutat: wie viel da ist, wie viel er braucht, und für wie viel es noch reicht. Nur Anzeige. */
+function bedarf(f) {
+  const z = (k, name, c, da, n, bleibt = 0) => ({k, name, c, da, n, bleibt});
+  if (f.job === 'mueller') return [z('getreide', 'Getreide', RINGS.getreide.c, S.getreide || 0, 1)];
+  if (f.job === 'baecker') return [z('mehl', 'Mehl', MATBUY.mehl.c, S.mehl || 0, 1)];
+  if (f.job === 'saeger') return [z('holz', 'Holz', CHESTMAT.holz[1], S.wood, 2, HOLZ_BLEIBT)];
+  if (f.job === 'ziegler') return [z('lehm', 'Lehm', CHESTMAT.lehm[1], S.clay, 2), z('kohle', ITEMS.kohle.n, ITEMS.kohle.c, vorrat('kohle'), 1)];
+  return Object.entries(REZEPT[produktVon(f)].z).map(([m, n]) => m === 'edel'
+    ? z('rubin', 'Edelstein', ITEMS.rubin.c, EDEL.reduce((s, e) => s + vorrat(e), 0), n)
+    : z(m, ITEMS[m].n, ITEMS[m].c, vorrat(m), n));
+}
+function vorratHtml(f) {
+  if (!JOBS[f.job] || !JOBS[f.job].make) return '';
+  const b = bedarf(f), mal = Math.min(...b.map(x => Math.floor(Math.max(0, x.da - x.bleibt) / x.n)));
+  const [je, was] = {mueller: [1, 'Mehl'], baecker: [BROTE, 'Brote'], saeger: [1, mal === 1 ? 'Brett' : 'Bretter'], ziegler: [2, 'Ziegel']}[f.job] || [1, 'Stück'];
+  const bild = x => ITEMS[x.k] ? itemSvg(x.k, 18) : `<i class="dot" style="background:${x.c}"></i>`;
+  return `<small class="vorrat">${b.map(x => `<span class="need${x.da - x.bleibt >= x.n ? '' : ' no'}">${bild(x)}${x.name}: ${x.da} da, braucht ${x.n}${x.bleibt ? ' (' + x.bleibt + ' bleiben für dich)' : ''}</span>`).join('')}<span class="reicht">${mal ? 'Reicht noch für ' + mal * je + ' ' + was + '.' : 'Gerade reicht es nicht.'}</span></small>`;
+}
+
 /* ---------- Fenster ---------- */
 function zutaten(k) {
   return Object.entries(REZEPT[k].z).map(([m, n]) => {
@@ -100,7 +120,7 @@ function werkStand(job) {
   if (!f) return `<p>Hier arbeitet noch niemand. Gib einem Bewohner den Beruf ${JOBS[job].n}!</p>`;
   if (!working(f)) return `<p>${esc(f.n)} arbeitet gerade nicht.</p>`;
   const fehlt = werkFehlt(f);
-  return `<p>Hier arbeitet ${esc(f.n)}. ${fehlt || 'Ein Stück etwa alle ' + Math.round(workTime(f)) + ' Sekunden.'}</p>`;
+  return `<p>Hier arbeitet ${esc(f.n)}. ${fehlt || 'Ein Stück etwa alle ' + Math.round(workTime(f)) + ' Sekunden.'}</p>${vorratHtml(f)}`;
 }
 function openHuette() {
   openPanel(`<h2>Eisenhütte</h2>${werkStand('huette')}
@@ -173,7 +193,7 @@ function brotStart() {
 /* Zusatz im Fenster der Bäckerei */
 function baeckerInfo() {
   const f = S.folk.find(x => x.job === 'baecker');
-  return `<p>Mehl im Vorrat: <b>${S.mehl || 0}</b>. Aus 1 Mehl und Wasser werden ${BROTE} Essen.</p>${f && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}`;
+  return `<p>Mehl im Vorrat: <b>${S.mehl || 0}</b>. Aus 1 Mehl und Wasser werden ${BROTE} Essen.</p>${f && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}${f ? vorratHtml(f) : ''}`;
 }
 function openMuehle() {
   openPanel(`<h2>Mühle</h2>${werkStand('mueller')}<p>Getreide: <b>${S.getreide || 0}</b> · Mehl: <b>${S.mehl || 0}</b></p>${abrissKnopfVon('muehle')}`);

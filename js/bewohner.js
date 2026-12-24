@@ -105,6 +105,7 @@ function openFolk(f) {
     <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : q.k === 'dach' ? 'Ich möchte wieder in einem Haus wohnen!' : '').join(' ') : ''}“</span></div>
     <p>${needsHtml(f)}</p>
     ${JOBS[f.job] && JOBS[f.job].make && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}
+    ${vorratHtml(f)}
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
