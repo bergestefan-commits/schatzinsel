@@ -51,7 +51,7 @@ function wzAct(a) {
     else if (wzNimm(f)) toast(f.n + ' arbeitet jetzt mit Werkzeug: doppelt so schnell!');
     else toast(f.n + ' wartet auf Werkzeug vom Schmied.');
   } else { delete f.wz; dirty = true; toast(f.n + ' holt sich kein neues Werkzeug mehr.'); }
-  checkTasks(); hud(); openFolkList();
+  checkTasks(); hud(); openFolk(f);
   return true;
 }
 /* Zeile in der Bewohner-Übersicht (knopf) und im Fenster eines Bewohners */
