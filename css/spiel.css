@@ -31,6 +31,9 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .btn.small{min-height:48px;font-size:17px;padding:0 14px}
 .btn.wide{width:100%;margin-top:10px}
 .btn.soft{background:#fff}
+/* 4.19 Zoom-Knöpfe am rechten Rand */
+#zoom{position:fixed;right:max(10px,env(safe-area-inset-right));top:42%;display:flex;flex-direction:column;gap:10px}
+#zoom .btn{width:52px;min-width:52px;height:52px;min-height:52px;padding:0;font-size:30px;line-height:1;opacity:.92}
 #panel{position:fixed;inset:0;background:rgba(20,12,4,.45);display:grid;place-items:center;padding:16px}
 #panel[hidden]{display:none}
 .card{position:relative;background:var(--paper);border:3px solid var(--wood);border-radius:22px;width:min(620px,100%);max-height:88vh;overflow:auto;padding:22px 22px 20px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
@@ -133,6 +136,7 @@ i.raus{background:#e0533d}
   #goal small{display:none}
   #goal i{font-size:12px}
   #toast{top:150px;font-size:17px}
+  #zoom{right:max(6px,env(safe-area-inset-right));top:38%;gap:8px}#zoom .btn{width:44px;min-width:44px;height:44px;min-height:44px;font-size:26px}
   .woche{gap:2px}.wt{min-width:0;padding:6px 0}.wt small{font-size:11px}
   #panel{padding:8px}
   .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px 14px 12px}

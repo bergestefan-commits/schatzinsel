@@ -31,6 +31,7 @@ let last = performance.now(), hudT = 0;
 function frame(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; clock += dt;
   if (picking || !S) { requestAnimationFrame(frame); return; }
+  if (zoomMine !== inMine()) resize();   /* 4.19: Dorf und Mine haben ihren eigenen Zoom */
   if ($('#panel').hidden) S.time += dt;
   if (asleep()) { if (DAY.date !== today()) wakeUp(); }
   else {

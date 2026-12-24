@@ -2,9 +2,9 @@
 /* ---------- Kamera und Eingabe ---------- */
 /* 4.17: Am Handy liegen Ziel und Knöpfe über der Mine. So weit darf man unter die letzte Reihe schieben. */
 const HANDY = matchMedia('(max-width:700px),(max-height:500px)');
-const minePlatz = () => HANDY.matches ? Math.max(0, vh - Math.min($('#goal').getBoundingClientRect().top, $('#btns').getBoundingClientRect().top)) : 0;
+const minePlatz = () => HANDY.matches ? Math.max(0, vh - Math.min($('#goal').getBoundingClientRect().top, $('#btns').getBoundingClientRect().top) / zoom) : 0;
 function clampCam() {
-  if (inMine()) { cam.x = clamp(cam.x, 0, W * T - vw); cam.y = clamp(cam.y, 0, mineH() * T - vh + minePlatz()); }
+  if (inMine()) { cam.x = clamp(cam.x, 0, W * T - vw); cam.y = clamp(cam.y, 0, Math.max(0, mineH() * T - vh + minePlatz())); }
   else {
     const ax = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : clamp(v, lo, hi);
     cam.ix = ax(cam.ix, -TS, VW * TS - vw + TS);
@@ -21,29 +21,78 @@ function snapCam() {
   if (inMine()) { cam.x = a; cam.y = b; } else { cam.ix = a; cam.iy = b; }
   clampCam();
 }
-let down = null;
-cv.addEventListener('pointerdown', e => { if (down) return; down = {id: e.pointerId, x: e.clientX, y: e.clientY, cx: inMine() ? cam.x : cam.ix, cy: inMine() ? cam.y : cam.iy, pan: false}; cv.setPointerCapture(e.pointerId); });
+/* ---------- 4.19 Zoom ----------
+   Die ganze Zeichnung wird um den Faktor zoom vergrößert: T und TS bleiben gleich, dafür ist der sichtbare Ausschnitt (vw, vh) kleiner oder größer.
+   Dorf und Mine merken sich ihren Zoom getrennt, pro Gerät. */
+const ZKEY = 'schatzinsel-zoom', ZMAX = 1.8;
+let ZOOM = {dorf: 1, mine: 1}, zoom = 1, zoomMine = false;
+try { Object.assign(ZOOM, JSON.parse(localStorage.getItem(ZKEY) || '{}')); } catch (e) {}
+/* So weit heraus: im Dorf bis die ganze Insel zu sehen ist, in der Mine bis zur Hälfte */
+const zoomMin = () => zoomMine ? .5 : clamp(Math.min(innerWidth / ((VW + 2) * TS), innerHeight / ((VH + 7) * TS)), .2, 1);
+function setView() {
+  zoomMine = !!S && inMine();
+  T = Math.round(clamp(innerHeight / 13, 40, 64));
+  TS = Math.round(clamp(Math.min(innerWidth / 17, innerHeight / 12), 44, 80));
+  zoom = clamp(+ZOOM[zoomMine ? 'mine' : 'dorf'] || 1, zoomMin(), ZMAX);
+  const d = window.devicePixelRatio || 1;
+  dpr = d * zoom; vw = innerWidth / zoom; vh = innerHeight / zoom;
+  const w = Math.round(innerWidth * d), h = Math.round(innerHeight * d);
+  if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.imageSmoothingEnabled = false;
+  $('#zIn').disabled = zoom >= ZMAX - .001; $('#zOut').disabled = zoom <= zoomMin() + .001;
+}
+const camPos = () => inMine() ? [cam.x, cam.y] : [cam.ix, cam.iy];
+function camSet(x, y) { if (inMine()) { cam.x = x; cam.y = y; } else { cam.ix = x; cam.iy = y; } clampCam(); }
+/* Zoomen, sodass der Kartenpunkt (wx, wy) unter der Bildschirmstelle (px, py) liegt */
+function zoomTo(z, px, py, wx, wy) {
+  ZOOM[zoomMine ? 'mine' : 'dorf'] = clamp(z, zoomMin(), ZMAX); setView(); camSet(wx - px / zoom, wy - py / zoom);
+}
+const zoomSave = () => { try { localStorage.setItem(ZKEY, JSON.stringify(ZOOM)); } catch (e) {} };
+function zoomStep(f, px = innerWidth / 2, py = innerHeight / 2) {
+  if (!S) return;
+  const [x, y] = camPos(), follow = cam.follow;
+  zoomTo(zoom * f, px, py, x + px / zoom, y + py / zoom);
+  if (follow) snapCam();
+  zoomSave();
+}
+$('#zIn').addEventListener('click', () => zoomStep(1.35));
+$('#zOut').addEventListener('click', () => zoomStep(1 / 1.35));
+cv.addEventListener('wheel', e => { e.preventDefault(); zoomStep(Math.exp(-clamp(e.deltaY, -100, 100) * .002), e.clientX, e.clientY); }, {passive: false});
+
+let down = null, pinch = null;
+const finger = new Map();
+const zwei = () => { const [a, b] = [...finger.values()]; return {d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2}; };
+cv.addEventListener('pointerdown', e => {
+  if (e.isPrimary) { finger.clear(); down = null; pinch = null; }   /* verlorene Finger vergessen */
+  finger.set(e.pointerId, {x: e.clientX, y: e.clientY}); cv.setPointerCapture(e.pointerId);
+  if (finger.size === 2 && S) {   /* zweiter Finger: zoomen statt tippen */
+    const m = zwei(), [x, y] = camPos();
+    pinch = {d: m.d, z: zoom, wx: x + m.x / zoom, wy: y + m.y / zoom}; down = null; cam.follow = false; return;
+  }
+  if (finger.size === 1) down = {id: e.pointerId, x: e.clientX, y: e.clientY, cx: camPos()[0], cy: camPos()[1], pan: false};
+});
 cv.addEventListener('pointermove', e => {
+  const p = finger.get(e.pointerId);
+  if (p) { p.x = e.clientX; p.y = e.clientY; }
+  if (pinch) { if (finger.size >= 2) { const m = zwei(); zoomTo(pinch.z * m.d / pinch.d, m.x, m.y, pinch.wx, pinch.wy); } return; }
   /* 1.20: mit Maus oder Stift ohne Drücken: Umriss folgt dem Zeiger, grün oder rot */
-  if (!down) { if (e.pointerType !== 'touch' && buildMode && !inMine() && !site) ghost = {...footAt((e.clientX + cam.ix) / TS, (e.clientY + cam.iy) / TS), until: Infinity}; return; }
+  if (!down) { if (!finger.size && e.pointerType !== 'touch' && buildMode && !inMine() && !site) ghost = {...footAt((e.clientX / zoom + cam.ix) / TS, (e.clientY / zoom + cam.iy) / TS), until: Infinity}; return; }
   if (e.pointerId !== down.id) return;
   const dx = e.clientX - down.x, dy = e.clientY - down.y;
   if (!down.pan && Math.hypot(dx, dy) > 12) { down.pan = true; cam.follow = false; }
-  if (down.pan) { if (inMine()) { cam.x = down.cx - dx; cam.y = down.cy - dy; } else { cam.ix = down.cx - dx; cam.iy = down.cy - dy; } clampCam(); }
+  if (down.pan) camSet(down.cx - dx / zoom, down.cy - dy / zoom);
 });
-cv.addEventListener('pointerup', e => { if (down && e.pointerId === down.id) { if (!down.pan && !asleep()) (inMine() ? tapMine : tapVillage)(e.clientX, e.clientY); down = null; } });
-cv.addEventListener('pointercancel', () => { down = null; });
+/* Nach dem Zoomen zählt der letzte Finger nicht als Tipp: erst wenn alle oben sind, geht es normal weiter */
+function fingerWeg(e) {
+  finger.delete(e.pointerId);
+  if (pinch && !finger.size) { pinch = null; zoomSave(); }
+}
+cv.addEventListener('pointerup', e => { fingerWeg(e); if (down && e.pointerId === down.id) { if (!down.pan && !asleep()) (inMine() ? tapMine : tapVillage)(e.clientX / zoom, e.clientY / zoom); down = null; } });
+cv.addEventListener('pointercancel', e => { fingerWeg(e); down = null; });
 cv.addEventListener('pointerleave', () => { if (ghost && ghost.until === Infinity) ghost = null; });
 
-function resize() {
-  dpr = window.devicePixelRatio || 1; vw = innerWidth; vh = innerHeight;
-  cv.width = Math.round(vw * dpr); cv.height = Math.round(vh * dpr);
-  g.setTransform(dpr, 0, 0, dpr, 0, 0);
-  T = Math.round(clamp(vh / 13, 40, 64));
-  TS = Math.round(clamp(Math.min(vw / 17, vh / 12), 44, 80));
-  g.imageSmoothingEnabled = false;
-  snapCam();
-}
+function resize() { setView(); snapCam(); }
 addEventListener('resize', resize);
 
 /* ---------- Spielschleife ---------- */

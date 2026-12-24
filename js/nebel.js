@@ -98,7 +98,7 @@ function drawFund(f, sc) {
   }
 }
 /* Nebel zeichnen: ein Pixel pro Feld, weich vergrößert, darüber langsam ziehende Wolken (Tiny Swords) */
-const FOGM = 5, fogCv = document.createElement('canvas');
+const FOGM = 40, fogCv = document.createElement('canvas');   /* 4.19: breiter Rand, damit auch ganz herausgezoomt keine Kante im Nebel entsteht */
 function fogImage() {
   if (fogDrawn === fogVer) return;
   fogDrawn = fogVer;
