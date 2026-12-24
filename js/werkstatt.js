@@ -85,6 +85,7 @@ function reserviert() {
     const p = rezeptPlan(k);
     for (const [m, n] of Object.entries(p.nimm)) out[m] = (out[m] || 0) + n;
   }
+  const wz = wzReserve(); if (wz) out.werkzeug = (out.werkzeug || 0) + wz;   /* 2.9 */
   return orderReserve(out);   /* 3.10 */
 }
 
@@ -135,7 +136,7 @@ function openGoldschmiede() {
 /* Zusatz im Fenster der Schmiede (erst nach der Burg) */
 function schmiedInfo() {
   if (stageOf() < JOBS.schmied.from) return '';
-  return `<h3>Werkzeug</h3>${werkStand('schmied')}<div class="row">${itemSvg('werkzeug')}<span class="nm"><b>Werkzeug</b><small>${zutaten('werkzeug')}</small><small>Da: ${vorrat('werkzeug')}</small></span><span class="pr">je ${ITEMS.werkzeug.p} Taler</span></div>`;
+  return `<h3>Werkzeug</h3>${werkStand('schmied')}<div class="row">${itemSvg('werkzeug')}<span class="nm"><b>Werkzeug</b><small>${zutaten('werkzeug')}</small><small>Da: ${vorrat('werkzeug')}</small></span><span class="pr">je ${ITEMS.werkzeug.p} Taler</span></div><p>Mit Werkzeug arbeiten Holzfäller, Bergleute und Bauern doppelt so schnell. Gib es ihnen unter „Bewohner“.</p>`;
 }
 OPEN.eisenhuette = () => openHuette();
 OPEN.goldschmiede = () => openGoldschmiede();

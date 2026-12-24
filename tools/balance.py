@@ -344,3 +344,13 @@ def zeige_hafen():
   for n,k in stufen.items():
     print(f'  {n:6s} {k}: Bretter {k["bretter"]/30:3.1f} Tage (1 Säger, 2 Holzfäller), mit gekauften Brettern +{k["bretter"]*6} Taler')
 if __name__=='__main__': zeige_hafen()
+
+# 2.9 Werkzeug für Bewohner (js/werkzeug.js): erst mit dem Schmied, also nach der Burg – der Weg zur Burg bleibt gleich.
+# Mit Werkzeug doppelt so schnell, ein Werkzeug hält 900 s (ein Spieltag). Gezeigt: Mehrertrag pro Spieltag gegen den Verkaufswert.
+def zeige_werkzeug():
+  bb=5; finds=sum(900/30/(1+.15*(b-1))/bb*W127['treasure_by_band'][b]*band_ev(W127,b)[0] for b in range(1,bb+1))
+  print('== 2.9 Werkzeug, Mehrertrag pro Werkzeug (Händlerpreis); verkauft bringt es 100 Taler')
+  for n,v in (('Bergmann alles',finds),('Bergmann Eisen',900//40*6),('Bergmann Gold',900//150*20),('Bergmann Edelsteine',900//300*52),('Holzfäller (Holz 1–3)',900//20)):
+    print(f'  {n:22s} +{v:3.0f} Taler')
+  print(f'  Zutaten je Werkzeug: 4 Eisenerz, 3 Kohle. Schmiede und Eisenhütte schaffen {900//120} Werkzeuge pro Spieltag.')
+if __name__=='__main__': zeige_werkzeug()
