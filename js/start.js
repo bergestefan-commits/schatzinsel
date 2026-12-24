@@ -1,7 +1,7 @@
 /* Schatzinsel – Bild zusammensetzen, Spielschleife und Start. Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 function draw() {
   g.clearRect(0, 0, vw, vh);
-  if (inMine()) drawMine(); else drawVillage();
+  if (inMine()) { if (HANDY.matches) { g.fillStyle = '#1a2032'; g.fillRect(0, 0, vw, vh); } drawMine(); } else drawVillage();
   for (const p of parts) {
     g.globalAlpha = clamp(p.life * 2, 0, 1); g.fillStyle = p.c;
     if (p.scr) g.fillRect(vw / 2 + p.x * 40, vh * .5 + p.y * 40, 8, 8);
