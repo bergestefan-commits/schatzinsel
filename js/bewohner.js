@@ -63,7 +63,7 @@ function stepFolk(dt) {
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w) continue;
     if (w.path.length) { const sd = w.path[0][0] - w.fx; if (Math.abs(sd) > .01) w.dir = Math.sign(sd); stepWalker(w, dt, w.job ? 2.4 : 1.8); }
-    else if (festOn() ? festWalk(f, w) : doWork(f, w, dt)) continue;
+    else if (festOn() ? (w.warte = null, festWalk(f, w)) : warteSteht(f, w, dt) || doWork(f, w, dt)) continue;
     else if ((w.wait -= dt) < 0) { w.wait = 2 + Math.random() * 5; wander(f, w); }
   }
 }
@@ -104,6 +104,7 @@ function openFolk(f) {
   openPanel(`<h2>${esc(f.n)}</h2>
     <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : q.k === 'dach' ? 'Ich möchte wieder in einem Haus wohnen!' : '').join(' ') : ''}“</span></div>
     <p>${needsHtml(f)}</p>
+    ${JOBS[f.job] && JOBS[f.job].make && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
@@ -129,7 +130,7 @@ function folkAct(a) {
 function folkAt(sx, sy) {
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w || w.hidden) continue;
-    const [px, py] = vC(w.fx, w.fy);
+    const [px, py] = vC(w.fx + warteOrt(f, w).dx, w.fy);
     if (Math.abs(sx - px) < TS * .42 && sy > py - TS * 1.05 && sy < py + TS * .1) return f;
   }
   return null;
@@ -179,17 +180,17 @@ function folkImg(look, w) {
   return `<img src="${folkUrls[look]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
 function drawFolk(f, w, sc) {
-  const [px, py] = vC(w.fx, w.fy), walking = w.path.length > 0, s = sc * .9;
+  const [px, py] = vC(w.fx + warteOrt(f, w).dx, w.fy), walking = w.path.length > 0, s = sc * .9;
   if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
   else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook('p_pick', clock * 6 + f.look, px, py - TS * .08, w.dir, s, f.look);
   else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
   drawCarry(f, w, px, py, s);
-  if (f.pause) { g.font = `600 ${Math.round(TS * .17)}px Fredoka, system-ui`; g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.strokeStyle = 'rgba(30,18,8,.7)'; g.lineWidth = 3; g.strokeText('Pause', px, py - TS * 1.27); g.fillText('Pause', px, py - TS * 1.27); }
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
   if (f.skill) { const tw = g.measureText(f.n).width; g.fillStyle = '#ffcc33'; g.strokeText('★', px - tw / 2 - TS * .14, py - TS * 1.05); g.fillText('★', px - tw / 2 - TS * .14, py - TS * 1.05); }
   drawNeedBubble(f, px, py, s);
+  drawWarteBlase(f, w, px, py);
   const l = !festOn() && lieferung(f);
   if (l) drawRing(px, py - TS * 1.34, TS * .15, l);   /* 2.25 */
 }
