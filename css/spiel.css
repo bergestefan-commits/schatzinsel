@@ -112,6 +112,19 @@ i.raus{background:#e0533d}
 .dt small{font-size:13px;color:#6e5a44;text-align:right}
 .dt b,.dt .leer{text-align:right}
 .wb i{display:block;width:38%;max-width:20px;border-radius:5px 5px 0 0;min-height:0}
+/* 4.10 Knopfbilder: Bild oben, Wort darunter, auf allen Geräten (Handy: kleiner, siehe 4.17) */
+#btns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;min-height:68px;padding:4px 10px 3px;font-size:15px;line-height:1.1}
+#btns .btn[hidden]{display:none}
+#btns .btn::before{content:'';width:38px;height:38px;flex:none;background:center/contain no-repeat}
+#btns [data-open="bag"]::before{background-image:url(../grafik/stil/ui_bag.png)}
+#btns [data-open="tasks"]::before{background-image:url(../grafik/stil/ui_tasks.png)}
+#btns [data-open="dorf"]::before{background-image:url(../grafik/stil/ui_dorf.png)}
+#btns [data-open="bau"]::before{background-image:url(../grafik/stil/ui_bau.png)}
+#btns [data-open="folk"]::before{background-image:url(../grafik/stil/ui_folk.png)}
+#btns [data-open="menu"]::before{background-image:url(../grafik/stil/ui_menu.png)}
+#btns [data-open="who"]::before{background-image:url(../grafik/stil/ui_who.png)}
+/* Hochkant (iPad): das Ziel über die Knöpfe, sonst liegen sie darauf */
+@media (orientation:portrait) and (min-width:701px){#goal{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 82px)}}
 /* 4.17 Kompakte Ansicht fürs Handy (schmal hochkant oder niedrig quer). Das iPad bleibt wie oben. */
 @media (max-width:700px),(max-height:500px){
   #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;gap:5px}
@@ -121,17 +134,10 @@ i.raus{background:#e0533d}
   .chip .dur{width:26px}
   #hPickC{border-radius:0;width:19px;height:19px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat}
   #btns{left:6px;right:6px;bottom:max(8px,env(safe-area-inset-bottom));gap:5px;justify-content:center}
-  #btns .btn{flex:1 1 0;max-width:66px;min-height:58px;padding:3px 0 2px;border-radius:13px;font-size:11px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:hidden;white-space:nowrap}
+  #btns .btn{flex:1 1 0;min-width:0;max-width:66px;min-height:58px;padding:3px 0 2px;border-radius:13px;font-size:11px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:hidden;white-space:nowrap}
   #btns #btnWho{white-space:normal}
   #btns .btn[hidden]{display:none}
-  #btns .btn::before{content:'';width:32px;height:32px;flex:none;background:center/contain no-repeat}
-  #btns [data-open="bag"]::before{background-image:url(../grafik/stil/ui_bag.png)}
-  #btns [data-open="tasks"]::before{background-image:url(../grafik/stil/ui_tasks.png)}
-  #btns [data-open="dorf"]::before{background-image:url(../grafik/stil/ui_dorf.png)}
-  #btns [data-open="bau"]::before{background-image:url(../grafik/stil/ui_bau.png)}
-  #btns [data-open="folk"]::before{background-image:url(../grafik/stil/ui_folk.png)}
-  #btns [data-open="menu"]::before{background-image:url(../grafik/stil/ui_menu.png)}
-  #btns [data-open="who"]::before{background-image:url(../grafik/stil/ui_who.png)}
+  #btns .btn::before{width:32px;height:32px}
   #goal{left:6px;right:6px;max-width:none;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px);font-size:15px;padding:5px 10px 6px;border-radius:13px}
   #goal small{display:none}
   #goal i{font-size:12px}
