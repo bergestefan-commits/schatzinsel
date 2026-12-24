@@ -12,6 +12,9 @@ for (const k of FIG) {
 const XMAS = new Date() < new Date(2027, 0, 1);
 if (XMAS) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/fig_weihnachtsmann.png?v=1'; STIL.fig_weihnachtsmann = im; }
 const figSpieler = () => XMAS && STIL.fig_weihnachtsmann.ok ? STIL.fig_weihnachtsmann : STIL.fig_spieler;
+/* 6.23 Sense für den Bauern (tools/sense.py). Nicht in FIG: fehlt das Bild, arbeitet er wie bisher mit der Hacke. */
+{ const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/fig_sense.png?v=1'; STIL.fig_sense = im; }
+const SENSE_B = .8, SENSE_GRIFF = [.11, .9];   /* Breite im Verhältnis zur Figurhöhe; Griffpunkt unten am Stiel */
 const figOk = () => NEU && FIG.every(k => STIL[k].ok);
 /* Größe in Spielpixeln (bei sc = 1): die größte Figur (170 px im Bild) wird FIG_H hoch, die anderen im gleichen Maßstab */
 const FIG_H = 72, FIG_PX = 170, TOOL_H = .46;
@@ -56,7 +59,7 @@ function figSwing(p) {
 }
 
 /* Eine Figur zeichnen. im = Bild, Fuß bei (x, y), dir < 0 schaut nach links.
-   mode: 'idle' (atmen), 'run' (hüpfen), 'swing' (Werkzeug schwingen), 'hold' (Werkzeug auf der Schulter). ph = Phase 0..1 */
+   mode: 'idle' (atmen), 'run' (hüpfen), 'swing' (Werkzeug schwingen), 'mow' (mähen), 'hold' (Werkzeug auf der Schulter). ph = Phase 0..1 */
 function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
   const h = FIG_H * sc * im.height / FIG_PX, w = h * im.width / im.height;
   let bob = 0, tilt = 0, sx = 1, sy = 1, ang = 0;
@@ -68,6 +71,12 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
     ang = figSwing(ph);
     tilt = ang > 0 ? ang / 65 * .1 : ang / 110 * .05;  /* beim Zuschlagen nach vorn lehnen, beim Ausholen leicht zurück */
     const hit = ph > .66 && ph < .76 ? 1 : 0; sy = 1 - hit * .04; sx = 1 + hit * .03;
+  } else if (mode === 'mow') {
+    const e = t => t * t * (3 - 2 * t);
+    const zug = ph < .6 ? 1 - e(ph / .6) : e((ph - .6) / .4);  /* 0 = weit vorne (ausgeholt), 1 = durchgezogen */
+    /* erst langsam nach vorne führen (ph 0..0,6), dann kräftig durchziehen */
+    ang = 56 + 30 * zug;
+    tilt = .11 - .07 * zug; sy = 1 - .02 * zug;
   } else {
     const b = Math.sin(clock * 2.6 + seed * 1.7);
     sy = 1 + b * .018; sx = 1 - b * .012;
@@ -85,15 +94,22 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
     g.save(); g.translate(-w / 2 + w * (HAND[0] - k * .4), -h + h * (HAND[1] - k * .32)); g.rotate(ang * Math.PI / 180);
     g.drawImage(t, -tw * GRIFF[0], -th * GRIFF[1], tw, th); g.restore();
   };
+  /* Sense: beide Fäuste tief vor dem Bauch, das Blatt streicht knapp über den Boden */
+  const drawSense = () => {
+    const t = STIL.fig_sense, tw = h * SENSE_B, th = tw * t.height / t.width;
+    const zug = (ang - 56) / 30;
+    g.save(); g.translate(w * (.34 - .22 * zug), -h * .43); g.rotate(ang * Math.PI / 180);
+    g.drawImage(t, -tw * SENSE_GRIFF[0], -th * SENSE_GRIFF[1], tw, th); g.restore();
+  };
   if (tool && behind) drawTool();
   g.drawImage(im, -w / 2, -h, w, h);
-  if (tool && !behind) drawTool();
+  if (tool === 'fig_sense') drawSense(); else if (tool && !behind) drawTool();
   g.imageSmoothingEnabled = false;
   g.restore();
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
-  p_pick: ['swing', 6, 'fig_hacke'], p_axe: ['swing', 6, 'fig_axt'], trader: ['idle', 8]};
+  p_pick: ['swing', 6, 'fig_hacke'], p_axe: ['swing', 6, 'fig_axt'], p_sense: ['mow', 6, 'fig_sense'], trader: ['idle', 8]};
 function figShadow(x, y, sc) {
   if (SCHATTEN) return;
   g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill();
