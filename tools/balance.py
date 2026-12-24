@@ -336,3 +336,11 @@ def zeige_bestellungen():
     c=copy.deepcopy(W39B); c['bestell']=bo; show(c,'3.10 '+n)
   print('  nach der Burg: 2 Aufträge, zusammen etwa 750 Taler Ware -> etwa 1125 Taler, +150 gegenüber dem Gehilfen, +375 gegenüber selbst verkaufen')
 if __name__=='__main__': zeige_bestellungen()
+
+# 5.6 Steg und Hafen (js/hafen.js): erst mit der Burg, der Weg zur Burg bleibt gleich. Gezeigt: Kosten und Spieltage für das Material.
+def zeige_hafen():
+  stufen=dict(Steg=dict(bretter=40,stein=20,taler=300), Hafen=dict(bretter=40,stein=80,ziegel=40,taler=1000))
+  print('== 5.6 Steg und Hafen (nach der Burg)')
+  for n,k in stufen.items():
+    print(f'  {n:6s} {k}: Bretter {k["bretter"]/30:3.1f} Tage (1 Säger, 2 Holzfäller), mit gekauften Brettern +{k["bretter"]*6} Taler')
+if __name__=='__main__': zeige_hafen()

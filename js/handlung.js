@@ -85,6 +85,7 @@ function tapVillage(sx, sy) {
   if (site) { site = null; rebuildObjs(); }
   if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
   if (shipTap(sx, sy)) return;
+  if (hafenTap(sx, sy)) return;   /* 5.6 */
   /* Bau-Modus: helle Felder gehen vor (Dächer davor verdecken sie sonst). Das Gebäude kommt ganz an den Platz, der zum Feld passt; Moritz läuft hin und baut dort. */
   if (buildMode) {
     const fx = (sx + cam.ix) / TS, fy = (sy + cam.iy) / TS, at = okSpots.has(Math.floor(fx) + ',' + Math.floor(fy)) && anchorAt(fx, fy), [w, h] = bsize(buildMode);
@@ -146,6 +147,7 @@ function startVAct(a) {
   if (d) VP.dir = Math.sign(d);
   if (a.type === 'trader') return openShop();
   if (a.type === 'ship') return openOrders();
+  if (a.type === 'hafen') return openHafen();   /* 5.6 */
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();

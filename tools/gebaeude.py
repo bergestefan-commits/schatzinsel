@@ -18,6 +18,7 @@ SHEETS = {
     'werkstaetten': [('lager', 220), ('ziegelei', 240), ('schmiede', 230), ('fischer', 220), ('baecker', 240), ('brunnen', 190)],
     'dinge': [('feld', 140), ('mine', 190), ('geruest', 240), ('kiste', 80), ('truhe', 90), ('boot', 170), ('bauplatz', 170)],
     'werkstaetten39': [('goldschmiede', 240), ('eisenhuette', 250), ('muehle', 280), ('saegewerk', 230)],
+    'hafen': [('steg', 220), ('hafen', 420)],
     'deko': [('d_fahnen', 180), ('d_garten', 110), ('d_ritter', 170), ('d_brunnen', 160), ('d_statue', 200), ('d_pokal', 160)],
     'burg': [('burg1', 120), ('burg2', 240), ('burg3', 420), ('burg4', 440)],
 }

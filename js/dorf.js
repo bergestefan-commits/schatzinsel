@@ -172,13 +172,14 @@ function drawVillage() {
   if (BOAT) items.push({boat: true, d: BOAT.y});
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
   items.push({me: true, d: VP.fy + .99});
-  items.push(...dekoItems());
+  items.push(...dekoItems(), ...hafenItems());
   items.sort((a, b) => a.d - b.d);
   drawGroundShade(items); drawSpots();
   for (const it of items) {
     if (it.o) { drawVObj(it.o); objTufts(it.o); continue; }
     if (it.folk) { drawFolk(it.folk, it.w, sc); continue; }
     if (it.zier) { drawDeko(it, sc); continue; }
+    if (it.hafen) { drawHafen(sc); continue; }   /* 5.6 */
     if (it.boat) { drawBoat(sc); continue; }
     if (it.fund) { drawFund(it.fund, sc); continue; }
     if (it.deco) {
