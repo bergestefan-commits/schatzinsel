@@ -66,9 +66,19 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .newwho,.login{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .newwho input,.login input,.prow input,.prow select{font:500 19px Fredoka,system-ui,sans-serif;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:#fff;-webkit-user-select:text;user-select:text}
 .newwho input{flex:1;min-width:160px}.login input{flex:1;min-width:200px}
-.frow{flex-wrap:wrap}.frow .jobs{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;padding-left:68px}.frow .jobs .btn{min-height:44px;font-size:16px;padding:0 12px}
 .lbar{display:inline-block;width:90px;height:8px;margin-right:8px;border-radius:4px;background:#6b5a48;overflow:hidden;vertical-align:middle}.lbar i{display:block;height:100%}
-.frow .lvls{align-items:center;padding-top:2px}.frow .lvls small{font-size:15px;color:#6b5a48;margin-right:2px}
+/* 2.27 Bewohner: Übersicht nach Berufsgruppen, Einstellungen im Fenster des Bewohners */
+.card:has(#folkList){width:min(940px,100%)}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.fchips span{background:#fff;border:2px solid var(--line);border-radius:12px;padding:5px 12px;font-size:16px}.fchips span.no{border-color:#b3342a;color:#b3342a}
+.fgrp{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:8px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:700 20px Fredoka,system-ui,sans-serif;text-align:left}
+.fgrp small{font-size:15px;font-weight:500;color:#6e5a44}.fgrp em{margin-left:auto;font-style:normal;font-size:14px;background:#b3342a;color:#fff;border-radius:10px;padding:2px 10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.ft{display:flex;align-items:center;gap:8px;min-width:0;min-height:70px;padding:6px 8px 6px 4px;border:2px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:600 17px/1.2 Fredoka,system-ui,sans-serif;text-align:left}
+.ft.warn{border-color:#d0702e;background:#fff4e8}.ft>span{flex:1;min-width:0}.ft small{display:block;font-size:14px;font-weight:500;color:#6e5a44}.ft small.bad{color:#b3342a;font-weight:700}
+.ft .lbar{width:64px}.ft i{font-style:normal;font-size:28px;color:var(--wood)}.ft svg{vertical-align:middle}
+#folkDetail>.row{border-top:0}
+.fsec{border-top:1px solid var(--line);padding:10px 0}.fsec h3{margin:0 0 6px;font-size:18px}
+.fsec .jobs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fsec .jobs .btn{min-height:48px;font-size:16px;padding:0 12px}.fsec .jobs small{font-size:15px;color:#6b5a48;margin-right:2px}
 .link{border:0;background:none;color:#8a5a34;text-decoration:underline;font-size:15px;padding:0 4px;min-height:32px}
 .mood{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .chip.tap{pointer-events:auto;cursor:pointer}

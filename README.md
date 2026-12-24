@@ -34,6 +34,7 @@ Gespeichert werden nur Vorname, Minuten pro Tag, Spielstand, die heutige Spielze
   - `eingabe.js` – Kamera, Finger und Maus, Laufen
   - `dorf.js` und `mine.js` – Zeichnen von Dorf und Mine
   - `nebel.js` – Nebel über dem unerforschten Teil der Insel und kleine Kisten zum Finden (1.15)
+  - `uebersicht.js` – Bewohner-Übersicht nach Berufsgruppen und das Fenster eines Bewohners mit allen Einstellungen (2.27)
   - `ausbau.js` – Häuser ausbauen: Holzhaus wird Steinhaus, dein Haus bekommt ein Gästezimmer (1.17)
   - `abriss.js` – Gebäude abreißen: Nachfrage, halbes Material zurück, Zelt für Bewohner ohne Bett (1.16)
   - `statistik.js` – Statistik: Taler-Tafel (Einnahmen und Ausgaben nach Sorte, 2.13) und Dinge-Tafel (gesammelt, gekauft, verbraucht, verkauft pro Ding, 2.16), je heute und die letzten 7 Tage

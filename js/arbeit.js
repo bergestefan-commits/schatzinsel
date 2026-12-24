@@ -248,7 +248,7 @@ function payday() {
   toast(msg.trim());
   if (!inMine() && earned - paid) { const [px, py] = vC(VP.fx, VP.fy); ipop(px, py - TS * 1.4, (earned - paid > 0 ? '+' : '') + (earned - paid) + ' Taler', '#ffcc33'); }
   dirty = true; checkTasks(); hud();
-  if (!$('#panel').hidden && $('#folkList')) openFolkList();
+  folkRefresh();
 }
 /* Ein Bewohner in Pause kann sofort bezahlt werden und arbeitet dann weiter */
 function payNow(f) {
@@ -305,33 +305,6 @@ function drawChest(cx, cy, sc) {
   }
 }
 
-/* ---------- Bewohner-Übersicht ---------- */
-function folkMood(f) {
-  if (JOBS[f.job] && f.pause) return ['#b3342a', 'Macht Pause: kein Gehalt bekommen'];
-  const [c, w] = laune(f), m = missing(f);
-  const what = w === 'Fröhlich' ? (JOBS[f.job] ? 'arbeitet schneller' : 'wartet auf Arbeit') : w === 'Mürrisch' ? 'arbeitet langsamer' : 'arbeitet normal';
-  return [c, w + ': ' + what + (m.length ? '. ' + m.map(q => q.no).join(' ') : '')];
-}
-function openFolkList() {
-  const left = Math.max(0, Math.ceil((PAYDAY - S.payT) / 60));
-  const rows = S.folk.map(f => {
-    const j = JOBS[f.job], [mc, mt] = folkMood(f);
-    const jobs = Object.keys(JOBS).filter(jobShown).map(k => `<button class="btn small${f.job === k ? '' : ' soft'}" data-act="job:${esc(f.id)}:${k}" ${f.job !== k && jobUsed(k) >= jobSlots(k) ? 'disabled' : ''}>${JOBS[k].n}</button>`).join('') +
-      `<button class="btn small${f.job ? ' soft' : ''}" data-act="job:${esc(f.id)}:">Frei</button>`;
-    return `<div class="row frow">${folkImg(f.look, 56)}<span class="nm"><b>${esc(f.n)}</b> <button class="link" data-act="folk:${esc(f.id)}">Name ändern</button>
-      <small>${j ? j.n + (f.skill ? ' (Meister ★)' : '') + (bergSuch(f) ? ' · sucht ' + SUCH[f.such].n : bergLvl(f) ? ' · gräbt in Ebene ' + bergLvl(f) : '') + ' · Gehalt ' + payOf(f) + ' Taler' + (f.learn ? ' · lernt gerade in der Schule' : '') : 'Noch ohne Beruf' + (f.skill ? ' · Meister ★' : '')}</small>${lieferungHtml(f)}${j && j.make && working(f) && werkFehlt(f) ? '<small>' + werkFehlt(f) + '</small>' : ''}${vorratHtml(f)}<small><span class="mood" style="background:${mc}"></span>${mt}</small><small>${needsHtml(f)}</small></span>
-      ${f.pause && j && payOf(f) ? `<button class="btn small" data-act="paynow:${esc(f.id)}" ${S.money >= payOf(f) ? '' : 'disabled'}>Jetzt bezahlen: ${payOf(f)} Taler</button>` : ''}
-      <span class="jobs">${jobs}</span>${wzHtml(f, true)}${f.job === 'berg' ? suchButtons(f) + (bergSuch(f) ? '' : lvlButtons(f)) : ''}${f.job === 'handel' ? `<span class="jobs lvls"><small>Verkauft bis zu ${haendlerCap(f)} Sachen pro Zahltag.</small><button class="btn small" data-act="auftrag">Auftrag</button></span>` : ''}</div>`;
-  }).join('');
-  const w = wages();
-  openPanel(`<h2>Bewohner</h2><p>${zeltler().length ? S.folk.length + ' Bewohner, ' + zeltler().length + ' davon im Zelt.' : S.folk.length + ' von ' + beds() + ' Betten belegt.'} ${S.folk.length < folkMax() ? 'Baue Häuser, dann kommen mehr.' : castleDone() ? 'Mehr passen nicht auf die Insel.' : 'Mehr kommen erst mit der Burg.'}</p>
-    <p>${w ? `Gehalt zusammen: <b>${w} Taler</b> pro Zahltag. Nächster Zahltag in ${left > 1 ? 'etwa ' + left + ' Minuten' : 'weniger als 1 Minute'}.` : 'Gib deinen Bewohnern einen Beruf. Dann arbeiten sie für dich.'}</p>
-    ${S.folk.filter(f => JOBS[f.job] && JOBS[f.job].make).length > 1 ? '<p>Alle Handwerker nehmen aus demselben Vorrat.</p>' : ''}
-    <div id="folkList">${rows || '<p>Noch wohnt niemand bei dir. Baue ein Haus!</p>'}</div>
-    ${stageOf() >= 3 ? `<p>Essen: <b>${S.food}</b> im Vorrat. Am Zahltag isst jeder Bewohner ${EAT} Essen, zusammen ${S.folk.length * EAT}.</p>` : ''}
-    <h3>Berufe</h3>${Object.keys(JOBS).filter(jobShown).map(k => { const j = JOBS[k]; return `<p><b>${j.n}</b> (${j.pay} Taler Gehalt): ${j.d}${j.at ? ` ${jobSlots(k) ? 'Du hast ' + jobSlots(k) + '× ' + BUILDINGS[j.at].n + '.' : 'Dafür brauchst du ' + einB(j.at) + '.'}` : ''}</p>`; }).join('')}
-    ${stageOf() >= 3 ? '<p>Fröhliche Bewohner arbeiten schneller, mürrische langsamer.</p>' : ''}`);
-}
 /* 2.11 Knöpfe: was sucht der Bergmann? Nur, was deine Spitzhacke schon schafft */
 function suchButtons(f) {
   const ks = Object.keys(SUCH).filter(k => S.pick >= SUCH[k].pick), cur = bergSuch(f);
@@ -385,15 +358,15 @@ function workAct(a) {
   if (a === 'chest') { takeChest(); return true; }
   if (a === 'auftrag') { openAuftrag(); return true; }
   if (a.startsWith('auf:')) { const [, w, k] = a.split(':'); auftragAct(w, k); return true; }
-  if (a === 'folklist') { openFolkList(); return true; }
+  if (uebersichtAct(a)) return true;
   const [c, id, k] = a.split(':'), f = S.folk.find(x => x.id === id);
-  if (c === 'job' && f) { setJob(f, k); openFolkList(); return true; }
-  if (c === 'lvl' && f) { setLvl(f, k); openFolkList(); return true; }
-  if (c === 'such' && f) { setSuch(f, k); openFolkList(); return true; }
+  if (c === 'job' && f) { setJob(f, k); openFolk(f); return true; }
+  if (c === 'lvl' && f) { setLvl(f, k); openFolk(f); return true; }
+  if (c === 'such' && f) { setSuch(f, k); openFolk(f); return true; }
   if (wzAct(a)) return true;
   if (schoolAct(a)) return true;
   if (werkAct(a)) return true;
-  if (c === 'paynow' && f) { payNow(f); openFolkList(); return true; }
+  if (c === 'paynow' && f) { payNow(f); openFolk(f); return true; }
   if (c === 'folk' && f) { openFolk(f); return true; }
   return false;
 }
