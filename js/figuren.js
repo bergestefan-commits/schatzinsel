@@ -7,6 +7,11 @@ const FIG = ['fig_spieler', 'fig_haendler', 'fig_bew1', 'fig_bew2', 'fig_bew3', 
 for (const k of FIG) {
   const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=1'; STIL[k] = im;
 }
+/* Weihnachten 2026: der Spieler sieht bis Ende des Jahres wie ein Weihnachtsmann aus, ab 1.1.2027 von selbst wieder normal.
+   Fehlt das Bild, bleibt die normale Figur. */
+const XMAS = new Date() < new Date(2027, 0, 1);
+if (XMAS) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/fig_weihnachtsmann.png?v=1'; STIL.fig_weihnachtsmann = im; }
+const figSpieler = () => XMAS && STIL.fig_weihnachtsmann.ok ? STIL.fig_weihnachtsmann : STIL.fig_spieler;
 const figOk = () => NEU && FIG.every(k => STIL[k].ok);
 /* Größe in Spielpixeln (bei sc = 1): die größte Figur (170 px im Bild) wird FIG_H hoch, die anderen im gleichen Maßstab */
 const FIG_H = 72, FIG_PX = 170, TOOL_H = .46;
@@ -99,7 +104,7 @@ function figPawn(k, f, x, y, dir, sc) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
-  figDraw(STIL[k === 'trader' ? 'fig_haendler' : 'fig_spieler'], x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0);
+  figDraw(k === 'trader' ? STIL.fig_haendler : figSpieler(), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0);
   return true;
 }
 /* Haken für drawPawnLook (bewohner.js): Bewohner mit Aussehen look */
