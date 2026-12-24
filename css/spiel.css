@@ -109,3 +109,49 @@ i.raus{background:#e0533d}
 .dt small{font-size:13px;color:#6e5a44;text-align:right}
 .dt b,.dt .leer{text-align:right}
 .wb i{display:block;width:38%;max-width:20px;border-radius:5px 5px 0 0;min-height:0}
+/* 4.17 Kompakte Ansicht fürs Handy (schmal hochkant oder niedrig quer). Das iPad bleibt wie oben. */
+@media (max-width:700px),(max-height:500px){
+  #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;gap:5px}
+  .chip{font-size:0;gap:5px;padding:4px 8px;border-radius:11px;min-height:30px}
+  .chip b{font-size:14px}
+  .chip .ic{width:16px;height:16px}
+  .chip .dur{width:26px}
+  #hPickC{border-radius:0;width:19px;height:19px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat}
+  #btns{left:6px;right:6px;bottom:max(8px,env(safe-area-inset-bottom));gap:5px;justify-content:center}
+  #btns .btn{flex:1 1 0;max-width:66px;min-height:58px;padding:3px 0 2px;border-radius:13px;font-size:11px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:hidden;white-space:nowrap}
+  #btns #btnWho{white-space:normal}
+  #btns .btn[hidden]{display:none}
+  #btns .btn::before{content:'';width:32px;height:32px;flex:none;background:center/contain no-repeat}
+  #btns [data-open="bag"]::before{background-image:url(../grafik/stil/ui_bag.png)}
+  #btns [data-open="tasks"]::before{background-image:url(../grafik/stil/ui_tasks.png)}
+  #btns [data-open="dorf"]::before{background-image:url(../grafik/stil/ui_dorf.png)}
+  #btns [data-open="bau"]::before{background-image:url(../grafik/stil/ui_bau.png)}
+  #btns [data-open="folk"]::before{background-image:url(../grafik/stil/ui_folk.png)}
+  #btns [data-open="menu"]::before{background-image:url(../grafik/stil/ui_menu.png)}
+  #btns [data-open="who"]::before{background-image:url(../grafik/stil/ui_who.png)}
+  #goal{left:6px;right:6px;max-width:none;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px);font-size:15px;padding:5px 10px 6px;border-radius:13px}
+  #goal small{display:none}
+  #goal i{font-size:12px}
+  #toast{top:150px;font-size:17px}
+  .woche{gap:2px}.wt{min-width:0;padding:6px 0}.wt small{font-size:11px}
+  #panel{padding:8px}
+  .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px 14px 12px}
+  .card h2{font-size:23px}
+  .card h3{font-size:18px;margin-top:12px}
+  .card p,.row,.task{font-size:16px}
+  .how{font-size:16px}
+  .x{width:44px;height:44px;top:8px;right:8px}
+  .dt{grid-template-columns:28px minmax(0,1fr) repeat(4,auto);gap:4px 6px;font-size:15px}
+  .tbn{width:96px}.tb{font-size:15px;gap:6px}.tb b{width:48px}
+}
+/* quer: Ziel neben die Knöpfe statt darüber, das spart Höhe */
+@media (max-height:500px) and (orientation:landscape){
+  #btns{left:auto;right:max(6px,env(safe-area-inset-right))}
+  #btns .btn{flex:0 0 62px}
+  #toast{top:84px}
+  #goal{left:max(6px,env(safe-area-inset-left));right:auto;bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 425px)}
+}
+/* sehr schmale Handys: nur die Bilder */
+@media (max-width:350px){
+  #btns .btn{font-size:0;justify-content:center;min-height:52px}
+}
