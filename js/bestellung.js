@@ -160,6 +160,7 @@ const shipOn = () => !!(S.orders && S.orders.length);
 /* Anlegestelle neben der Stelle, an der das Boot mit neuen Bewohnern anlegt */
 let shipSpot = null;
 function shipPlace() {
+  if (hafenStufe()) return [HAFEN.x, HAFEN.y];   /* 5.6: am eigenen Steg */
   if (shipSpot && vwalk(shipSpot[0], shipSpot[1])) return shipSpot;
   const [lx] = landing(), prev = vbfs();
   let best = null;
@@ -172,7 +173,10 @@ function shipPlace() {
   return (shipSpot = best || landing());
 }
 /* Fußpunkt des Schiffs in Dorf-Feldern */
-function shipPos() { const [x, y] = shipPlace(), f = Math.max(0, 1 - SHIP.t / 4); return [x + .5, y + 1.55 + f * f * 6]; }
+function shipPos() {
+  const [x, y] = shipPlace(), f = Math.max(0, 1 - SHIP.t / 4), [sx, sy] = hafenStufe() ? hafenLiegeplatz() : [x + .5, y + 1.55];
+  return [sx, sy + f * f * 6];
+}
 function drawShip(sc) {
   const [sx, sy] = shipPos(), s = sc * 1.3;
   const cx = sx * TS - cam.ix, cy = sy * TS - cam.iy + Math.sin(clock * 2) * 2 * sc;

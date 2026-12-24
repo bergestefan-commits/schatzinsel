@@ -143,7 +143,7 @@ function openBuild(o) {
   }).join('');
   openPanel(`<h2>${o ? 'Dein Zelt' : 'Bauen'}</h2>
     <p>${o ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du bauen? Danach zeige ich dir, wo es hinpasst.'}</p>
-    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.bretter || 0} Bretter</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.bretter || 0} Bretter</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}${o ? '' : hafenZeile()}`);
 }
 function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
@@ -158,6 +158,7 @@ function startBuild(k) {
 }
 function finishBuild(a) {
   if (a.castle) { finishCastle(a); return einziehen(); }
+  if (a.hafen) return finishHafen(a);   /* 5.6 */
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
   confetti(); toast(a.up ? 'Ausgebaut! Jetzt ist mehr Platz.' : a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
@@ -305,7 +306,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) { if (buildFor) return startBuild(b.dataset.build); $('#panel').hidden = true; return setBuildMode(b.dataset.build); }
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a) || orderAct(a) || dekoAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a) || orderAct(a) || dekoAct(a) || hafenAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }
