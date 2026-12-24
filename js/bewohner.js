@@ -106,6 +106,7 @@ function openFolk(f) {
     <p>${needsHtml(f)}</p>
     ${JOBS[f.job] && JOBS[f.job].make && working(f) && werkFehlt(f) ? '<p>' + werkFehlt(f) + '</p>' : ''}
     ${vorratHtml(f)}
+    ${wzHtml(f)}
     <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
     <h3>Name ändern</h3>
     <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
@@ -190,6 +191,7 @@ function drawFolk(f, w, sc) {
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
   if (f.skill) { const tw = g.measureText(f.n).width; g.fillStyle = '#ffcc33'; g.strokeText('★', px - tw / 2 - TS * .14, py - TS * 1.05); g.fillText('★', px - tw / 2 - TS * .14, py - TS * 1.05); }
+  drawWzZeichen(f, px, py);   /* 2.9 */
   drawNeedBubble(f, px, py, s);
   drawWarteBlase(f, w, px, py);
   const l = !festOn() && lieferung(f);
