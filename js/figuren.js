@@ -12,7 +12,7 @@ for (const k of FIG) {
 const XMAS = new Date() < new Date(2027, 0, 1);
 if (XMAS) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/fig_weihnachtsmann.png?v=1'; STIL.fig_weihnachtsmann = im; }
 const figSpieler = () => XMAS && STIL.fig_weihnachtsmann.ok ? STIL.fig_weihnachtsmann : STIL.fig_spieler;
-/* 6.23 Sense für den Bauern (tools/sense.py). Nicht in FIG: fehlt das Bild, arbeitet er wie bisher mit der Hacke. */
+/* 6.14 Sense für den Bauern (tools/sense.py). Nicht in FIG: fehlt das Bild, arbeitet er wie bisher mit der Hacke. */
 { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/fig_sense.png?v=1'; STIL.fig_sense = im; }
 const SENSE_B = .8, SENSE_GRIFF = [.11, .9];   /* Breite im Verhältnis zur Figurhöhe; Griffpunkt unten am Stiel */
 const figOk = () => NEU && FIG.every(k => STIL[k].ok);

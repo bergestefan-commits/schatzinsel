@@ -1,4 +1,4 @@
-"""6.23 Sense für den Bauern: bereitet das Scenario-Bild (Seedream 5.5, durchsichtiger Grund) fürs Spiel auf.
+"""6.14 Sense für den Bauern: bereitet das Scenario-Bild (Seedream 5.5, durchsichtiger Grund) fürs Spiel auf.
 Aufruf: python3 tools/sense.py <sense.png>   Ergebnis: grafik/stil/fig_sense.png"""
 import sys, os
 from PIL import Image
