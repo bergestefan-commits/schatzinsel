@@ -169,9 +169,12 @@ function finishBuild(a) {
 const coal = () => own('kohle');
 function takeCoal() { for (const box of [S.inv, S.store]) if (box.kohle) { if (!--box.kohle) delete box.kohle; return; } }
 const kilnMax = () => Math.min(Math.floor(S.clay / 2), coal());
+/* Jede Ziegelei ist ein Ofen: Alle brennen aus demselben Vorrat an Ladungen, gleichzeitig. */
+const oefen = () => Math.max(1, Math.min(anzahl('ziegelei'), S.kiln.q));
+const ofenPlatz = () => 2 * Math.max(1, anzahl('ziegelei'));
 function openKiln() {
   const k = S.kiln, can = kilnMax();
-  const busy = k.q ? `<p><b>Im Ofen: ${k.q} ${k.q === 1 ? 'Ladung' : 'Ladungen'}.</b> Die nächsten 2 Ziegel sind in ${Math.ceil(KILN_TIME - k.t)} Sekunden fertig.</p>` : '<p>Der Ofen ist leer.</p>';
+  const busy = k.q ? `<p><b>Im Ofen: ${k.q} ${k.q === 1 ? 'Ladung' : 'Ladungen'}.</b> Die nächsten 2 Ziegel sind in ${Math.ceil((KILN_TIME - k.t) / oefen())} Sekunden fertig.</p>` : '<p>Der Ofen ist leer.</p>';
   openPanel(`<h2>Ziegelei</h2><p>Aus <b>2 Lehm</b> und <b>1 Kohle</b> werden <b>2 Ziegel</b>.</p>
     <p>Du hast: <b>${S.clay} Lehm</b>, <b>${coal()} Kohle</b>, <b>${S.brick} Ziegel</b>.</p>${busy}${S.folk.some(f => f.job === 'ziegler') ? werkStand('ziegler') : ''}
     ${can ? `<span class="sb">${[1, 5].filter(n => n < can).map(n => `<button class="btn small" data-act="kiln:${n}">${n}× brennen</button>`).join('')}<button class="btn small" data-act="kiln:${can}">${can > 1 ? 'Alles brennen (' + can + '×)' : '1× brennen'}</button></span>`
@@ -185,7 +188,7 @@ function fillKiln(n) {
 }
 function stepKiln(dt) {
   const k = S.kiln; if (!k.q) return;
-  k.t += dt;
+  k.t += dt * oefen();
   if (k.t < KILN_TIME) return;
   k.t = 0; k.q--; S.brick += 2; zaehle('ziegel', 'g', 2); S.stats.fired = (S.stats.fired || 0) + 2; dirty = true;
   if (!inMine()) { const o = VOBJ.find(v => builtAt(v) === 'ziegelei'); if (o) { const [cx, cy] = objFoot(o); ipop(cx, cy - TS * 2.4, '+2 Ziegel', '#e8835e'); } }
