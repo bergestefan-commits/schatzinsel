@@ -10,8 +10,10 @@ const abreissbar = id => id !== 'home' && !!BUILDINGS[S.build[id]];
 const zeltler = () => S.folk.filter(f => f.home === CAMP);
 const aufzaehlen = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' und ' + a[a.length - 1] : a[0];
 const abrissKnopf = id => abreissbar(id) ? `<p><button class="btn small soft" data-act="abriss?:${id}">Abreißen</button></p>` : '';
-/* für Gebäude, die es nur einmal gibt (Lager, Ziegelei, Schmiede, Schule) */
-const abrissKnopfVon = k => abrissKnopf(Object.keys(S.build).find(id => S.build[id] === k));
+/* OFFEN = das angetippte Gebäude (1.35: Werkstätten gibt es mehrfach) */
+let OFFEN = null;
+const anzahl = k => Object.values(S.build).filter(b => b === k).length;
+const abrissKnopfVon = k => abrissKnopf(S.build[OFFEN] === k ? OFFEN : Object.keys(S.build).find(id => S.build[id] === k));
 
 /* Feld, Brunnen, Bäckerei, Fischerhütte: bisher nur ein Satz beim Antippen, jetzt ein kleines Fenster */
 for (const k of ['feld', 'fischer', 'baecker', 'brunnen']) OPEN[k] = o => openGebaeude(o.id);
@@ -52,10 +54,10 @@ function abrissFolgen(id) {
     'Ohne Lager passen nur noch ' + MAT_CAP + ' von jedem Material.');
   const j = Object.keys(JOBS).find(j => JOBS[j].at === k);
   if (j && jobUsed(j) > jobSlots(j) - 1) out.push('Ein ' + JOBS[j].n + ' hat dann keine Arbeit mehr.');
-  if (k === 'ziegelei' && S.kiln.q) out.push('Du bekommst ' + 2 * S.kiln.q + ' Lehm und ' + S.kiln.q + ' Kohle aus dem Ofen zurück.');
+  if (k === 'ziegelei' && anzahl(k) === 1 && S.kiln.q) out.push('Du bekommst ' + 2 * S.kiln.q + ' Lehm und ' + S.kiln.q + ' Kohle aus dem Ofen zurück.');
   if (k === 'schule' && S.folk.some(f => f.learn)) out.push('Wer gerade lernt, hört auf. Du bekommst die Taler zurück.');
   if (k === 'brunnen') out.push('Deine Bewohner haben dann weniger Spaß.');
-  if (k === 'schmiede') out.push('Dann kannst du nicht mehr schmieden.');
+  if (k === 'schmiede' && anzahl(k) === 1) out.push('Dann kannst du nicht mehr schmieden.');
   return out;
 }
 function openAbriss(id) {
@@ -96,7 +98,7 @@ function finishAbriss(a) {
   S.wood += zurueck.holz || 0; S.stone += zurueck.stein || 0; S.brick += zurueck.ziegel || 0; S.bretter = (S.bretter || 0) + (zurueck.bretter || 0);
   for (const m in zurueck) zaehle(m, 'g', zurueck[m]);
   if (k === 'lager') for (const i in ITEMS) if (S.store[i]) { inKiste(i, S.store[i]); delete S.store[i]; }
-  if (k === 'ziegelei') {
+  if (k === 'ziegelei' && !anzahl(k)) {   /* der Ofen wird nur mit der letzten Ziegelei geleert */
     const q = S.kiln.q;
     S.clay += 2 * q; if (hasLager()) S.store.kohle = (S.store.kohle || 0) + q; else inKiste('kohle', q);
     S.kiln = {q: 0, t: 0};
