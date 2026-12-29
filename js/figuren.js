@@ -110,7 +110,7 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
 /* 6.13 Fertig gemalte Bewegungsbögen (Scenario, tools/sprites.py), je Streifen n Bilder. w/h Größe eines Bildes,
    fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
-const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}};
 for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=11'; STIL[k] = im; }
 function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
@@ -139,6 +139,7 @@ function figPawn(k, f, x, y, dir, sc) {
   if (k === 'p_idle' && figFrame('fig_spieler_figur', 0, x, y, dir, sc)) return true;
   if (k === 'p_run' && figFrame('fig_spieler_figur', 8 + Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
   if (k === 'p_pick' && figFrame('fig_spieler_hacke', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
+  if (k === 'p_axe' && figFrame('fig_spieler_axt', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
   figDraw(k === 'trader' ? STIL.fig_haendler : figSpieler(), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0);
   return true;
 }
