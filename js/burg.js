@@ -2,12 +2,12 @@
    Mit fertiger Burg wohnen bis zu FOLK_MAX_BURG Bewohner auf der Insel, CASTLE_BEDS davon in der Burg (Stufe 5).
    Gespeichert: S.castle (0 bis 4 fertige Abschnitte). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 const CASTLE_PARTS = [
-  {n: 'Fundament', d: 'Ein fester Boden aus Stein.', cost: {stein: 100, holz: 50, taler: 700}},
-  {n: 'Mauern', d: 'Dicke Mauern aus Stein und Ziegeln.', cost: {stein: 150, ziegel: 60, taler: 1200}},
-  {n: 'Türme', d: 'Hohe Türme mit Dächern.', cost: {stein: 100, ziegel: 60, holz: 80, taler: 1750}},
-  {n: 'Tor und Fahnen', d: 'Ein goldenes Tor und bunte Fahnen. Dann ist Fest!', cost: {holz: 60, gold: 10, taler: 2600}}
+  {n: 'Fundament', d: 'Ein fester Boden aus Stein.', cost: {stein: 100, holz: 50, taler: 1050}},
+  {n: 'Mauern', d: 'Dicke Mauern aus Stein und Ziegeln.', cost: {stein: 150, ziegel: 60, taler: 1800}},
+  {n: 'Türme', d: 'Hohe Türme mit Dächern.', cost: {stein: 100, ziegel: 60, holz: 80, taler: 2625}},
+  {n: 'Tor und Fahnen', d: 'Ein goldenes Tor und bunte Fahnen. Dann ist Fest!', cost: {holz: 60, gold: 10, taler: 3900}}
 ];
-const CASTLE_BEDS = 4, FOLK_MAX_BURG = 12, CASTLE_K = .72, FEST_TIME = 30;
+const CASTLE_BEDS = 4, FOLK_MAX_BURG = 16, CASTLE_K = .72, FEST_TIME = 30;
 const castleDone = () => (S.castle || 0) >= CASTLE_PARTS.length;
 HAVE.gold = () => own('gold'); CNAME.gold = 'Gold';
 STAGEXTRA[4].push('Die Burg bauen (auf dem Burgplatz)');
@@ -27,7 +27,7 @@ function openCastle() {
   }).join('');
   openPanel(`<h2>${castleDone() ? 'Deine Burg' : 'Burg bauen'}</h2>
     <p>${castleDone() ? 'Deine Burg ist fertig. Hier wohnen bis zu ' + CASTLE_BEDS + ' Bewohner.' : 'Die Burg baust du in ' + CASTLE_PARTS.length + ' Abschnitten. Wenn alles fertig ist, gibt es ein großes Fest!'}</p>
-    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${own('gold')} Gold</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.brick} Ziegel</b>, <b>${own('gold')} Gold</b>, <b>${S.money} Taler</b>.</p>${castleDone() ? dekoPanel() + '<h3>Deine Burg-Abschnitte</h3>' : ''}${rows}${castleDone() ? '' : dekoPanel()}`);
 }
 function buildCastle() {
   const p = CASTLE_PARTS[S.castle || 0];

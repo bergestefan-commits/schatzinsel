@@ -14,7 +14,7 @@ const STAGES = [
     {t: 'Baue die Burg fertig', ok: () => (S.castle || 0) >= 4}]}
 ];
 /* Was eine Stufe außer neuen Gebäuden noch freischaltet (Text) */
-const STAGEXTRA = {2: ['Bauen: Häuser, Lager, Ziegelei, Schmiede'], 3: [], 4: [], 5: []};
+const STAGEXTRA = {2: ['Bauen: Häuser, Lager, Ziegelei, Schmiede'], 3: [], 4: ['Ein Handelsschiff bringt Bestellungen'], 5: []};
 const stageOf = () => S.stage || 1;
 const stageName = n => STAGES[n - 1].n;
 const stageOk = n => STAGES[n - 1].need.every(q => q.ok());

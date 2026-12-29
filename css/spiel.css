@@ -17,6 +17,7 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .stonei{background:#8d8478;border-radius:40% 55% 45% 50%}
 .clayi{background:#d98a52;border-radius:45% 55% 40% 50%}
 .bricki{background:repeating-linear-gradient(0deg,#b5482e 0 5px,#e8d8c0 5px 6px);border-radius:3px}
+.boardi{background:repeating-linear-gradient(0deg,#d8a860 0 6px,#8a5a34 6px 7px);border-radius:3px}
 .chip[hidden]{display:none}
 .folki{background:radial-gradient(circle at 50% 30%,#f2d3a4 0 30%,transparent 32%),radial-gradient(ellipse at 50% 100%,#c8412e 0 55%,transparent 57%)}
 .woodi{background:repeating-linear-gradient(90deg,#a8743f 0 4px,#7a4a26 4px 6px);border-radius:4px}
@@ -30,6 +31,9 @@ button{font:600 18px Fredoka,system-ui,sans-serif;touch-action:manipulation;curs
 .btn.small{min-height:48px;font-size:17px;padding:0 14px}
 .btn.wide{width:100%;margin-top:10px}
 .btn.soft{background:#fff}
+/* 4.19 Zoom-Knöpfe am rechten Rand */
+#zoom{position:fixed;right:max(10px,env(safe-area-inset-right));top:42%;display:flex;flex-direction:column;gap:10px}
+#zoom .btn{width:52px;min-width:52px;height:52px;min-height:52px;padding:0;font-size:30px;line-height:1;opacity:.92}
 #panel{position:fixed;inset:0;background:rgba(20,12,4,.45);display:grid;place-items:center;padding:16px}
 #panel[hidden]{display:none}
 .card{position:relative;background:var(--paper);border:3px solid var(--wood);border-radius:22px;width:min(620px,100%);max-height:88vh;overflow:auto;padding:22px 22px 20px;box-shadow:0 8px 0 rgba(0,0,0,.25)}
@@ -62,8 +66,19 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .newwho,.login{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .newwho input,.login input,.prow input,.prow select{font:500 19px Fredoka,system-ui,sans-serif;min-height:48px;border:2px solid var(--line);border-radius:12px;padding:6px 12px;background:#fff;-webkit-user-select:text;user-select:text}
 .newwho input{flex:1;min-width:160px}.login input{flex:1;min-width:200px}
-.frow{flex-wrap:wrap}.frow .jobs{display:flex;flex-wrap:wrap;gap:6px;flex-basis:100%;padding-left:68px}.frow .jobs .btn{min-height:44px;font-size:16px;padding:0 12px}
-.frow .lvls{align-items:center;padding-top:2px}.frow .lvls small{font-size:15px;color:#6b5a48;margin-right:2px}
+.lbar{display:inline-block;width:90px;height:8px;margin-right:8px;border-radius:4px;background:#6b5a48;overflow:hidden;vertical-align:middle}.lbar i{display:block;height:100%}
+/* 2.27 Bewohner: Übersicht nach Berufsgruppen, Einstellungen im Fenster des Bewohners */
+.card:has(#folkList){width:min(940px,100%)}
+.fchips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0;align-items:center}.fchips span{background:#fff;border:2px solid var(--line);border-radius:12px;padding:5px 12px;font-size:16px}.fchips span.no{border-color:#b3342a;color:#b3342a}
+.fgrp{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:8px;padding:0;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:700 20px Fredoka,system-ui,sans-serif;text-align:left}
+.fgrp small{font-size:15px;font-weight:500;color:#6e5a44}.fgrp em{margin-left:auto;font-style:normal;font-size:14px;background:#b3342a;color:#fff;border-radius:10px;padding:2px 10px}
+.fgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.ft{display:flex;align-items:center;gap:8px;min-width:0;min-height:70px;padding:6px 8px 6px 4px;border:2px solid var(--line);border-radius:14px;background:#fff;color:inherit;font:600 17px/1.2 Fredoka,system-ui,sans-serif;text-align:left}
+.ft.warn{border-color:#d0702e;background:#fff4e8}.ft>span{flex:1;min-width:0}.ft small{display:block;font-size:14px;font-weight:500;color:#6e5a44}.ft small.bad{color:#b3342a;font-weight:700}
+.ft .lbar{width:64px}.ft i{font-style:normal;font-size:28px;color:var(--wood)}.ft svg{vertical-align:middle}
+#folkDetail>.row{border-top:0}
+.fsec{border-top:1px solid var(--line);padding:10px 0}.fsec h3{margin:0 0 6px;font-size:18px}
+.fsec .jobs{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.fsec .jobs .btn{min-height:48px;font-size:16px;padding:0 12px}.fsec .jobs small{font-size:15px;color:#6b5a48;margin-right:2px}
 .link{border:0;background:none;color:#8a5a34;text-decoration:underline;font-size:15px;padding:0 4px;min-height:32px}
 .mood{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .chip.tap{pointer-events:auto;cursor:pointer}
@@ -76,6 +91,7 @@ textarea{width:100%;font:15px/1.3 ui-monospace,monospace;height:76px;border:2px 
 .foodi{background:#d9a05b;border-radius:50% 50% 40% 40%/60% 60% 40% 40%;border:2px solid #8a5a34}
 .need{display:inline-flex;align-items:center;gap:3px;margin-right:10px;font-size:14px;color:#2b6e35}
 .need.no{color:#b3342a;font-weight:600}
+.vorrat{display:block;font-size:14px}.vorrat svg,.vorrat .dot{width:18px;height:18px;flex:none}.vorrat .dot{display:inline-block;box-sizing:border-box;border:2px solid #2a1d12;border-radius:50%}.vorrat .reicht{display:block;color:#6e5a44}
 .prow{flex-wrap:wrap}.prow .pname{width:150px}.prow .nm{flex-basis:100%}
 .tage{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
 .tag{min-width:48px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:#fff;color:#a99a80;font-size:16px}
@@ -106,3 +122,56 @@ i.raus{background:#e0533d}
 .dt small{font-size:13px;color:#6e5a44;text-align:right}
 .dt b,.dt .leer{text-align:right}
 .wb i{display:block;width:38%;max-width:20px;border-radius:5px 5px 0 0;min-height:0}
+/* 4.10 Knopfbilder: Bild oben, Wort darunter, auf allen Geräten (Handy: kleiner, siehe 4.17) */
+#btns .btn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:84px;min-height:68px;padding:4px 10px 3px;font-size:15px;line-height:1.1}
+#btns .btn[hidden]{display:none}
+#btns .btn::before{content:'';width:38px;height:38px;flex:none;background:center/contain no-repeat}
+#btns [data-open="bag"]::before{background-image:url(../grafik/stil/ui_bag.png)}
+#btns [data-open="tasks"]::before{background-image:url(../grafik/stil/ui_tasks.png)}
+#btns [data-open="dorf"]::before{background-image:url(../grafik/stil/ui_dorf.png)}
+#btns [data-open="bau"]::before{background-image:url(../grafik/stil/ui_bau.png)}
+#btns [data-open="folk"]::before{background-image:url(../grafik/stil/ui_folk.png)}
+#btns [data-open="menu"]::before{background-image:url(../grafik/stil/ui_menu.png)}
+#btns [data-open="who"]::before{background-image:url(../grafik/stil/ui_who.png)}
+/* Hochkant (iPad): das Ziel über die Knöpfe, sonst liegen sie darauf */
+@media (orientation:portrait) and (min-width:701px){#goal{bottom:calc(max(12px,env(safe-area-inset-bottom)) + 82px)}}
+/* 4.17 Kompakte Ansicht fürs Handy (schmal hochkant oder niedrig quer). Das iPad bleibt wie oben. */
+@media (max-width:700px),(max-height:500px){
+  #hud{top:max(6px,env(safe-area-inset-top));left:6px;right:6px;gap:5px}
+  .chip{font-size:0;gap:5px;padding:4px 8px;border-radius:11px;min-height:30px}
+  .chip b{font-size:14px}
+  .chip .ic{width:16px;height:16px}
+  .chip .dur{width:26px}
+  #hPickC{border-radius:0;width:19px;height:19px;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 28' fill='none' stroke='%23000' stroke-linecap='round'%3E%3Cpath d='M6 24L18 9' stroke-width='4'/%3E%3Cpath d='M8 6Q19 2 25 14' stroke-width='5'/%3E%3C/svg%3E") center/contain no-repeat}
+  #btns{left:6px;right:6px;bottom:max(8px,env(safe-area-inset-bottom));gap:5px;justify-content:center}
+  #btns .btn{flex:1 1 0;min-width:0;max-width:66px;min-height:58px;padding:3px 0 2px;border-radius:13px;font-size:11px;line-height:1.05;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;overflow:hidden;white-space:nowrap}
+  #btns #btnWho{white-space:normal}
+  #btns .btn[hidden]{display:none}
+  #btns .btn::before{width:32px;height:32px}
+  #goal{left:6px;right:6px;max-width:none;bottom:calc(max(8px,env(safe-area-inset-bottom)) + 70px);font-size:15px;padding:5px 10px 6px;border-radius:13px}
+  #goal small{display:none}
+  #goal i{font-size:12px}
+  #toast{top:150px;font-size:17px}
+  #zoom{right:max(6px,env(safe-area-inset-right));top:38%;gap:8px}#zoom .btn{width:44px;min-width:44px;height:44px;min-height:44px;font-size:26px}
+  .woche{gap:2px}.wt{min-width:0;padding:6px 0}.wt small{font-size:11px}
+  #panel{padding:8px}
+  .card{max-height:calc(100vh - 16px);max-height:calc(100dvh - 16px);padding:14px 14px 12px}
+  .card h2{font-size:23px}
+  .card h3{font-size:18px;margin-top:12px}
+  .card p,.row,.task{font-size:16px}
+  .how{font-size:16px}
+  .x{width:44px;height:44px;top:8px;right:8px}
+  .dt{grid-template-columns:28px minmax(0,1fr) repeat(4,auto);gap:4px 6px;font-size:15px}
+  .tbn{width:96px}.tb{font-size:15px;gap:6px}.tb b{width:48px}
+}
+/* quer: Ziel neben die Knöpfe statt darüber, das spart Höhe */
+@media (max-height:500px) and (orientation:landscape){
+  #btns{left:auto;right:max(6px,env(safe-area-inset-right))}
+  #btns .btn{flex:0 0 62px}
+  #toast{top:84px}
+  #goal{left:max(6px,env(safe-area-inset-left));right:auto;bottom:max(8px,env(safe-area-inset-bottom));max-width:calc(100vw - 425px)}
+}
+/* sehr schmale Handys: nur die Bilder */
+@media (max-width:350px){
+  #btns .btn{font-size:0;justify-content:center;min-height:52px}
+}

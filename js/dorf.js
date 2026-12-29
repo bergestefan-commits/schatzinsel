@@ -1,8 +1,8 @@
 /* Schatzinsel – Zeichnen: Figuren und das Dorf (Insel von oben). Wird als normales Skript geladen; alle Dateien teilen sich ihre Namen (Reihenfolge siehe index.html). */
 /* ---------- Figuren (Pawn aus Tiny Swords) ---------- */
 /* Ein Pawn-Bild ist 128x104 groß, die Füße stehen bei y=95. */
-function drawPawn(k, f, x, y, dir, sc, who) {
-  if (figPawn(k, f, x, y, dir, sc, who)) return;   /* 6.5: neue Figuren (figuren.js) */
+function drawPawn(k, f, x, y, dir, sc) {
+  if (figPawn(k, f, x, y, dir, sc)) return;   /* 6.5: neue Figuren (figuren.js) */
   const w = 128 * sc, h = 104 * sc;
   if (!SCHATTEN) { g.fillStyle = 'rgba(22,28,46,.22)'; g.beginPath(); g.ellipse(x, y - sc * 2, 20 * sc, 6 * sc, 0, 0, Math.PI * 2); g.fill(); }
   spr(k, f, Math.round(x - w / 2), Math.round(y - 95 * sc), Math.round(w), Math.round(h), dir < 0);
@@ -142,6 +142,7 @@ function drawVObj(o) {
   if (o.k === 'tent' || o.k === 'plot') {
     const a = VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null, k = builtAt(o);
     if (a) return drawSite(a.b, cx, cy, sc, a.t / a.dur);
+    if (VP.act && VP.act.type === 'abriss' && VP.act.o.id === o.id) return drawSite(VP.act.b, cx, cy, sc, 1 - VP.act.t / VP.act.dur);   /* 1.16 */
     if (k) {
       bspr(bdef(k), cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc);
       if (BUILDINGS[k] && BUILDINGS[k].label) plank(cx, labelY(k, cy, sc), BUILDINGS[k].label, TS * .22);
@@ -154,6 +155,7 @@ function drawVObj(o) {
       return;
     }
     if (o.want) { g.save(); g.globalAlpha = .6; bspr(BUILDINGS[o.want], cx - 64 * sc, cy - 172 * sc, 128 * sc, 192 * sc); g.restore(); return; }   /* hier soll es hin */
+    if (o.id === 'zelt') { drawTent(cx, cy, sc); plank(cx, cy - TS * 1.7, 'Zelt', TS * .22); return; }
     return o.k === 'tent' ? drawTent(cx, cy, sc) : drawPlot(o, cx, cy, sc);
   }
   if (o.k === 'chest') { drawChest(cx, cy, sc); plank(cx, cy - TS * .98, 'Kiste', TS * .2); return; }
@@ -165,16 +167,19 @@ function drawVillage() {
   const sc = TS / 64;
   drawGround(); drawWaterRocks();
   const items = VOBJ.map(o => ({o, d: o.y + 1}));
-  for (const [k, x, y] of VDECO) items.push({deco: k, x, y, d: y + .5});
+  for (const [k, x, y] of VDECO) if (!dekoWeicht(x, y)) items.push({deco: k, x, y, d: y + .5});
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
   if (BOAT) items.push({boat: true, d: BOAT.y});
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
   items.push({me: true, d: VP.fy + .99});
+  items.push(...dekoItems(), ...hafenItems());
   items.sort((a, b) => a.d - b.d);
   drawGroundShade(items); drawSpots();
   for (const it of items) {
     if (it.o) { drawVObj(it.o); objTufts(it.o); continue; }
     if (it.folk) { drawFolk(it.folk, it.w, sc); continue; }
+    if (it.zier) { drawDeko(it, sc); continue; }
+    if (it.hafen) { drawHafen(sc); continue; }   /* 5.6 */
     if (it.boat) { drawBoat(sc); continue; }
     if (it.fund) { drawFund(it.fund, sc); continue; }
     if (it.deco) {
@@ -186,9 +191,11 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc, VP);
-    else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc, VP);
+    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
   drawFog();
+  if (shipOn()) drawShip(sc);   /* 3.10: liegt südlich der Insel und soll auch im Nebel zu sehen sein */
+  drawHausRinge(sc);   /* 2.25 */
 }

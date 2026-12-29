@@ -10,6 +10,7 @@ function enterMine() {
   P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; P.path = []; P.pending = null; P.act = null; P.dir = 1;
   cam.follow = true; snapCam(); sceneUi(); dirty = true; checkTasks(); hud();
   toast(S.stats.mine === 1 ? 'Das ist deine Mine. Tippe auf die Erde, um zu graben.' : 'Zurück in der Mine!');
+  wachsBeimBetreten();   /* 1.31: über Nacht nachgewachsen? */
 }
 function enterVillage() {
   S.scene = 'dorf';
@@ -59,10 +60,10 @@ function tapMine(sx, sy) {
   const t = tl(x, y);
   if (solid(t)) {
     if (t === WATER) return toast('Das ist das Meer. Hier kannst du nicht graben.');
-    if (t === ROCK) return toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');
+    if (t === ROCK) return sprengTap(x, y) || toast('Dieser Fels ist zu hart. Tiefer geht es nicht.');   /* 1.28 */
     if (y === SURF && x >= HUT.x0 - 1 && x <= HUT.x1 + 1) return toast('Hier steht die Hütte. Grabe lieber daneben.');
     const b = band(y);
-    if (b > S.pick + 1) return toast('Zu hart! Dafür brauchst du die ' + PICKS[b - 1] + '.');
+    if (b > tiefe()) return toast('Zu hart! Dafür brauchst du die ' + PICKS[Math.min(b, 5) - 1] + '.');
     if (ITEMS[ore[idx(x, y)]] && bagCount() >= cap()) return toast('Dein Rucksack ist voll! Bring die Schätze ins Dorf ' + (hasLager() ? 'ins Lager oder zum Händler.' : 'zum Händler.'));
     const prev = bfs();
     let best = null, bl = 1e9;
@@ -83,6 +84,8 @@ function tapVillage(sx, sy) {
   if (VP.act) return;
   if (site) { site = null; rebuildObjs(); }
   if (!buildMode) { const f = folkAt(sx, sy); if (f) return openFolk(f); }
+  if (shipTap(sx, sy)) return;
+  if (hafenTap(sx, sy)) return;   /* 5.6 */
   /* Bau-Modus: helle Felder gehen vor (Dächer davor verdecken sie sonst). Das Gebäude kommt ganz an den Platz, der zum Feld passt; Moritz läuft hin und baut dort. */
   if (buildMode) {
     const fx = (sx + cam.ix) / TS, fy = (sy + cam.iy) / TS, at = okSpots.has(Math.floor(fx) + ',' + Math.floor(fy)) && anchorAt(fx, fy), [w, h] = bsize(buildMode);
@@ -113,6 +116,7 @@ function buildText(id) {
   return b ? b.n : '';
 }
 function useObj(o) {
+  if (o.id === 'zelt') return toast('Im Zelt: ' + aufzaehlen(zeltler().map(f => f.n)) + '. Baue ein Haus!');
   if (o.k === 'tree' && !treeUp(o.x + ',' + o.y)) return toast('Der Baum wächst noch nach.');
   if (o.k === 'plot' && builtAt(o) && !OPEN[builtAt(o)]) return toast(buildText(o.id));
   if (o.k === 'tent' && builtAt(o) && !OPEN[builtAt(o)]) return toast('Dein Haus. Hier schläfst du jetzt.');
@@ -130,6 +134,7 @@ function useObj(o) {
 /* ---------- Handlungen ---------- */
 function startAct(a) {
   if (a.type === 'up') { P.act = null; return enterVillage(); }
+  if (a.type === 'spreng') return sprengStart(a);   /* 1.28 */
   if (a.type === 'dig') {
     const t = tl(a.x, a.y); if (!solid(t)) return;
     if (a.x !== P.x) P.dir = Math.sign(a.x - P.x);
@@ -141,6 +146,8 @@ function startVAct(a) {
   const o = a.o, d = o.x + (o.w - 1) / 2 - VP.x;
   if (d) VP.dir = Math.sign(d);
   if (a.type === 'trader') return openShop();
+  if (a.type === 'ship') return openOrders();
+  if (a.type === 'hafen') return openHafen();   /* 5.6 */
   if (a.type === 'mine') return enterMine();
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();
@@ -151,6 +158,7 @@ function startVAct(a) {
 function finishVAct() {
   const a = VP.act; VP.act = null;
   if (a.type === 'build') return finishBuild(a);
+  if (a.type === 'abriss') return finishAbriss(a);
   const got = Math.max(0, Math.min(3, matCap() - S.wood));
   S.wood += got; S.stats.wood += got; zaehle('holz', 'g', got); S.chopped[a.o.x + ',' + a.o.y] = S.time;
   const [cx, cy] = objFoot(a.o);
@@ -160,6 +168,7 @@ function finishVAct() {
 }
 function finishAct() {
   const a = P.act; P.act = null;
+  if (a.type === 'spreng') return sprengen(a);   /* 1.28 */
   const i = idx(a.x, a.y), o = ore[i];
   if (o === 'lehm') {
     if (S.clay < matCap()) { S.clay++; S.stats.clay = (S.stats.clay || 0) + 1; zaehle('lehm', 'g', 1); pop(a.x, a.y, '+1 Lehm', MATORE.lehm.c); }
@@ -177,6 +186,8 @@ function finishAct() {
   burst(a.x + .5, a.y + .5, tile[i] === STONE ? STONECOL[band(a.y) - 1] : '#966842', 10);
   const hard = tile[i] === STONE;
   tile[i] = TUN; ore[i] = null; S.dug.push(i); S.stats.dug++;
+  hoehleAuf(a.x, a.y);   /* 1.28: geheime Höhle daneben? */
+  seltenNachGraben(a.x, a.y, hard);   /* 1.27: seltene Funde, Truhe der Schatzkarte */
   if (hard) wearPick();
   dirty = true; checkTasks(); hud();
 }
@@ -214,7 +225,7 @@ const TASKS = [
   {id: 'haus2', t: 'Baue noch ein Haus', d: 'Tippe auf „Bauen“ und such dir einen Platz aus. Dort wohnen bald Bewohner.', ok: () => Object.values(S.build).some(k => k === 'haus' || k === 'steinhaus')},
   {id: 'bewohner', t: 'Ein Bewohner zieht ein', d: 'Wenn ein Haus fertig ist, kommt jemand mit dem Boot. Warte im Dorf.', ok: () => S.folk.length >= 1, stage: 'Jetzt bist du nicht mehr allein auf der Insel!'},
   {id: 'arbeit', t: 'Gib einem Bewohner Arbeit', d: 'Tippe auf „Bewohner“ und such einen Beruf aus.', ok: () => S.folk.some(f => JOBS[f.job])},
-  {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1},
+  {id: 'kiste', t: 'Leere die Ertragskiste', d: 'Die Kiste steht an der Mine. Dort legen deine Bewohner ab, was sie geschafft haben.', ok: () => (S.stats.chest || 0) >= 1 || hasLager()},
   {id: 'zahltag', t: 'Zahle deinen Bewohnern Gehalt', d: 'Alle 3 Minuten ist Zahltag. Dann bekommen deine Bewohner Taler. Spare genug!', ok: () => (S.stats.paid || 0) >= 1},
   {id: 'siedlung', t: 'Erreiche Stufe 3: Siedlung', d: 'Dafür brauchst du 2 Bewohner. Baue noch ein Haus!', ok: () => stageOf() >= 3, n: () => Math.min(2, S.folk.length) + ' von 2 Bewohnern'},
   {id: 'feld', t: 'Baue ein Feld oder eine Fischerhütte', d: 'Deine Bewohner brauchen Essen. Tippe auf „Bauen“.', ok: () => Object.values(S.build).some(k => k === 'feld' || k === 'fischer')},

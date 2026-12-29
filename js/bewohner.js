@@ -16,7 +16,7 @@ const bedsAll = () => Object.values(S.build).reduce((a, k) => a + (BEDS[k] || 0)
 const beds = () => Math.min(folkMax(), bedsAll());
 const livesIn = id => S.folk.filter(f => f.home === id);
 function freeHome() { for (const id in S.build) if (BEDS[S.build[id]] && livesIn(id).length < BEDS[S.build[id]]) return id; return castleDone() && livesIn('burg').length < CASTLE_BEDS ? 'burg' : null; }
-const homeName = id => id === 'burg' ? 'deiner Burg' : BUILDINGS[S.build[id]] ? 'deinem ' + BUILDINGS[S.build[id]].n : 'deinem Haus';
+const homeName = id => id === 'zelt' ? 'einem Zelt' : id === 'burg' ? 'deiner Burg' : BUILDINGS[S.build[id]] ? 'deinem ' + BUILDINGS[S.build[id]].n : 'deinem Haus';
 function door(id) {
   const o = VOBJ.find(v => v.id === id);
   if (o) for (const [a, b] of [[o.x, o.y + 1], [o.x + 1, o.y], [o.x - 1, o.y], [o.x, o.y - 1]]) if (vwalk(a, b)) return [a, b];
@@ -27,12 +27,12 @@ function resetFolk() {
   FW = {}; BOAT = null; NEWCOMER = null; arriveT = 0;
   for (const f of S.folk) FW[f.id] = walker(...door(f.home));
 }
-/* Anlegestelle: Strand im Süden der Insel, möglichst in der Mitte */
+/* Anlegestelle: Strand im Süden beim Dorf, möglichst in der Mitte. Nur Spalten ohne neues Land darunter (1.34), sonst führe das Boot darüber. */
 function landing() {
   let best = null;
   for (let x = 4; x <= 11; x++) for (let y = VH - 2; y > 0; y--) {
     if (!vland(x, y)) continue;
-    if (vwalk(x, y) && vpath(vbfs(), x, y) && (!best || Math.abs(x - 8.5) < Math.abs(best[0] - 8.5))) best = [x, y];
+    if (y < OLDVH && vwalk(x, y) && vpath(vbfs(), x, y) && (!best || Math.abs(x - 8.5) < Math.abs(best[0] - 8.5))) best = [x, y];
     break;
   }
   return best || [VSTART.x, VSTART.y];
@@ -56,14 +56,14 @@ function stepFolk(dt) {
     arriveT += dt;
     if (arriveT > ARRIVE_WAIT) {
       arriveT = 0; const [lx, ly] = landing();
-      BOAT = {x: lx + .5, y: VH + 1.5, ty: ly + 1.25, lx, ly};
+      BOAT = {x: lx + .5, y: ly + 11, ty: ly + 1.25, lx, ly};
       toast('Ein Boot kommt! Jemand möchte bei dir wohnen.');
     }
   }
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w) continue;
     if (w.path.length) { const sd = w.path[0][0] - w.fx; if (Math.abs(sd) > .01) w.dir = Math.sign(sd); stepWalker(w, dt, w.job ? 2.4 : 1.8); }
-    else if (festOn() ? festWalk(f, w) : doWork(f, w, dt)) continue;
+    else if (festOn() ? (w.warte = null, festWalk(f, w)) : warteSteht(f, w, dt) || doWork(f, w, dt)) continue;
     else if ((w.wait -= dt) < 0) { w.wait = 2 + Math.random() * 5; wander(f, w); }
   }
 }
@@ -90,7 +90,8 @@ function welcome() {
   const f = NEWCOMER; if (!f) return;
   const inp = $('#folkName'), n = cleanName(inp ? inp.value : '').slice(0, 14);
   f.n = n || f.n; NEWCOMER = null;
-  if (!f.home || (!S.build[f.home] && f.home !== 'burg')) f.home = freeHome();
+  if (!f.home || (!S.build[f.home] && f.home !== 'burg')) f.home = freeHome() || 'zelt';
+  if (f.home === 'zelt' && !S.camp) S.camp = campPlatz();
   S.folk.push(f); S.stats.folk = (S.stats.folk || 0) + 1;
   const w = FW[f.id] = walker(BOAT ? BOAT.lx : VSTART.x, BOAT ? BOAT.ly : VSTART.y);
   const [hx, hy] = door(f.home); w.path = vpath(vbfs(w), hx, hy) || []; w.wait = 3;
@@ -98,14 +99,6 @@ function welcome() {
   $('#panel').hidden = true; confetti();
   toast(f.n + ' wohnt jetzt bei dir! Gib ' + f.n + ' unter „Bewohner“ einen Beruf.');
   rebuildObjs(); dirty = true; checkTasks(); hud();
-}
-function openFolk(f) {
-  openPanel(`<h2>${esc(f.n)}</h2>
-    <div class="row">${folkImg(f.look, 80)}<span class="nm">„Ich wohne in ${esc(homeName(f.home))}. ${f.learn ? 'Ich lerne gerade in der Schule.' : ''}${JOBS[f.job] ? 'Ich bin ' + JOBS[f.job].n + (f.skill ? ' und schon Meister' : '') + '.' + (f.pause ? ' Ich mache Pause, bis ich Gehalt bekomme.' : '') : 'Hast du Arbeit für mich?'}${missing(f).length ? ' ' + missing(f).map(q => q.k === 'essen' ? 'Ich habe Hunger!' : q.k === 'spass' ? 'Ich möchte spielen!' : q.k === 'schule' ? 'Ich möchte etwas lernen!' : '').join(' ') : ''}“</span></div>
-    <p>${needsHtml(f)}</p>
-    <button class="btn small" data-act="folklist">Alle Bewohner und Berufe</button>
-    <h3>Name ändern</h3>
-    <div class="newwho"><input id="folkName" value="${esc(f.n)}" maxlength="14" autocomplete="off" autocapitalize="words"><button class="btn small" data-act="folkname:${esc(f.id)}">Speichern</button></div>`);
 }
 function houseText(id) {
   const names = livesIn(id).map(f => f.n);
@@ -128,7 +121,7 @@ function folkAct(a) {
 function folkAt(sx, sy) {
   for (const f of S.folk) {
     const w = FW[f.id]; if (!w || w.hidden) continue;
-    const [px, py] = vC(w.fx, w.fy);
+    const [px, py] = vC(w.fx + warteOrt(f, w).dx, w.fy);
     if (Math.abs(sx - px) < TS * .42 && sy > py - TS * 1.05 && sy < py + TS * .1) return f;
   }
   return null;
@@ -156,8 +149,8 @@ function lookCanvas(look) {
   } catch (e) {}
   return (LOOKCV[look] = c);
 }
-function drawPawnLook(k, f, x, y, dir, sc, look, who) {
-  if (figPawnLook(k, f, x, y, dir, sc, look, who)) return;   /* 6.5: neue Figuren (figuren.js) */
+function drawPawnLook(k, f, x, y, dir, sc, look) {
+  if (figPawnLook(k, f, x, y, dir, sc, look)) return;   /* 6.5: neue Figuren (figuren.js) */
   if (!artReady) return;
   const a = ATLAS[k], w = 128 * sc, h = 104 * sc, sx = a[0] + (((f | 0) % a[4]) + a[4]) % a[4] * a[2];
   const dx = Math.round(x - w / 2), dy = Math.round(y - 95 * sc);
@@ -178,17 +171,20 @@ function folkImg(look, w) {
   return `<img src="${folkUrls[look]}" width="${w}" alt="" style="image-rendering:pixelated;flex:none">`;
 }
 function drawFolk(f, w, sc) {
-  const [px, py] = vC(w.fx, w.fy), walking = w.path.length > 0, s = sc * .9;
-  if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
-  else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook('p_pick', clock * 6 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
-  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look, w);
+  const [px, py] = vC(w.fx + warteOrt(f, w).dx, w.fy), walking = w.path.length > 0, s = sc * .9;
+  if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook(figOk() && STIL.fig_sense.ok ? 'p_sense' : 'p_pick', clock * (figOk() && STIL.fig_sense.ok ? 3.6 : 6) + f.look, px, py - TS * .08, w.dir, s, f.look);
+  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
   drawCarry(f, w, px, py, s);
-  if (f.pause) { g.font = `600 ${Math.round(TS * .17)}px Fredoka, system-ui`; g.textAlign = 'center'; g.fillStyle = '#ffd9a0'; g.strokeStyle = 'rgba(30,18,8,.7)'; g.lineWidth = 3; g.strokeText('Pause', px, py - TS * 1.27); g.fillText('Pause', px, py - TS * 1.27); }
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);
   g.fillStyle = '#fff'; g.fillText(f.n, px, py - TS * 1.05);
   if (f.skill) { const tw = g.measureText(f.n).width; g.fillStyle = '#ffcc33'; g.strokeText('★', px - tw / 2 - TS * .14, py - TS * 1.05); g.fillText('★', px - tw / 2 - TS * .14, py - TS * 1.05); }
+  drawWzZeichen(f, px, py);   /* 2.9 */
   drawNeedBubble(f, px, py, s);
+  drawWarteBlase(f, w, px, py);
+  const l = !festOn() && lieferung(f);
+  if (l) drawRing(px, py - TS * 1.34, TS * .15, l);   /* 2.25 */
 }
 /* Kleines Segelboot (selbst gezeichnet), auf dem Hinweg mit dem neuen Bewohner an Bord */
 function drawBoat(sc) {

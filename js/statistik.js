@@ -9,6 +9,7 @@ const KONTO = {
   verkauf: {n: 'Verkäufe', in: true},
   handel: {n: 'Händlergehilfen', in: true},
   funde: {n: 'Funde', in: true},
+  bestellung: {n: 'Bestellungen', in: true},
   gehalt: {n: 'Gehälter'},
   bauen: {n: 'Bauen'},
   werkzeug: {n: 'Werkzeug'},
@@ -36,8 +37,8 @@ function zaehle(k, art, n) {
   const d = heute('waren'), e = d[k] || (d[k] = {}); e[art] = (e[art] || 0) + n;
 }
 /* Name, Farbe und Bildchen eines Dings: Material (Holz, Stein, Lehm, Ziegel, Essen) oder Schatz aus der Mine */
-const DMAT = ['holz', 'stein', 'lehm', 'ziegel', 'essen'];
-const dingInfo = k => ITEMS[k] ? {n: ITEMS[k].n, c: ITEMS[k].c, gem: true} : k === 'essen' ? {n: 'Essen', c: MATBUY.essen.c} : MATBUY[k] ? {n: MATBUY[k].n, c: MATBUY[k].c} : MATORE[k] ? {n: MATORE[k].n, c: MATORE[k].c} : null;
+const DMAT = ['holz', 'bretter', 'stein', 'lehm', 'ziegel', 'essen', 'getreide', 'mehl'];
+const dingInfo = k => ITEMS[k] ? {n: ITEMS[k].n, c: ITEMS[k].c, gem: true} : k === 'essen' ? {n: 'Essen', c: MATBUY.essen.c} : k === 'getreide' ? {n: 'Getreide', c: '#e6c34a'} : MATBUY[k] ? {n: MATBUY[k].n, c: MATBUY[k].c} : MATORE[k] ? {n: MATORE[k].n, c: MATORE[k].c} : null;
 const dingRein = e => (e.g || 0) + (e.k || 0), dingRaus = e => (e.v || 0) + (e.h || 0);
 const tagSumme = (d, rein) => Object.keys(d || {}).filter(k => KONTO[k] && !!KONTO[k].in === rein).reduce((s, k) => s + d[k], 0);
 const WTAG = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], WTAGL = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
@@ -84,7 +85,7 @@ function openDinge(i) {
   const zahl = (e, a) => e[a] ? `<b class="${DART[a].in ? 'rein-t' : 'raus-t'}">${DART[a].in ? '+' : '−'}${e[a]}</b>` : '<span class="leer">·</span>';
   const name = woche ? 'Alle 7 Tage zusammen' : tafelTag ? (tafelTag === 1 ? 'Gestern' : 'Am ' + WTAGL[(new Date(Date.now() - tafelTag * 864e5)).getDay()]) : 'Heute';
   const liste = keys.length ? `<div class="dt"><span></span><span></span>${Object.keys(DART).map(a => `<small>${DART[a].n}</small>`).join('')}
-    ${keys.map(k => { const f = dingInfo(k); return `<span>${f.gem ? gemSvg(f.c) : blobSvg(f.c)}</span><span class="dtn">${f.n}</span>${Object.keys(DART).map(a => zahl(d[k], a)).join('')}`; }).join('')}</div>`
+    ${keys.map(k => { const f = dingInfo(k); return `<span>${f.gem ? itemSvg(k) : blobSvg(f.c)}</span><span class="dtn">${f.n}</span>${Object.keys(DART).map(a => zahl(d[k], a)).join('')}`; }).join('')}</div>`
     : `<p class="leer">${name} hast du noch nichts gesammelt, gekauft, verbraucht oder verkauft.</p>`;
   /* Woche: pro Tag ein grüner Balken (dazubekommen) und ein roter (weggegangen), gezählt in Stück */
   const sum = (j, f) => Object.values(wb[tagVor(j)] || {}).reduce((s, e) => s + f(e), 0);

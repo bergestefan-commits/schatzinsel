@@ -15,8 +15,9 @@ function hud() {
   $('#hStone').textContent = hasLager() ? S.stone : S.stone + '/' + MAT_CAP;
   $('#hWood').textContent = hasLager() ? S.wood : S.wood + '/' + MAT_CAP;
   $('#hClay').textContent = hasLager() ? S.clay : S.clay + '/' + MAT_CAP; $('#hClayC').hidden = !S.clay && !S.stats.clay;
+  $('#hBoard').textContent = S.bretter || 0; $('#hBoardC').hidden = !S.bretter;
   $('#hBrick').textContent = S.brick; $('#hBrickC').hidden = !S.brick && !S.stats.fired && !S.stats.bought;
-  $('#hFolk').textContent = S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
+  $('#hFolk').textContent = zeltler().length ? S.folk.length : S.folk.length + '/' + beds(); $('#hFolkC').hidden = !S.folk.length && !beds();
   $('#hFood').textContent = S.food; $('#hFoodC').hidden = stageOf() < 3;
   $('#hStage').textContent = stageOf(); $('#hStageN').textContent = stageName(stageOf());
   $('#hPick').textContent = PICKS[S.pick];
@@ -30,6 +31,17 @@ function hud() {
 
 /* ---------- Fenster ---------- */
 const gemSvg = (c, s = 28) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true"><path d="M14 3L25 14L14 25L3 14Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/><path d="M14 7L19 12" stroke="#fff" stroke-width="2" opacity=".7"/></svg>`;
+/* 3.9: Eigene Bildchen für hergestellte Ware, Schätze bleiben Rauten */
+const warenBild = (s, inhalt) => `<svg width="${s}" height="${s}" viewBox="0 0 28 28" aria-hidden="true" stroke="#2a1d12" stroke-width="2" stroke-linejoin="round">${inhalt}</svg>`;
+const goldRing = stein => `<circle cx="14" cy="17" r="7.5" fill="none" stroke-width="6.5"/><circle cx="14" cy="17" r="7.5" fill="none" stroke="#ffcc33" stroke-width="3"/><path d="M14 3L19 8L14 13L9 8Z" fill="${stein}"/>`;
+const WARENBILD = {
+  barren: '<path d="M3 21L8 10H20L25 21Z" fill="#aab4c2"/><path d="M9 13H18" stroke="#fff" opacity=".7"/>',
+  werkzeug: '<path d="M10 25L16 10" stroke="#8a5a34" stroke-width="4" stroke-linecap="round"/><path d="M8 7L20 3L24 11L19 13L18 10L10 13Z" fill="#8c96a6"/>',
+  kette: '<path d="M5 6Q7 24 14 23Q21 24 23 6" fill="none" stroke-width="5.5" stroke-linecap="round"/><path d="M5 6Q7 24 14 23Q21 24 23 6" fill="none" stroke="#ffcc33" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="3 1.5"/>',
+  ring: goldRing('#e0284f'), diaring: goldRing('#9ff3ff'),
+  krone: '<path d="M4 22L3 7L10 13L14 4L18 13L25 7L24 22Z" fill="#ffd84d"/><circle cx="14" cy="18" r="2.4" fill="#e0284f"/>'
+};
+const itemSvg = (k, s = 28) => WARENBILD[k] ? warenBild(s, WARENBILD[k]) : gemSvg(ITEMS[k].c, s);
 const blobSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M5 18C4 11 9 6 15 6C22 6 25 12 23 18C21 23 8 24 5 18Z" fill="${c}" stroke="#2a1d12" stroke-width="2"/></svg>`;
 const pickSvg = c => `<svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><path d="M7 24L19 8" stroke="#8a5a34" stroke-width="3.5" stroke-linecap="round"/><path d="M9 6Q19 2 25 13" stroke="${c}" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg>`;
 function openPanel(html) { $('#pbody').innerHTML = html; $('#panel').hidden = false; }
@@ -41,22 +53,24 @@ function openShop() {
   /* Pro Ware: 1, 5 oder alle verkaufen */
   const sellBtns = (k, have) => `<span class="sb">${[1, 5].filter(n => n < have).map(n => `<button class="btn small" data-sell="${k}:${n}">${n}</button>`).join('')}<button class="btn small" data-sell="${k}:${have}">${have > 1 ? 'Alle' : 'Verkaufen'}</button></span>`;
   const sellRow = (icon, k, have, name, price, note) => `<div class="row">${icon}<span class="nm">${have} × ${name}${note ? `<small>${note}</small>` : ''}</span><span class="pr">je ${price} Taler</span>${sellBtns(k, have)}</div>`;
-  let sell = keys.map(k => sellRow(gemSvg(ITEMS[k].c), k, own(k), ITEMS[k].n, ITEMS[k].p, S.store[k] ? (S.store[k] === own(k) ? 'Im Lager' : S.store[k] + ' davon im Lager') : '')).join('');
+  let sell = keys.map(k => sellRow(itemSvg(k), k, own(k), ITEMS[k].n, ITEMS[k].p, S.store[k] ? (S.store[k] === own(k) ? 'Im Lager' : S.store[k] + ' davon im Lager') : '')).join('');
   if (total && keys.length > 1) sell += `<button class="btn wide" data-sell="all">Alle Schätze verkaufen: ${total} Taler</button>`;
   if (S.stone) sell += sellRow(blobSvg('#8d8478'), 'stein', S.stone, 'Stein', 1, 'Brauchst du zum Bauen');
   if (S.wood) sell += sellRow(blobSvg('#a8743f'), 'holz', S.wood, 'Holz', 1, 'Brauchst du zum Bauen');
   if (S.clay) sell += sellRow(blobSvg(MATORE.lehm.c), 'lehm', S.clay, 'Lehm', CLAY_SELL, 'Daraus brennt die Ziegelei Ziegel');
+  if (S.bretter) sell += sellRow(blobSvg(MATBUY.bretter.c), 'bretter', S.bretter, 'Bretter', BRETT_SELL, 'Brauchst du zum Bauen');
   if (S.brick) sell += sellRow(blobSvg('#b5482e'), 'ziegel', S.brick, 'Ziegel', BRICK_SELL, 'Brauchst du zum Bauen');
   const offer = [];
   if (repairCost()) offer.push([pickSvg(PICKCOL[S.pick]), PICKS[S.pick] + ' reparieren', 'Hält noch ' + pickLeft() + ' Mal. Danach wieder ' + PICKDUR[S.pick] + ' Mal.' + (hasSchmiede() ? ' In der Schmiede ist es billiger.' : ''), repairCost(), 'repair', 'Reparieren']);
   if (S.pick < 4) offer.push([pickSvg(PICKCOL[S.pick + 1]), PICKS[S.pick + 1], 'Damit gräbst du bis Ebene ' + (S.pick + 2) + '.', PICKPRICE[S.pick + 1], 'pick']);
   if (S.bag < 2) { const b = BAGS[S.bag + 1]; offer.push([blobSvg('#b07a45'), b.n, 'Trägt ' + b.cap + ' Schätze.', b.p, 'bag']); }
   if (!S.lantern) offer.push([gemSvg('#ffe58a'), 'Laterne', 'Schätze glitzern schon von weiter weg.', 50, 'lantern']);
+  if (S.pick >= 4 && !S.spreng && !S.ladung) offer.push([sprengSvg(), 'Sprengladung', castleDone() ? 'Sprengt den harten Fels unter Ebene 5. Dahinter warten drei neue Ebenen.' : 'Gibt es, sobald deine Burg fertig ist.', SPRENG.preis, castleDone() ? 'ladung' : 'nix']);   /* 1.28 */
   /* Baumaterial: 1, 5 oder 10 kaufen */
   const canBuy = (k, n) => S.money >= n * MATBUY[k].p && (MATBUY[k].nocap || MATBUY[k].get() + n <= matCap());
   const matRow = k => { const m = MATBUY[k]; return `<div class="row">${blobSvg(m.c)}<span class="nm">${m.n}<small>${m.d}</small></span><span class="pr">je ${m.p} Taler</span><span class="sb">${[1, 5, 10].map(n => `<button class="btn small" data-buy="${k}:${n}" ${canBuy(k, n) ? '' : 'disabled'}>${n}</button>`).join('')}</span></div>`; };
   const full = !hasLager() && Object.keys(MATBUY).some(k => !MATBUY[k].nocap && MATBUY[k].get() >= matCap()) ? `<p>Ohne Lager passen nur ${MAT_CAP} von jedem Material.</p>` : '';
-  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] ? 'disabled' : ''}>${o[5] || 'Kaufen'}</button></div>`).join('');
+  const buy = Object.keys(MATBUY).filter(k => stageOf() >= (MATBUY[k].from || 0)).map(matRow).join('') + full + offer.map(o => `<div class="row">${o[0]}<span class="nm">${o[1]}<small>${o[2]}</small></span><span class="pr">${o[3]} Taler</span><button class="btn small" data-buy="${o[4]}" ${S.money < o[3] || o[4] === 'nix' ? 'disabled' : ''}>${o[5] || 'Kaufen'}</button></div>`).join('');
   openPanel(`<h2>Händler</h2><p>Du hast <b>${S.money} Taler</b>. Was hast du heute gefunden?</p>
     <h3>Verkaufen</h3>${sell || '<p>Du hast noch nichts zum Verkaufen. Grabe in der Mine nach Schätzen!</p>'}
     <h3>Kaufen</h3>${buy || '<p>Du hast schon alles, was ich habe!</p>'}`);
@@ -68,6 +82,7 @@ function sell(code) {
   else if (k === 'stein') { const n = Math.min(+m || S.stone, S.stone); got = n; S.stone -= n; zaehle('stein', 'h', n); }
   else if (k === 'holz') { const n = Math.min(+m || S.wood, S.wood); got = n; S.wood -= n; zaehle('holz', 'h', n); }
   else if (k === 'lehm') { const n = Math.min(+m || S.clay, S.clay); got = n * CLAY_SELL; S.clay -= n; zaehle('lehm', 'h', n); }
+  else if (k === 'bretter') { const n = Math.min(+m || S.bretter, S.bretter || 0); got = n * BRETT_SELL; S.bretter -= n; zaehle('bretter', 'h', n); }
   else if (k === 'ziegel') { const n = Math.min(+m || S.brick, S.brick); got = n * BRICK_SELL; S.brick -= n; zaehle('ziegel', 'h', n); }
   else if (own(k)) {
     let n = Math.min(+m || own(k), own(k)); got = n * ITEMS[k].p; zaehle(k, 'h', n);
@@ -88,6 +103,7 @@ function buy(code) {
   if (k === 'repair' && repairCost() && S.money >= repairCost()) repairPick(repairCost());
   else if (k === 'pick' && S.money >= PICKPRICE[S.pick + 1]) { S.money -= PICKPRICE[S.pick + 1]; buche('werkzeug', PICKPRICE[S.pick + 1]); S.pick++; S.wear = 0; toast('Neu: ' + PICKS[S.pick] + '! Jetzt kommst du bis Ebene ' + (S.pick + 1) + '.'); }
   else if (k === 'bag' && S.money >= BAGS[S.bag + 1].p) { S.money -= BAGS[S.bag + 1].p; buche('werkzeug', BAGS[S.bag + 1].p); S.bag++; toast('Neu: ' + BAGS[S.bag].n + '! Jetzt passen ' + cap() + ' Schätze hinein.'); }
+  else if (k === 'ladung' && S.money >= SPRENG.preis && !S.ladung && !S.spreng && castleDone()) { S.money -= SPRENG.preis; buche('werkzeug', SPRENG.preis); S.ladung = 1; toast('Neu: Sprengladung! Geh ganz nach unten in die Mine und tippe auf den harten Fels.'); }
   else if (k === 'lantern' && S.money >= 50) { S.money -= 50; buche('werkzeug', 50); S.lantern = true; toast('Neu: Laterne! Schätze glitzern jetzt von weiter weg.'); }
   else return;
   dirty = true; checkTasks(); hud(); openShop();
@@ -96,8 +112,8 @@ function buy(code) {
 const HAVE = {holz: () => S.wood, stein: () => S.stone, ziegel: () => S.brick, taler: () => S.money};
 const CNAME = {holz: 'Holz', stein: 'Stein', ziegel: 'Ziegel', taler: 'Taler'};
 const canPay = c => Object.keys(c).every(k => HAVE[k]() >= c[k]);
-function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold);
-  for (const k of ['holz', 'stein', 'ziegel', 'gold']) zaehle(k, 'v', c[k]); }
+function pay(c) { S.wood -= c.holz || 0; S.stone -= c.stein || 0; S.brick -= c.ziegel || 0; S.bretter = (S.bretter || 0) - (c.bretter || 0); S.money -= c.taler || 0; buche('bauen', c.taler); if (c.gold) takeOwn('gold', c.gold);
+  for (const k of ['holz', 'bretter', 'stein', 'ziegel', 'gold']) zaehle(k, 'v', c[k]); }
 /* Schätze nehmen: erst aus dem Rucksack, dann aus dem Lager */
 function takeOwn(k, n) { for (const box of [S.inv, S.store]) { const t = Math.min(n, box[k] || 0); box[k] = (box[k] || 0) - t; n -= t; if (!box[k]) delete box[k]; } }
 const sprUrls = {};
@@ -127,7 +143,7 @@ function openBuild(o) {
   }).join('');
   openPanel(`<h2>${o ? 'Dein Zelt' : 'Bauen'}</h2>
     <p>${o ? 'Hier kannst du dein eigenes Haus bauen.' : 'Was möchtest du bauen? Danach zeige ich dir, wo es hinpasst.'}</p>
-    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}`);
+    <p>Du hast: <b>${S.wood} Holz</b>, <b>${S.bretter || 0} Bretter</b>, <b>${S.stone} Stein</b>, <b>${S.money} Taler</b>.</p>${rows}${o ? '' : hafenZeile()}`);
 }
 function startBuild(k) {
   const o = buildFor, b = k === 'home' ? HOME : BUILDINGS[k];
@@ -141,11 +157,12 @@ function startBuild(k) {
   VP.act = {type: 'build', o: VOBJ.find(v => v.id === o.id) || o, b, t: 0, dur: BUILD_TIME, dust: 0};
 }
 function finishBuild(a) {
-  if (a.castle) return finishCastle(a);
+  if (a.castle) { finishCastle(a); return einziehen(); }
+  if (a.hafen) return finishHafen(a);   /* 5.6 */
   const [cx, cy] = objFoot(a.o);
   ipop(cx, cy - TS * 2.5, 'Fertig!', '#ffcc33');
   confetti(); toast(a.up ? 'Ausgebaut! Jetzt ist mehr Platz.' : a.o.k === 'tent' ? 'Juhu, dein eigenes Haus!' : BEDS[S.build[a.o.id]] ? 'Ein neues Haus steht!' : a.b.n + ' ist fertig!');
-  dirty = true; checkTasks(); hud();
+  einziehen(); dirty = true; checkTasks(); hud();
 }
 
 /* Ziegelei: 2 Lehm + 1 Kohle -> 2 Ziegel, eine Ladung dauert KILN_TIME Sekunden Spielzeit */
@@ -156,9 +173,9 @@ function openKiln() {
   const k = S.kiln, can = kilnMax();
   const busy = k.q ? `<p><b>Im Ofen: ${k.q} ${k.q === 1 ? 'Ladung' : 'Ladungen'}.</b> Die nächsten 2 Ziegel sind in ${Math.ceil(KILN_TIME - k.t)} Sekunden fertig.</p>` : '<p>Der Ofen ist leer.</p>';
   openPanel(`<h2>Ziegelei</h2><p>Aus <b>2 Lehm</b> und <b>1 Kohle</b> werden <b>2 Ziegel</b>.</p>
-    <p>Du hast: <b>${S.clay} Lehm</b>, <b>${coal()} Kohle</b>, <b>${S.brick} Ziegel</b>.</p>${busy}
+    <p>Du hast: <b>${S.clay} Lehm</b>, <b>${coal()} Kohle</b>, <b>${S.brick} Ziegel</b>.</p>${busy}${S.folk.some(f => f.job === 'ziegler') ? werkStand('ziegler') : ''}
     ${can ? `<span class="sb">${[1, 5].filter(n => n < can).map(n => `<button class="btn small" data-act="kiln:${n}">${n}× brennen</button>`).join('')}<button class="btn small" data-act="kiln:${can}">${can > 1 ? 'Alles brennen (' + can + '×)' : '1× brennen'}</button></span>`
-      : `<p>${S.clay < 2 ? 'Dir fehlt Lehm. Er liegt orange in Ebene 1.' : 'Dir fehlt Kohle. Sie liegt in Ebene 2.'}</p>`}`);
+      : `<p>${S.clay < 2 ? 'Dir fehlt Lehm. Er liegt orange in Ebene 1.' : 'Dir fehlt Kohle. Sie liegt in Ebene 2.'}</p>`}${abrissKnopfVon('ziegelei')}`);
 }
 function fillKiln(n) {
   n = Math.min(n, kilnMax()); if (!n) return;
@@ -182,11 +199,11 @@ function openForge() {
   const next = S.pick + 1, r = FORGE[next], c = repairCost(true);
   const fix = c ? `<div class="row">${pickSvg(PICKCOL[S.pick])}<span class="nm">Reparieren<small>Hält noch ${pickLeft()} Mal. Danach wieder ${PICKDUR[S.pick]} Mal.</small></span><span class="pr">${c} Taler</span><button class="btn small" data-act="repair" ${S.money >= c ? '' : 'disabled'}>Reparieren</button></div>` : '';
   const mine = `<p>Deine Spitzhacke: <b>${PICKS[S.pick]}</b>${S.pick ? ' (hält noch ' + pickLeft() + ' Mal)' : ''}.</p>`;
-  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>`);
+  if (!r) return openPanel(`<h2>Schmiede</h2>${mine}${fix}<p>Besser als die ${PICKS[S.pick]} geht es nicht!</p>${schmiedInfo()}${abrissKnopfVon('schmiede')}`);
   const ok = Object.keys(r).every(k => forgeHave(k) >= r[k]);
   const need = Object.keys(r).map(k => `<span style="color:${forgeHave(k) >= r[k] ? '#2b6e35' : '#b3342a'}">${r[k]} ${forgeName(k)}</span>`).join(' · ');
   openPanel(`<h2>Schmiede</h2>${mine}${fix}
-    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>`);
+    <div class="row">${pickSvg(PICKCOL[next])}<span class="nm">${PICKS[next]}<small>Damit gräbst du bis Ebene ${next + 1}. Beim Händler kostet sie ${PICKPRICE[next]} Taler.</small><small>${need}</small></span><button class="btn small" data-act="forge" ${ok ? '' : 'disabled'}>Schmieden</button></div>${schmiedInfo()}${abrissKnopfVon('schmiede')}`);
 }
 function forge() {
   const r = FORGE[S.pick + 1]; if (!r || !Object.keys(r).every(k => forgeHave(k) >= r[k])) return;
@@ -212,13 +229,13 @@ function pickInfo() {
 
 function openLager() {
   const keys = Object.keys(ITEMS).filter(k => S.store[k]);
-  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const list = keys.map(k => `<div class="row">${itemSvg(k)}<span class="nm">${S.store[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
   const n = bagCount();
   openPanel(`<h2>Lager</h2><p>Hier ist immer Platz. Der Händler kauft auch alles, was im Lager liegt.</p>
     <div class="row">${blobSvg('#a8743f')}<span class="nm">${S.wood} × Holz</span></div>
     <div class="row">${blobSvg('#8d8478')}<span class="nm">${S.stone} × Stein</span></div>
     <h3>Schätze im Lager</h3>${list || '<p>Noch keine.</p>'}
-    ${n ? `<button class="btn wide" data-act="store">Schätze aus dem Rucksack ablegen (${n})</button>` : '<p>Dein Rucksack ist leer.</p>'}`);
+    ${n ? `<button class="btn wide" data-act="store">Schätze aus dem Rucksack ablegen (${n})</button>` : '<p>Dein Rucksack ist leer.</p>'}${abrissKnopfVon('lager')}`);
 }
 function storeBag() {
   const n = bagCount(); if (!n) return;
@@ -229,12 +246,17 @@ function storeBag() {
 
 function openBag() {
   const keys = Object.keys(ITEMS).filter(k => S.inv[k]);
-  const list = keys.map(k => `<div class="row">${gemSvg(ITEMS[k].c)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
-  const book = Object.keys(ITEMS).map(k => S.found[k]
+  const list = keys.map(k => `<div class="row">${itemSvg(k)}<span class="nm">${S.inv[k]} × ${ITEMS[k].n}</span><span class="pr">je ${ITEMS[k].p} Taler</span></div>`).join('');
+  const book = Object.keys(ITEMS).filter(k => !ITEMS[k].ware).map(k => S.found[k]
     ? `<div class="cell">${gemSvg(ITEMS[k].c, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gefunden</small></div>`
     : `<div class="cell no">${gemSvg('#e6dccb', 34)}???<br><small>noch nicht</small></div>`).join('');
   openPanel(`<h2>Rucksack</h2><p>${BAGS[S.bag].n}: ${bagCount()} von ${cap()} Plätzen belegt.</p>${list || '<p>Noch leer.</p>'}
-    <h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>`);
+    ${werkBuch()}<h3>Sammelbuch</h3><p>Jeder Schatz, den du je gefunden hast.</p><div class="grid">${book}</div>${seltenBuch()}`);
+}
+/* 3.9: Im Sammelbuch auch, was deine Werkstätten schon gemacht haben */
+function werkBuch() {
+  const ks = Object.keys(ITEMS).filter(k => ITEMS[k].ware && S.found[k]);
+  return ks.length ? `<h3>Selbst gemacht</h3><div class="grid">${ks.map(k => `<div class="cell">${itemSvg(k, 34)}${ITEMS[k].n}<br><small>${S.found[k]}× gemacht</small></div>`).join('')}</div>` : '';
 }
 /* Erledigte Aufgaben sind versteckt, bis man sie mit dem Knopf einblendet (gilt, bis das Spiel neu geladen wird) */
 let showDone = false;
@@ -242,7 +264,7 @@ function openTasks() {
   const done = TASKS.filter(t => S.done.includes(t.id)).length;
   const rows = TASKS.filter(t => showDone || !S.done.includes(t.id)).map(t => { const ok = S.done.includes(t.id); return `<div class="task"><span class="dot ${ok ? 'ok' : ''}">${ok ? '✓' : ''}</span><span>${t.t}<small>${ok ? 'Geschafft!' : t.d}</small></span></div>`; }).join('');
   const toggle = done ? `<p><button class="btn small soft" data-act="donetasks">${showDone ? 'Erledigte ausblenden' : 'Erledigte zeigen (' + done + ')'}</button></p>` : '';
-  openPanel(`<h2>Aufgaben</h2><p>${done} von ${TASKS.length} geschafft. Dein Dorf ist auf Stufe ${stageOf()}: ${stageName(stageOf())}. <button class="link" data-act="stage">Mehr zur Stufe</button></p>${toggle}${rows || '<p>Alle Aufgaben geschafft!</p>'}`);
+  openPanel(`<h2>Aufgaben</h2><p>${done} von ${TASKS.length} geschafft. Dein Dorf ist auf Stufe ${stageOf()}: ${stageName(stageOf())}. <button class="link" data-act="stage">Mehr zur Stufe</button></p>${orderSummary()}${toggle}${rows || '<p>Alle Aufgaben geschafft!</p>'}`);
 }
 function openMenu() {
   const mins = Math.min(DAY_LIMIT, Math.floor(DAY.played / 60));
@@ -284,7 +306,7 @@ $('#pbody').addEventListener('click', e => {
   if (b.dataset.build) { if (buildFor) return startBuild(b.dataset.build); $('#panel').hidden = true; return setBuildMode(b.dataset.build); }
   const a = b.dataset.act;
   if (a === 'start') closePanel();
-  if (a && S && (folkAct(a) || workAct(a) || upAct(a))) return;
+  if (a && S && (folkAct(a) || workAct(a) || upAct(a) || abrissAct(a) || orderAct(a) || dekoAct(a) || hafenAct(a))) return;
   if (a && a.startsWith('kiln:')) fillKiln(+a.slice(5));
   if (a === 'forge') forge();
   if (a === 'repair' && repairCost(true) && S.money >= repairCost(true)) { repairPick(repairCost(true)); hud(); openForge(); }

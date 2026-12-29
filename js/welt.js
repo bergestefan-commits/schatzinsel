@@ -7,7 +7,7 @@ function gen(seed) {
     let t;
     if (y < SURF) t = AIR;
     else if (x < SEA || x >= W - SEA) t = y < SURF + 5 ? WATER : ROCK;
-    else if (y === H - 1) t = ROCK;
+    else if (y === H - 1 || (y >= TIEF0 && !(S && S.spreng))) t = ROCK;   /* 1.28: Ebene 6–8 erst nach der Sprengung */
     else if (y === SURF) t = GRASS;
     else t = y - SURF < 3 ? DIRT : STONE;
     tile[idx(x, y)] = t;
@@ -31,6 +31,7 @@ function gen(seed) {
   for (let y = SURF + 1; y < SURF + 8; y++) for (let x = SEA; x < W - SEA; x++) {
     if (rl() < .07 && !ore[idx(x, y)]) { ore[idx(x, y)] = 'lehm'; if (rl() < .5 && !ore[idx(x + 1, y)] && x + 1 < W - SEA) ore[idx(x + 1, y)] = 'lehm'; }
   }
+  hoehlenAnlegen(seed);   /* 1.28: geheime Höhlen in Ebene 6–8 */
 }
 
 function newState() {
@@ -41,8 +42,10 @@ function newState() {
 function applyState() {
   gen(S.seed);
   for (const i of S.dug) { tile[i] = TUN; ore[i] = null; }
+  einsturzLaden(); knirsch = null; shake = 0;   /* 1.25 */
   P.x = P.fx = S.px; P.y = P.fy = S.py; P.path = []; P.pending = null; P.act = null;
   if (!stand(P.x, P.y)) { P.x = P.fx = MINEX; P.y = P.fy = SURF - 1; }
+  if (inMine()) wachsBeimBetreten();   /* 1.31 */
   buildMode = false; site = null; rebuildObjs();
   VP.x = VP.fx = S.vx; VP.y = VP.fy = S.vy; VP.path = []; VP.pending = null; VP.act = null;
   if (!vwalk(VP.x, VP.y)) { VP.x = VP.fx = VSTART.x; VP.y = VP.fy = VSTART.y; }

@@ -153,6 +153,7 @@ function drawGroundShade(items) {
   for (const it of items) {
     if (it.o) objCast(it.o, sc);
     else if (it.deco) decoCast(it, sc);
+    else if (it.zier) dekoCast(it, sc);
     else if (it.fund) { const [cx, cy] = vC(it.fund.x, it.fund.y), s = sc * (it.fund.big ? 1.05 : .8), y = cy - TS * .18; castPoly(y, [[cx - 22 * s, 0], [cx - 22 * s, 30 * s], [cx + 22 * s, 30 * s], [cx + 22 * s, 0]]); }
   }
   shEnd();
@@ -160,13 +161,14 @@ function drawGroundShade(items) {
   for (const it of items) {
     if (it.o) objContact(it.o, sc);
     else if (it.deco) decoContact(it, sc);
+    else if (it.zier) contact(it.x * TS - cam.ix, it.y * TS - cam.iy - sc * 6, 30 * sc, 7 * sc, .4);
     else if (it.folk) { const [px, py] = vC(it.w.fx, it.w.fy); contact(px, py - TS * .08 - sc * 2, 21 * sc * .9, 6.5 * sc * .9, .42); }
     else if (it.fund) { const [cx, cy] = vC(it.fund.x, it.fund.y), s = sc * (it.fund.big ? 1.05 : .8); contact(cx, cy - TS * .18, 30 * s, 6 * s, .45); }
     else if (it.me) { const [px, py] = vC(VP.fx, VP.fy); contact(px, py - TS * .08 - sc * 2, 21 * sc, 6.5 * sc, .42); }
   }
 }
 function onScreen(cx, cy) { return !(cx < -TS * 4 || cx > vw + TS * 4 || cy < -TS || cy > vh + TS * 4); }
-const siteOf = o => VP.act && VP.act.type === 'build' && VP.act.o.id === o.id ? VP.act : null;
+const siteOf = o => VP.act && (VP.act.type === 'build' || VP.act.type === 'abriss') && VP.act.o.id === o.id ? VP.act : null;
 const plotSc = (o, sc) => o.k === 'plot' ? sc * bscale(o) : sc;   /* große Gebäude (1.18) */
 function objPatch(o, sc) {
   sc = plotSc(o, sc);
