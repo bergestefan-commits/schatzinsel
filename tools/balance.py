@@ -354,3 +354,13 @@ def zeige_werkzeug():
     print(f'  {n:22s} +{v:3.0f} Taler')
   print(f'  Zutaten je Werkzeug: 4 Eisenerz, 3 Kohle. Schmiede und Eisenhütte schaffen {900//120} Werkzeuge pro Spieltag.')
 if __name__=='__main__': zeige_werkzeug()
+
+# 2.28 Obergrenze mit Burg 30 statt 16 Bewohner (js/burg.js). Wirkt erst nach der Burg, der Weg dorthin bleibt gleich.
+# Je zusätzlichem Bewohner ein Bergmann (Meister/Laune nicht gerechnet), Funde gehen über den Gehilfen (+30 %).
+def zeige_bewohner():
+  print('== 2.28 Zusätzliche Bergleute, Taler pro Spieltag')
+  kosten=5*(8+2)   # 5 Zahltage x (Gehalt 8 + Essen 2)
+  for n,v in (('Eisen',900//40*6),('Gold',900//150*20),('Edelsteine',900//300*52)):
+    netto=v*1.3-kosten; print(f'  {n:11s} +{netto:4.0f} je Bergmann, 10 zusätzliche +{10*netto:5.0f}')
+  print('  Verkaufsgrenze: ein Gehilfe verkauft 10 Sachen je Zahltag, also etwa 50 pro Spieltag.')
+if __name__=='__main__': zeige_bewohner()
