@@ -7,7 +7,8 @@ const fullText = () => castleDone() ? 'Mehr als ' + FOLK_MAX_BURG + ' Bewohner p
 const BEDS = {haus: 1, steinhaus: 2};     /* so viele Bewohner passen in ein Haus */
 const ARRIVE_WAIT = PREVIEW ? 4 : 12;     /* Sekunden im Dorf, bis das nächste Boot kommt */
 const NAMES = ['Lotte', 'Paul', 'Mia', 'Jonas', 'Ida', 'Emil', 'Greta', 'Anton', 'Frieda', 'Karl', 'Lina', 'Oskar', 'Marta', 'Fritz',
-  'Hanna', 'Theo', 'Ella', 'Bruno', 'Rosa', 'Kuno', 'Wilma', 'Ole', 'Tilda', 'Benno', 'Nele', 'Jakob', 'Lene', 'Hugo'];
+  'Hanna', 'Theo', 'Ella', 'Bruno', 'Rosa', 'Kuno', 'Wilma', 'Ole', 'Tilda', 'Benno', 'Nele', 'Jakob', 'Lene', 'Hugo',
+  'Alma', 'Willi', 'Juna', 'Matti', 'Lotta', 'Henry', 'Merle', 'Peter'];
 /* Hemdfarben: das Blau der Figur wird umgefärbt (Grad auf dem Farbkreis) */
 const LOOKS = [135, -105, 55, 105, -165, 170, 25, -60];
 let FW = {}, BOAT = null, NEWCOMER = null, arriveT = 0;
