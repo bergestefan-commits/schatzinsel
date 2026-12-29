@@ -258,8 +258,8 @@ function figDraw(set, x, y, dir, sc, mode, ph, tool, seed = 0, who = null) {
    w/h Größe eines Bildes, fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: ein Bogen für alles (gleiche Größe, Kleidung, Ansicht): 0-3 Stehen (Atmen),
    4-7 Loslaufen (rückwärts = Anhalten), 8-15 Laufzyklus. */
-const SPRITES = {fig_spieler_figur: {n: 16, w: 99, h: 175, fx: 45, fy: 170}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=10'; STIL[k] = im; }
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=11'; STIL[k] = im; }
 function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
