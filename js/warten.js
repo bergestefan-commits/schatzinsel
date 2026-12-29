@@ -11,7 +11,7 @@ function warteGrund(f) {
   if (f.job === 'mueller') return 'Getreide fehlt';
   if (f.job === 'baecker') return hasBrunnen() ? 'Mehl fehlt' : 'Brunnen fehlt';
   if (f.job === 'saeger') return (S.bretter || 0) >= matCap() ? 'Lager voll' : 'Holz fehlt';
-  if (f.job === 'ziegler') return S.kiln.q >= 2 ? 'Ofen voll' : (S.clay < 2 ? 'Lehm' : 'Kohle') + ' fehlt';
+  if (f.job === 'ziegler') return S.kiln.q >= ofenPlatz() ? 'Ofen voll' : (S.clay < 2 ? 'Lehm' : 'Kohle') + ' fehlt';
   const k = produktVon(f);
   if (REZEPT[k].meister && !f.skill) return 'Nur für Meister';
   const da = Object.entries(rezeptPlan(k).nimm).filter(([m, n]) => vorrat(m) < n).map(([m]) => ITEMS[m].n);

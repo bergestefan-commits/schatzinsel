@@ -18,8 +18,8 @@ const REZEPT = {
 const SCHMUCK = ['kette', 'ring', 'diaring', 'krone'], EDEL = ['rubin', 'saphir', 'smaragd'];
 
 Object.assign(BUILDINGS, {
-  goldschmiede: {n: 'Goldschmiede', d: 'Ein Goldschmied macht hier aus Gold und Edelsteinen Schmuck.', spr: 'b_house1', tint: 'rgba(150,80,190,.4)', label: 'Goldschmiede', art: 'eine', size: [2, 1], stage: 5, once: true, cost: {holz: 40, stein: 40, ziegel: 30, taler: 600}},
-  eisenhuette: {n: 'Eisenhütte', d: 'Ein Hüttenmann macht hier aus Eisenerz und Kohle Eisen.', spr: 'b_house3', tint: 'rgba(60,60,70,.5)', label: 'Eisenhütte', art: 'eine', size: [2, 1], stage: 5, once: true, cost: {holz: 40, stein: 40, ziegel: 30, taler: 500}}
+  goldschmiede: {n: 'Goldschmiede', d: 'Ein Goldschmied macht hier aus Gold und Edelsteinen Schmuck.', spr: 'b_house1', tint: 'rgba(150,80,190,.4)', label: 'Goldschmiede', art: 'eine', size: [2, 1], stage: 5, cost: {holz: 40, stein: 40, ziegel: 30, taler: 600}},
+  eisenhuette: {n: 'Eisenhütte', d: 'Ein Hüttenmann macht hier aus Eisenerz und Kohle Eisen.', spr: 'b_house3', tint: 'rgba(60,60,70,.5)', label: 'Eisenhütte', art: 'eine', size: [2, 1], stage: 5, cost: {holz: 40, stein: 40, ziegel: 30, taler: 500}}
 });
 /* make = stellt Ware her (nur, wenn die Zutaten da sind). from = ab welcher Stufe, für Gebäude, die es schon früher gibt. */
 Object.assign(JOBS, {
@@ -117,7 +117,9 @@ function zutaten(k) {
   }).join(' + ');
 }
 function werkStand(job) {
-  const f = S.folk.find(x => x.job === job);
+  /* bei mehreren Werkstätten: wer in der angetippten arbeitet */
+  const leute = S.folk.filter(x => x.job === job);
+  const f = anzahl(JOBS[job].at) > 1 ? leute.find(x => { const o = jobHome(x); return o && o.id === OFFEN; }) : leute[0];
   if (!f) return `<p>Hier arbeitet noch niemand. Gib einem Bewohner den Beruf ${JOBS[job].n}!</p>`;
   if (!working(f)) return `<p>${esc(f.n)} arbeitet gerade nicht.</p>`;
   const fehlt = werkFehlt(f);
@@ -131,7 +133,7 @@ function openGoldschmiede() {
   const cur = schmuckWahl();
   const rows = SCHMUCK.map(k => `<div class="row">${itemSvg(k)}<span class="nm"><b>${ITEMS[k].n}</b><small>${zutaten(k)}${REZEPT[k].meister ? ' · nur Meister' : ''}</small></span><span class="pr">je ${ITEMS[k].p} Taler</span>
     <button class="btn small${cur === k ? '' : ' soft'}" data-act="schmuck:${k}">${cur === k ? '✓ Macht das' : 'Machen'}</button></div>`).join('');
-  openPanel(`<h2>Goldschmiede</h2>${werkStand('gold')}<p>Was soll gemacht werden?</p>${rows}${abrissKnopfVon('goldschmiede')}`);
+  openPanel(`<h2>Goldschmiede</h2>${werkStand('gold')}<p>Was soll gemacht werden?${anzahl('goldschmiede') > 1 ? ' Das gilt für alle Goldschmieden.' : ''}</p>${rows}${abrissKnopfVon('goldschmiede')}`);
 }
 /* Zusatz im Fenster der Schmiede (erst nach der Burg) */
 function schmiedInfo() {
@@ -150,7 +152,7 @@ function werkAct(a) {
 /* ---------- 3.9 Brot: Bauer -> Getreide, Müller -> Mehl, Bäcker holt Wasser am Brunnen und backt 5 Brote ----------
    Getreide und Mehl zählen wie das Essen nur als Zahl (S.getreide, S.mehl). Mehl gibt es auch beim Händler. */
 const BROTE = 5, MEHL_GESCHENK = 20;
-BUILDINGS.muehle = {n: 'Mühle', d: 'Ein Müller mahlt hier aus Getreide Mehl für den Bäcker.', spr: 'b_house3', tint: 'rgba(235,225,200,.4)', label: 'Mühle', art: 'eine', size: [2, 1], stage: 4, once: true, cost: {holz: 40, stein: 20, taler: 150}};
+BUILDINGS.muehle = {n: 'Mühle', d: 'Ein Müller mahlt hier aus Getreide Mehl für den Bäcker.', spr: 'b_house3', tint: 'rgba(235,225,200,.4)', label: 'Mühle', art: 'eine', size: [2, 1], stage: 4, cost: {holz: 40, stein: 20, taler: 150}};
 BUILDINGS.baecker.d = 'Ein Bäcker backt hier aus Mehl und Wasser Brot. Er braucht einen Brunnen.';
 BUILDINGS.feld.d = 'Hier wächst Korn für deinen Bauern.';
 JOBS.mueller = {n: 'Müller', d: 'Arbeitet in der Mühle. Macht aus 1 Getreide 1 Mehl.', pay: 5, every: 25, at: 'muehle', make: true};
@@ -204,7 +206,7 @@ OPEN.muehle = () => openMuehle();
 /* ---------- 3.9 Bretter und Ziegel: Säger im Sägewerk, Ziegler in der Ziegelei ----------
    Bretter zählen wie Ziegel als Baumaterial (S.bretter). Der Ziegler füllt den Ofen, gebrannt wird wie bisher. */
 const BRETT_PRICE = 6, BRETT_SELL = 4, HOLZ_BLEIBT = 20;
-BUILDINGS.saegewerk = {n: 'Sägewerk', d: 'Ein Säger sägt hier aus Holz Bretter.', spr: 'b_house1', tint: 'rgba(80,140,60,.35)', label: 'Sägewerk', size: [2, 1], stage: 2, once: true, cost: {holz: 30, stein: 20, taler: 100}};
+BUILDINGS.saegewerk = {n: 'Sägewerk', d: 'Ein Säger sägt hier aus Holz Bretter.', spr: 'b_house1', tint: 'rgba(80,140,60,.35)', label: 'Sägewerk', size: [2, 1], stage: 2, cost: {holz: 30, stein: 20, taler: 100}};
 /* Häuser und zwei Werkstätten brauchen jetzt Bretter. Schon gebaute Gebäude bleiben, wie sie sind. */
 Object.assign(BUILDINGS.haus, {cost: {holz: 20, bretter: 10, stein: 50, taler: 250}});
 Object.assign(BUILDINGS.steinhaus, {cost: {holz: 20, bretter: 5, stein: 30, ziegel: 20, taler: 200}});
@@ -230,7 +232,7 @@ function saegen(f) {
   S.wood -= 2; zaehle('holz', 'v', 2); S.bretter = (S.bretter || 0) + 1; zaehle('bretter', 'g', 1); FUND[f.id] = 'bretter'; dorfPop(f, '+1 Brett');
 }
 function zieglerFehlt() {
-  if (S.kiln.q >= 2) return 'Der Ofen ist voll.';
+  if (S.kiln.q >= ofenPlatz()) return 'Der Ofen ist voll.';
   if (S.clay < 2) return 'Dir fehlt Lehm. Er liegt in Ebene 1.';
   return vorrat('kohle') ? '' : 'Dir fehlt Kohle im Lager.';
 }

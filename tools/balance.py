@@ -364,3 +364,10 @@ def zeige_bewohner():
     netto=v*1.3-kosten; print(f'  {n:11s} +{netto:4.0f} je Bergmann, 10 zusätzliche +{10*netto:5.0f}')
   print('  Verkaufsgrenze: ein Gehilfe verkauft 10 Sachen je Zahltag, also etwa 50 pro Spieltag.')
 if __name__=='__main__': zeige_bewohner()
+
+# 1.35 Werkstätten mehrfach (Mühle, Sägewerk, Eisenhütte, Schmiede, Goldschmiede, Ziegelei). Der Weg zur Burg bleibt gleich
+# (Eisen/Gold erst danach; Brot und Bretter sind dort schon mit einer Werkstatt nicht knapp).
+def zeige_mehrfach():
+  print('== 1.35 Brot für 30 Bewohner: Bedarf', 30*ALT['eat']*5, 'Essen pro Spieltag, je Mühle+Bäcker', 900//25*5)
+  print(f'  zweite Eisenhütte: bis {900//60} Eisen, +{900//60*(24-2*6-4)} Taler; zweite Goldschmiede (Ketten): bis {900//60} Stück, +{900//60*(90-3*20)} Taler; je Lohn 40, nur mit genug Erz')
+if __name__=='__main__': zeige_mehrfach()

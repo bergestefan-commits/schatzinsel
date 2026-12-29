@@ -152,6 +152,7 @@ function startVAct(a) {
   if (a.type === 'chest') return openChest();
   if (a.type === 'castle') return openCastle();
   if (a.type === 'plot' && o.want && !builtAt(o)) { buildFor = o; return startBuild(o.want); }
+  if (a.type === 'tent' || a.type === 'plot') OFFEN = o.id;
   if (a.type === 'tent' || a.type === 'plot') return OPEN[builtAt(o)] ? OPEN[builtAt(o)](o) : openBuild(o);
   if (a.type === 'tree') { if (S.wood >= matCap()) return toast(fullMsg('Holz')); VP.act = {...a, t: 0, dur: 1.1}; }
 }

@@ -152,7 +152,7 @@ function drawHausRinge(sc) {
     const w = FW[f.id]; if (!w || !w.hidden || festOn()) continue;
     dazu(f.learn ? VOBJ.find(v => builtAt(v) === 'schule') : f.job === 'berg' ? VOBJ.find(v => v.k === 'mine') : jobHome(f), lieferung(f));
   }
-  if (S.kiln.q) dazu(VOBJ.find(v => builtAt(v) === 'ziegelei'), {art: 'ziegel', p: clamp(S.kiln.t / KILN_TIME, 0, 1)});
+  if (S.kiln.q) for (const o of VOBJ.filter(v => builtAt(v) === 'ziegelei').slice(0, S.kiln.q)) dazu(o, {art: 'ziegel', p: clamp(S.kiln.t / KILN_TIME, 0, 1)});
   const r = TS * .16;
   for (const [o, list] of orte) {
     const [cx, cy] = objFoot(o), y = o.k === 'mine' ? cy - TS * 2.5 : labelY(builtAt(o), cy, sc) - TS * .5;
