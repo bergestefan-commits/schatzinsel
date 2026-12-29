@@ -81,8 +81,8 @@ const HOME = {n: 'Dein Haus', d: 'Dein eigenes Zuhause statt dem Zelt.', spr: 'b
 const BUILDINGS = {
   haus: {n: 'Haus', d: 'Hier wohnt bald ein Bewohner.', spr: 'b_house2', neu: 'haus', cost: {holz: 40, stein: 50, taler: 250}},
   lager: {n: 'Lager', d: 'Für Holz, Stein und Schätze. Hier ist immer Platz.', spr: 'b_house3', size: [2, 1], cost: {holz: 25, stein: 30, taler: 120}, once: true},
-  ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', size: [2, 1], cost: {holz: 40, stein: 40, taler: 100}, once: true},
-  schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', size: [2, 1], cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}, once: true},
+  ziegelei: {n: 'Ziegelei', d: 'Brennt aus 2 Lehm und 1 Kohle 2 Ziegel.', spr: 'b_house3', tint: 'rgba(170,60,30,.45)', size: [2, 1], cost: {holz: 40, stein: 40, taler: 100}},
+  schmiede: {n: 'Schmiede', d: 'Hier machst du deine Spitzhacke besser, viel billiger als beim Händler.', spr: 'b_house1', tint: 'rgba(55,55,70,.4)', size: [2, 1], cost: {holz: 30, stein: 30, ziegel: 20, taler: 120}},
   steinhaus: {n: 'Steinhaus', d: 'Ein großes Haus aus Ziegeln. Hier wohnen bald 2 Bewohner.', spr: 'b_house2', tint: 'rgba(190,70,40,.4)', cost: {holz: 20, stein: 30, ziegel: 20, taler: 200}}
 };
 /* Ziegel: kaufen beim Händler oder selbst brennen (lohnt sich: 2 Ziegel kosten 12 Taler, selbst nur 2 Lehm + 1 Kohle) */
