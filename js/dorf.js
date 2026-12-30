@@ -171,7 +171,7 @@ function drawVillage() {
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
   if (BOAT) items.push({boat: true, d: BOAT.y});
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
-  items.push({me: true, d: VP.fy + .99});
+  items.push({me: true, d: VP.fy + (VP.act && VP.act.type === 'tree' ? 1.01 : .99)});   /* 6.20.2: beim Fällen vor dem Baum, sonst verdecken Äste die Axt */
   items.push(...dekoItems(), ...hafenItems());
   items.sort((a, b) => a.d - b.d);
   drawGroundShade(items); drawSpots();

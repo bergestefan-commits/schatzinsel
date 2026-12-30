@@ -110,8 +110,8 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
 /* 6.13 Fertig gemalte Bewegungsbögen (Scenario, tools/sprites.py), je Streifen n Bilder. w/h Größe eines Bildes,
    fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
-const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 226, h: 171, fx: 107, fy: 170}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=12'; STIL[k] = im; }
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 222, h: 171, fx: 107, fy: 170}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=13'; STIL[k] = im; }
 function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
