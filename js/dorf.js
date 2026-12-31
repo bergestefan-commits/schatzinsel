@@ -191,7 +191,7 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn(VP.act.type === 'tree' && figOk() ? 'p_chop' : 'p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    if (VP.act) drawPawn(VP.act.type === 'tree' && figOk() ? 'p_chop' : 'p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * (VP.act.type === 'tree' && figOk() ? 6 : 12), px, py - TS * .08, VP.dir, sc);
     else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
