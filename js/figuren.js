@@ -111,7 +111,7 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
    fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
 const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 271, h: 212, fx: 126, fy: 211}, fig_spieler_hammer: {n: 8, w: 209, h: 209, fx: 93, fy: 208}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=15'; STIL[k] = im; }
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=16'; STIL[k] = im; }
 function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
   if (!im || !im.ok) return false;
