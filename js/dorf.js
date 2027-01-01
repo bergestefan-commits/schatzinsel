@@ -171,7 +171,7 @@ function drawVillage() {
   for (const f of S.folk) { const w = FW[f.id]; if (w && !w.hidden) items.push({folk: f, w, d: w.fy + .98}); }
   if (BOAT) items.push({boat: true, d: BOAT.y});
   FUNDE.forEach((f, i) => { if (!S.funde.includes(i)) items.push({fund: f, d: f.y + .6}); });
-  items.push({me: true, d: VP.fy + .99});
+  items.push({me: true, d: VP.fy + (VP.act && VP.act.type === 'tree' ? 1.01 : .99)});   /* 6.20.2: beim Fällen vor dem Baum, sonst verdecken Äste die Axt */
   items.push(...dekoItems(), ...hafenItems());
   items.sort((a, b) => a.d - b.d);
   drawGroundShade(items); drawSpots();
@@ -191,7 +191,7 @@ function drawVillage() {
       continue;
     }
     const [px, py] = vC(VP.fx, VP.fy), walking = VP.path.length > 0;
-    if (VP.act) drawPawn('p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * 12, px, py - TS * .08, VP.dir, sc);
+    if (VP.act) drawPawn(VP.act.type === 'tree' && figOk() ? 'p_chop' : 'p_axe', VP.act.type === 'build' || VP.act.type === 'abriss' ? VP.act.t * 9 : VP.act.t / VP.act.dur * (VP.act.type === 'tree' && figOk() ? 6 : 12), px, py - TS * .08, VP.dir, sc);
     else drawPawn(walking ? 'p_run' : 'p_idle', walking ? VP.walk * 12 : clock * 8, px, py - TS * .08, VP.dir, sc);
   }
   { const u = curGhost(); if (u && !u.ok) drawGhost(u, false); }
