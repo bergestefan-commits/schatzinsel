@@ -110,7 +110,7 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
 /* 6.13 Fertig gemalte Bewegungsbögen (Scenario, tools/sprites.py), je Streifen n Bilder. w/h Größe eines Bildes,
    fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
-const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 271, h: 212, fx: 126, fy: 211}, fig_spieler_hammer: {n: 8, w: 209, h: 209, fx: 93, fy: 208}};
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 271, h: 212, fx: 126, fy: 211}, fig_haendler_winken: {n: 15, w: 146, h: 172, fx: 61, fy: 171}, fig_spieler_hammer: {n: 8, w: 209, h: 209, fx: 93, fy: 208}};
 for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=16'; STIL[k] = im; }
 function figFrame(k, i, x, y, dir, sc) {
   const im = STIL[k], m = SPRITES[k];
@@ -121,6 +121,14 @@ function figFrame(k, i, x, y, dir, sc) {
   g.drawImage(im, i * m.w, 0, m.w, m.h, -m.fx * s, -m.fy * s, m.w * s, m.h * s);
   g.imageSmoothingEnabled = false; g.restore();
   return true;
+}
+/* 6.20.5 Händler: steht und atmet (Bild 0), alle 9 Sekunden winkt er einmal (Bilder 1-14, 8 je Sekunde) */
+function figHaendler(x, y, dir, sc) {
+  const i = Math.floor(clock % 9 * 8), b = Math.sin(clock * 2.6 + 5.1);
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(1 - b * .012, 1 + b * .018);
+  const ok = figFrame('fig_haendler_winken', i < SPRITES.fig_haendler_winken.n ? i : 0, 0, 0, dir, sc);
+  g.restore();
+  return ok;
 }
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
@@ -142,6 +150,7 @@ function figPawn(k, f, x, y, dir, sc) {
   if (k === 'p_axe' && figFrame('fig_spieler_axt', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
   if (k === 'p_hammer' && figFrame('fig_spieler_hammer', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;   /* 6.24 */
   if (k === 'p_chop' && figFrame('fig_spieler_faellen', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
+  if (k === 'trader' && figHaendler(x, y, dir, sc)) return true;
   figDraw(k === 'trader' ? STIL.fig_haendler : figSpieler(), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0);
   return true;
 }
