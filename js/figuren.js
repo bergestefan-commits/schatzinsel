@@ -107,6 +107,21 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
   g.imageSmoothingEnabled = false;
   g.restore();
 }
+/* 6.13 Fertig gemalte Bewegungsbögen (Scenario, tools/sprites.py), je Streifen n Bilder. w/h Größe eines Bildes,
+   fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
+   fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 202, h: 203, fx: 93, fy: 200}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=11'; STIL[k] = im; }
+function figFrame(k, i, x, y, dir, sc) {
+  const im = STIL[k], m = SPRITES[k];
+  if (!im || !im.ok) return false;
+  const s = FIG_H * sc / FIG_PX;
+  g.save(); g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
+  g.imageSmoothingEnabled = true;
+  g.drawImage(im, i * m.w, 0, m.w, m.h, -m.fx * s, -m.fy * s, m.w * s, m.h * s);
+  g.imageSmoothingEnabled = false; g.restore();
+  return true;
+}
 /* Alte Pawn-Namen auf Bewegung und Werkzeug abbilden. f = Bildzähler wie beim alten Pawn (6 Bilder je Schwung oder Schritt) */
 const FIG_MODE = {p_idle: ['idle', 8], p_run: ['run', 6], p_idle_pick: ['hold', 8, 'fig_hacke'], p_run_pick: ['run', 6, 'fig_hacke'],
   p_pick: ['swing', 6, 'fig_hacke'], p_axe: ['swing', 6, 'fig_axt'], p_sense: ['mow', 6, 'fig_sense'], trader: ['idle', 8]};
@@ -120,6 +135,10 @@ function figPawn(k, f, x, y, dir, sc) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
+  /* 6.13: Spieler steht, läuft (ohne Werkzeug) und hackt mit den gemalten Bewegungsbögen; alles andere wie bisher */
+  if (k === 'p_idle' && figFrame('fig_spieler_figur', 0, x, y, dir, sc)) return true;
+  if (k === 'p_run' && figFrame('fig_spieler_figur', 8 + Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
+  if (k === 'p_pick' && figFrame('fig_spieler_hacke', Math.floor(ph * 8) % 8, x, y, dir, sc)) return true;
   figDraw(k === 'trader' ? STIL.fig_haendler : figSpieler(), x, y, dir, sc, m[0], ph, m[2], k === 'trader' ? 3 : 0);
   return true;
 }
