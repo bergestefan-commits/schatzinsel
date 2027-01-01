@@ -182,8 +182,9 @@ function around(o) {
 /* Größe eines Gebäudes in Feldern, und wie groß es dann gezeichnet wird (1 x 1 = wie bisher) */
 const bsize = k => (BUILDINGS[k] && BUILDINGS[k].size) || [1, 1];
 /* 6.21: Werkstätten werden auf 2 x 1 nicht mehr vergrößert (ihre Höhe steht in GEB_H, etwa wie ein Steinhaus), die Schule nur noch so weit,
-   dass die Burg klar das größte Gebäude ist (180 statt 253). Die belegten Felder bleiben. Feld: wie bisher nach Feldern. */
-const DRAWSC = {lager: 1, ziegelei: 1, schmiede: 1, baecker: 1, goldschmiede: 1, eisenhuette: 1, muehle: 1, saegewerk: 1, schule: 180 / 158};
+   dass die Burg klar das größte Gebäude ist (180 statt 253). Die belegten Felder bleiben.
+   6.23: großes Feld 15 % kleiner (1,36 statt 1,6), so breit wie Lager und Bäckerei. */
+const DRAWSC = {feld: 1.36, lager: 1, ziegelei: 1, schmiede: 1, baecker: 1, goldschmiede: 1, eisenhuette: 1, muehle: 1, saegewerk: 1, schule: 180 / 158};
 const bscale = o => {
   const k = o.want || (o.id && S && S.build[o.id]), big = (o.w || 1) > 1;
   if (k in DRAWSC) return big ? DRAWSC[k] : 1;
