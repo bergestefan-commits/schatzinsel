@@ -175,7 +175,7 @@ function drawFolk(f, w, sc) {
   const [px, py] = vC(w.fx + warteOrt(f, w).dx, w.fy), walking = w.path.length > 0, s = sc * .9;
   if (w.ph === 'chop' && w.t > 0 && !walking) drawPawnLook('p_axe', clock * 9 + f.look, px, py - TS * .08, w.dir, s, f.look);
   else if (w.ph === 'atwork' && f.job === 'bauer' && !walking) drawPawnLook(figOk() && STIL.fig_sense.ok ? 'p_sense' : 'p_pick', clock * (figOk() && STIL.fig_sense.ok ? 3.6 : 6) + f.look, px, py - TS * .08, w.dir, s, f.look);
-  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * 12 : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);
+  else drawPawnLook(walking ? 'p_run' : 'p_idle', walking ? w.walk * (w.job ? 10.7 : 8) : clock * 8 + f.look, px, py - TS * .08, w.dir, s, f.look);   /* 6.20.3: Schritte passend zum Tempo (2,4 oder 1,8 Felder je Sekunde) */
   drawCarry(f, w, px, py, s);
   g.font = `600 ${Math.round(TS * .2)}px Fredoka, system-ui`; g.textAlign = 'center'; g.textBaseline = 'middle';
   g.lineWidth = 3; g.strokeStyle = 'rgba(30,18,8,.7)'; g.strokeText(f.n, px, py - TS * 1.05);

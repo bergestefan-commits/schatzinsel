@@ -23,11 +23,13 @@ const HAND = [.74, .63], GRIFF = [.16, .82];
 
 /* Bewohner: Bild nach Aussehen (4 Personen), ab look 4 dieselben Personen mit anders gefärbter Kleidung (wie LOOKS) */
 const FIGCV = {};
-function figBew(look) {
+function figBew(look, teil = '') {
   look = ((look | 0) % LOOKS.length + LOOKS.length) % LOOKS.length;
-  if (FIGCV[look]) return FIGCV[look];
-  const im = STIL['fig_bew' + (look % 4 + 1)];
-  if (look < 4) return (FIGCV[look] = im);
+  const cv = look + teil;
+  if (FIGCV[cv]) return FIGCV[cv];
+  const im = STIL['fig_bew' + (look % 4 + 1) + teil];
+  if (!im || !im.ok) return im;
+  if (look < 4) return (FIGCV[cv] = im);
   const c = document.createElement('canvas'); c.width = im.width; c.height = im.height;
   const x = c.getContext('2d'); x.drawImage(im, 0, 0);
   try {
@@ -45,7 +47,8 @@ function figBew(look) {
     }
     x.putImageData(d, 0, 0);
   } catch (e) { return im; }
-  return (FIGCV[look] = c);
+  c.ok = true;
+  return (FIGCV[cv] = c);
 }
 
 /* Schwung eines Werkzeugs über eine Phase 0..1: langsam ausholen, schnell zuschlagen, kurz halten, zurück.
@@ -110,10 +113,10 @@ function figDraw(im, x, y, dir, sc, mode, ph, tool, seed = 0) {
 /* 6.13 Fertig gemalte Bewegungsbögen (Scenario, tools/sprites.py), je Streifen n Bilder. w/h Größe eines Bildes,
    fx/fy Fußpunkt im Bild. Maßstab wie das Figurbild (170 px = FIG_H).
    fig_spieler_figur: Bild 0 Stehen, Bilder 8-15 Laufzyklus (aus einem Video, Stehbild als Startbild). */
-const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 271, h: 212, fx: 126, fy: 211}, fig_haendler_winken: {n: 15, w: 146, h: 172, fx: 61, fy: 171}, fig_spieler_hammer: {n: 8, w: 209, h: 209, fx: 93, fy: 208}};
-for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=16'; STIL[k] = im; }
-function figFrame(k, i, x, y, dir, sc) {
-  const im = STIL[k], m = SPRITES[k];
+const SPRITES = {fig_spieler_figur: {n: 16, w: 100, h: 176, fx: 53, fy: 175}, fig_spieler_hacke: {n: 8, w: 155, h: 199, fx: 68, fy: 198}, fig_spieler_axt: {n: 8, w: 222, h: 213, fx: 113, fy: 212}, fig_spieler_faellen: {n: 8, w: 271, h: 212, fx: 126, fy: 211}, fig_haendler_winken: {n: 15, w: 146, h: 172, fx: 61, fy: 171}, fig_spieler_hammer: {n: 8, w: 209, h: 209, fx: 93, fy: 208}, fig_bew1_lauf: {n: 9, w: 100, h: 166, fx: 49, fy: 165}, fig_bew2_lauf: {n: 9, w: 103, h: 167, fx: 58, fy: 166}, fig_bew3_lauf: {n: 9, w: 109, h: 160, fx: 55, fy: 159}, fig_bew4_lauf: {n: 9, w: 101, h: 158, fx: 52, fy: 157}};
+for (const k in SPRITES) { const im = new Image(); im.onload = () => { im.ok = true; }; im.src = 'grafik/stil/' + k + '.png?v=17'; STIL[k] = im; }
+function figFrame(k, i, x, y, dir, sc, im = STIL[k]) {
+  const m = SPRITES[k];
   if (!im || !im.ok) return false;
   const s = FIG_H * sc / FIG_PX;
   g.save(); g.translate(Math.round(x), Math.round(y)); if (dir < 0) g.scale(-1, 1);
@@ -127,6 +130,16 @@ function figHaendler(x, y, dir, sc) {
   const i = Math.floor(clock % 9 * 8), b = Math.sin(clock * 2.6 + 5.1);
   g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(1 - b * .012, 1 + b * .018);
   const ok = figFrame('fig_haendler_winken', i < SPRITES.fig_haendler_winken.n ? i : 0, 0, 0, dir, sc);
+  g.restore();
+  return ok;
+}
+/* 6.20.3 Bewohner: Laufstreifen (tools/laufstreifen.py). Bild 0 = Stehen (atmet), Bilder 1-8 = Doppelschritt. look ab 4 umgefärbt */
+function figBewohner(k, ph, x, y, dir, sc, look) {
+  const im = figBew(look, '_lauf'), n = 'fig_bew' + ((look | 0) % 4 + 1) + '_lauf';
+  if (k === 'p_run') return figFrame(n, 1 + Math.floor(ph * 8) % 8, x, y, dir, sc, im);
+  const b = Math.sin(clock * 2.6 + (look | 0) * 1.7);
+  g.save(); g.translate(Math.round(x), Math.round(y)); g.scale(1 - b * .012, 1 + b * .018);
+  const ok = figFrame(n, 0, 0, 0, dir, sc, im);
   g.restore();
   return ok;
 }
@@ -160,6 +173,7 @@ function figPawnLook(k, f, x, y, dir, sc, look) {
   if (!m || !figOk()) return false;
   figShadow(x, y, sc);
   const ph = (((f || 0) / m[1]) % 1 + 1) % 1;
+  if ((k === 'p_run' || k === 'p_idle') && figBewohner(k, ph, x, y, dir, sc, look)) return true;
   figDraw(figBew(look), x, y, dir, sc, m[0], ph, m[2], look | 0);
   return true;
 }
